@@ -2,6 +2,8 @@
 
 CLI local em Go. O visualizador offline foi adaptado do `project-map.mjs` do Editorial Manager. O analisador não executa o código do projeto, não inicia servidor e não chama modelos.
 
+[Histórico de mudanças](CHANGELOG.md)
+
 ## Instalação para o usuário
 
 Requer Go 1.24+ e compilador C para compilar as gramáticas do Tree-sitter (CGO). Depois do build, basta o binário e, em repositórios, o Git.
@@ -15,6 +17,8 @@ go build -p 2 -o "$HOME/.local/bin/project-map" .
 Com `~/.local/bin` no `PATH`, execute `project-map` em qualquer diretório. Para atualizar o binário, repita o build.
 
 ## Uso
+
+Use `project-map --help` para ver o guia rápido. Cada comando tem exemplos próprios: `project-map help scan` e `project-map scan --help` mostram a mesma ajuda.
 
 Na raiz do projeto que quer analisar:
 
@@ -34,6 +38,7 @@ project-map impact packages/posts
 project-map impact --all @opencode/client
 project-map deps packages/cli
 project-map orphans
+project-map history
 project-map diff
 ```
 
@@ -48,7 +53,31 @@ project-map inspect --out /tmp/mapa-editorial backend/src/editorial_backend/post
 
 Por padrão, `<raiz>/project-map/out/` recebe `project-map.html`, `project-map.json` e `history.json`. O comando cria um `.gitignore` nessa pasta para excluir os relatórios do Git, se ainda não houver um ali.
 
-Os 10 últimos snapshots estruturais distintos ficam disponíveis para comparação. O hash inclui caminhos, papéis, linhas, exports, vínculos internos e sinais. Não é diff do texto. Use `--no-history` para uma consulta avulsa. Reserve uma saída por projeto.
+Use `--no-history` para uma consulta avulsa. Reserve uma saída por projeto.
+
+## Registro de passagens
+
+`project-map history` lista as passagens registradas em `history.json`. O **hash estrutural** considera caminhos, papéis, linhas, exports, vínculos internos e sinais. A **impressão SHA-256 de conteúdo** considera os caminhos relativos ordenados, o tipo de entrada (arquivo ou link) e os bytes de cada arquivo mapeado, inclusive binários e arquivos grandes. Para links, conta o destino escrito no link. Data, pasta raiz e Git não entram na impressão.
+
+Rode `scan` antes e depois de uma mudança. Se os scans mostrarem **A → B → A**, o terceiro ganha um novo número e aponta o retorno a A. Isso funciona com edição manual, `git restore`, `checkout` e também sem Git. Um novo commit com conteúdo idêntico registra a mudança de commit. Repetir o mesmo scan não duplica o registro.
+
+A aba **Histórico / Diff** mantém os mapas detalhados dos últimos 10 scans distintos e de até 10 commits importados. O **Registro de passagens** mantém identificadores, hashes, datas e notas mesmo após a saída desses mapas da seleção. Registros antigos sem hash de conteúdo continuam disponíveis para comparação estrutural.
+
+O registro depende da preservação de `history.json`. Ele não salva o código-fonte, não restaura arquivos e não detecta estados que nunca foram analisados.
+
+## Comparar commits anteriores ao primeiro scan
+
+```sh
+project-map scan --commits 5 .
+project-map diff --git
+xdg-open project-map/out/project-map.html
+```
+
+`--commits N` seleciona de 1 a 10 commits locais a partir de `HEAD`, seguindo o primeiro pai em merges. O analisador lê os arquivos diretamente do Git, sem checkout. O scan local inclui edições ainda não commitadas. Em **Histórico / Diff**, escolha a base (A) e o alvo (B) entre os commits importados e os scans locais. Dois commits podem ter a mesma estrutura.
+
+Os commits ficam em `history.json` separados dos scans e das notas. Um `scan` normal mantém a seleção importada. Repita `--commits N` para atualizá-la: só os commits que ainda não estão na seleção salva precisam ser analisados. A primeira importação pode levar o tempo de vários scans.
+
+`diff --git` compara os dois commits mais recentes da seleção salva. `diff` compara os dois últimos scans locais distintos ou, se só houver um scan, usa como base o commit importado mais recente com conteúdo ou estrutura diferente.
 
 ## Cobertura e limites
 

@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -116,5 +118,117 @@ func TestHistoryAndHTML(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(root, "result", "project-map.html"))
 	if err != nil || bytes.Contains(b, []byte("</script><script>bad()")) || !bytes.Contains(b, []byte(`\u003c/script\u003e`)) {
 		t.Fatalf("HTML inválido: %v", err)
+	}
+}
+
+func TestCommitHistory(t *testing.T) {
+	root := fixture(t, map[string]string{
+		"src/a.ts": `export { b } from "./b.js"`,
+		"src/b.ts": `export const b = 1`,
+		".env":     "private",
+	})
+	out := t.TempDir()
+	gitRun := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = root
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
+			"GIT_AUTHOR_NAME=Example", "GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=Example", "GIT_COMMITTER_EMAIL=test@example.com")
+		b, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %s: %v", args, b, err)
+		}
+		return string(bytes.TrimSpace(b))
+	}
+	gitRun("init", "-q")
+	gitRun("add", ".")
+	gitRun("commit", "-qm", "initial")
+	first := gitRun("rev-parse", "HEAD")
+	gitRun("mv", "src/b.ts", "src/new name.ts")
+	gitRun("commit", "-qm", "rename </script>")
+	gitRun("commit", "--allow-empty", "-qm", "same structure")
+	head := gitRun("rev-parse", "HEAD")
+	if err := os.WriteFile(filepath.Join(root, "src/b.ts"), []byte("export const b = 2\n// local"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	before := gitRun("status", "--porcelain")
+	scanHistory := func(options ...string) history {
+		t.Helper()
+		args := append([]string{"scan", "--root", root, "--out", out}, options...)
+		if err := run(args); err != nil {
+			t.Fatal(err)
+		}
+		var h history
+		if err := read(filepath.Join(out, "history.json"), &h); err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	scanHistory("--note", "local")
+	h := scanHistory("--commits", "5")
+	if len(h.Commits) != 3 || h.Commits[0].Commit != first || h.Commits[2].Commit != head {
+		t.Fatalf("unexpected commit selection: %+v", h.Commits)
+	}
+	a, b, c := h.Commits[0], h.Commits[1], h.Commits[2]
+	if !slices.Equal(a.Files["src/a.ts"].Imports, []string{"src/b.ts"}) || len(b.Files["src/a.ts"].Imports) != 0 {
+		t.Fatal("historical imports must resolve against their own tree")
+	}
+	if b.Hash != c.Hash || b.Subject != "rename </script>" || b.Files["src/new name.ts"].Lines != 1 || len(b.Files) != 2 {
+		t.Fatal("expected two distinct commits with the same mapped structure")
+	}
+	if len(h.Snapshots) != 1 || h.Snapshots[0].Note != "local" || h.Snapshots[0].Files["src/b.ts"].Lines != 2 {
+		t.Fatal("lost working tree snapshot or note")
+	}
+	if len(scanHistory("--commits", "2").Commits) != 2 || len(scanHistory().Commits) != 2 {
+		t.Fatal("expected the most recent selection to persist across normal scans")
+	}
+	if gitRun("status", "--porcelain") != before || gitRun("rev-parse", "HEAD") != head {
+		t.Fatal("scan changed the checkout")
+	}
+	gitRun("add", "src/b.ts")
+	gitRun("commit", "-qm", "local content committed")
+	newHead := gitRun("rev-parse", "HEAD")
+	scanHistory("--commits", "1")
+	gitRun("checkout", "--detach", head)
+	h = scanHistory("--commits", "1")
+	last := h.Snapshots[len(h.Snapshots)-1]
+	if last.ContentHash != c.ContentHash || last.ReturnTo != c.ID || len(h.Commits) != 1 {
+		t.Fatal("checkout should identify the previously imported commit")
+	}
+	if !slices.ContainsFunc(h.Journal, func(e stamp) bool { return e.Imported && e.Commit == newHead }) {
+		t.Fatal("lost the later commit when selecting the earlier one")
+	}
+}
+
+func TestReturnAfterEviction(t *testing.T) {
+	root := fixture(t, map[string]string{"app.py": "value = 10"})
+	out := t.TempDir()
+	for i := 0; i < 13; i++ {
+		// Same file, byte count, imports, exports and lines throughout.
+		value := 10 + i%12
+		if err := os.WriteFile(filepath.Join(root, "app.py"), []byte(fmt.Sprintf("value = %d", value)), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := run([]string{"scan", "--out", out, root}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := run([]string{"scan", "--out", out, "--note", "back", root}); err != nil {
+		t.Fatal(err)
+	}
+	var h history
+	if err := read(filepath.Join(out, "history.json"), &h); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.Journal) != 13 || len(h.Snapshots) != 10 {
+		t.Fatalf("entries=%d snapshots=%d", len(h.Journal), len(h.Snapshots))
+	}
+	first, second, last := h.Journal[0], h.Journal[1], h.Journal[12]
+	if first.Hash != second.Hash || first.ContentHash == second.ContentHash || len(first.ContentHash) != 64 {
+		t.Fatal("content and structural fingerprints must be independent")
+	}
+	if last.ContentHash != first.ContentHash || last.ReturnTo != first.ID || last.ID == first.ID || last.Note != "back" {
+		t.Fatalf("missing return: %+v", last)
 	}
 }

@@ -556,7 +556,13 @@
       color: var(--ink-soft);
       font-size: 10.5px;
       margin-top: 3px;
+      overflow-wrap: anywhere;
     }
+    .hist-journal { margin: 0 0 14px; font: 12px var(--mono); }
+    .hist-journal summary { cursor: pointer; color: var(--ink-soft); }
+    .hist-journal-list { max-height: 260px; overflow: auto; margin-top: 8px; }
+    .hist-record { padding: 7px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+    .hist-return { color: var(--amber); font-weight: 700; }
     .hist-item-btns {
       display: flex;
       gap: 6px;
@@ -593,6 +599,8 @@
       letter-spacing: 0.05em;
       color: var(--ink-soft);
     }
+    .hist-banner button { margin-left: 8px; }
+    .diff-row-head .muted { margin-left: auto; }
     .diff-row {
       padding: 7px 9px;
       border-radius: 6px;
@@ -714,12 +722,14 @@
       <h2>Comandos</h2>
       <table>
         <tr><th>Comando</th><th>O que faz</th></tr>
-        <tr><td><code>project-map scan --note "antes da limpeza" .</code></td><td>Gera JSON, HTML e um snapshot se a estrutura mudou.</td></tr>
+        <tr><td><code>project-map scan --note "antes da limpeza" .</code></td><td>Gera JSON, HTML e um snapshot se o conteúdo, a estrutura ou o commit mudou.</td></tr>
+        <tr><td><code>project-map history</code></td><td>Mostra as impressões registradas e os retornos a conteúdos anteriores, inclusive após expirar o mapa detalhado.</td></tr>
+        <tr><td><code>project-map scan --commits 5 .</code></td><td>Reconstrói a estrutura dos 5 commits mais recentes, incluindo HEAD. Repita a opção para atualizar a seleção do Git.</td></tr>
         <tr><td><code>project-map impact packages/posts</code></td><td>Mostra consumidores diretos e referências de caminho.</td></tr>
         <tr><td><code>project-map deps --all packages/cli</code></td><td>Lista dependências diretas e transitivas.</td></tr>
         <tr><td><code>project-map inspect packages/client/src/session-html.ts</code></td><td>Mostra os dados de um arquivo ou pacote.</td></tr>
         <tr><td><code>--no-history</code></td><td>Gera o mapa sem gravar snapshot.</td></tr>
-        <tr><td><code>project-map diff</code></td><td>Compara os dois últimos snapshots distintos.</td></tr>
+        <tr><td><code>project-map diff</code></td><td>Compara o scan atual com o último scan diferente ou, na ausência dele, com o último commit importado diferente. Use <code>diff --git</code> para comparar os dois últimos commits importados.</td></tr>
       </table>
 
       <h2>As abas</h2>
@@ -728,7 +738,7 @@
         <tr><td>Árvore de Diretórios</td><td>Navegar por backend e frontend. Cada arquivo mostra papel, selos, linhas e <code>↑N</code> (quantos arquivos importam ele).</td></tr>
         <tr><td>Mapa Mental · Estrutura</td><td>Ver as pastas como galhos, com zoom e arraste.</td></tr>
         <tr><td>Mapa Mental · Conexões</td><td>Escolher um arquivo (router, service, agente, componente) e ver quem usa ele (esquerda) e o que ele importa (direita).</td></tr>
-        <tr><td>Histórico / Diff</td><td>Comparar dois snapshots: arquivos criados, removidos, mudanças de papel e de imports/exports/sinais.</td></tr>
+        <tr><td>Histórico / Diff</td><td>Compare versões e consulte o registro de passagens. Para ver os arquivos adicionados, removidos e alterados desde o último commit, rode <code>project-map scan --commits 1 .</code> e selecione <strong>HEAD × Atual</strong>.</td></tr>
       </table>
 
       <h2>Limites (leia antes de apagar)</h2>
@@ -738,7 +748,7 @@
       <ul>
         <li>Imports dinâmicos via string (<code>importlib</code>, registro dinâmico ou caminhos montados em runtime) não aparecem no grafo estático.</li>
         <li>O grafo inclui tipos e todas as variantes de imports condicionais; nem todas são executadas juntas.</li>
-        <li>O histórico guarda os 10 snapshots estruturais mais recentes.</li>
+        <li>Compare até 10 scans locais e 10 commits importados. O registro de passagens mantém os hashes das versões mais antigas, sem guardar o código. Somente estados observados entram no registro.</li>
       </ul>
     </section>
 
@@ -843,7 +853,7 @@
       MAP.meta.totals.files + ' arquivos · ' +
       MAP.meta.totals.lines.toLocaleString('pt-BR') + ' linhas · ' +
       Object.keys(MAP.workspaces).length + ' pacotes · ' +
-      (MAP.meta.commit ? MAP.meta.commit + ' · ' : '') +
+      (MAP.meta.commit ? MAP.meta.commit.slice(0, 10) + ' · ' : '') +
       'gerado em ' + new Date(MAP.meta.generatedAt).toLocaleString('pt-BR');
 
     function escapeHtml(str) {
@@ -2038,9 +2048,41 @@
     // Histórico / Diff de Snapshots
     // =========================================================================
 
-    const HISTORY_SNAPSHOTS = Array.isArray(MAP.history?.snapshots) ? MAP.history.snapshots : [];
-    let histIdxA = HISTORY_SNAPSHOTS.length >= 2 ? HISTORY_SNAPSHOTS.length - 2 : 0;
-    let histIdxB = Math.max(0, HISTORY_SNAPSHOTS.length - 1);
+    const gitCommits = MAP.history?.commits || [];
+    const localScans = MAP.history?.snapshots || [];
+    const HISTORY_SNAPSHOTS = [...gitCommits, ...localScans];
+    const currentScan = Math.max(0, HISTORY_SNAPSHOTS.length - 1);
+    const headIndex = gitCommits.findIndex(s => s.commit === MAP.meta.commit);
+    // A clean first scan can have the same structure as HEAD.
+    const previousVersion = HISTORY_SNAPSHOTS.findLastIndex((s) => {
+      const current = HISTORY_SNAPSHOTS[currentScan];
+      return s.hash !== current.hash || (s.contentHash && current.contentHash && s.contentHash !== current.contentHash);
+    });
+    const defaultBase = previousVersion >= 0 ? previousVersion : Math.max(0, currentScan - 1);
+    let histIdxA = defaultBase;
+    let histIdxB = currentScan;
+
+    function versionLabel(idx) {
+      if (idx < gitCommits.length) return 'Git · ' + gitCommits[idx].commit.slice(0, 8);
+      return 'Scan #' + HISTORY_SNAPSHOTS[idx].id + (idx === currentScan ? ' · atual' : '');
+    }
+
+    function journalHTML() {
+      const entries = MAP.history.journal || [];
+      const returns = entries.filter(entry => entry.returnTo).length;
+      const rows = entries.toReversed().map(entry => {
+        const origin = entry.imported ? 'Git' : 'Scan';
+        const commit = entry.commit ? ' · Git ' + escapeHtml(entry.commit.slice(0, 10)) : '';
+        const mark = entry.returnTo ? ' · <span class="hist-return">↩ Retorno ao conteúdo de #' + entry.returnTo + '</span>' : '';
+        const note = entry.note || entry.subject;
+        return '<div class="hist-record"><strong>#' + entry.id + ' ' + origin + '</strong> · ' +
+          escapeHtml(new Date(entry.timestamp).toLocaleString('pt-BR')) + commit + mark +
+          '<div class="hist-item-meta">' + (entry.contentHash ? 'SHA-256: ' + escapeHtml(entry.contentHash) : 'Registro anterior ao hash de conteúdo') +
+          (note ? ' · ' + escapeHtml(note) : '') + '</div></div>';
+      });
+      return '<details class="hist-journal"><summary>Registro de passagens (' + entries.length +
+        ') · Retornos: ' + returns + '</summary><div class="hist-journal-list">' + rows.join('') + '</div></details>';
+    }
 
     function listDiff(prevArr, nextArr) {
       const a = new Set(prevArr || []);
@@ -2081,7 +2123,7 @@
 
           if (roleDiff) {
             roleChanged.push({ path: p, a, b, lineDelta, exDiff, impDiff, sigDiff });
-          } else if (hasStructuralMod) {
+          } else if (hasStructuralMod || (a.digest && b.digest && a.digest !== b.digest)) {
             modified.push({ path: p, a, b, lineDelta, exDiff, impDiff, sigDiff });
           }
         }
@@ -2090,8 +2132,8 @@
       return { added, removed, roleChanged, modified };
     }
 
-    function matchesHistoryFilter(entryPath, snapFile, flt, q) {
-      const live = MAP.files[entryPath];
+    function matchesHistoryFilter(entryPath, snapFile, flt, q, idx) {
+      const live = idx === currentScan && MAP.files[entryPath];
       if (live) {
         return flt.match(live) && matchesSearch(live, q);
       }
@@ -2116,12 +2158,12 @@
       return hay.includes(q);
     }
 
-    function renderInspectorRemovedFile(filePath, snapFile) {
+    function renderInspectorSnapshot(filePath, snapFile, idx) {
       const aside = document.getElementById('inspector');
       aside.innerHTML =
         '<div class="detail-title">' + escapeHtml(filePath) + '</div>' +
         '<div class="pill-list">' +
-          '<span class="badge b-gated">removido no estado atual</span>' +
+          '<span class="badge b-gated">' + escapeHtml(versionLabel(idx)) + '</span>' +
           '<span class="badge b-server">' + escapeHtml(snapFile.role || 'other') + '</span>' +
           (snapFile.directive ? '<span class="badge b-client">' + escapeHtml(snapFile.directive) + '</span>' : '') +
           '<span class="badge b-server">' + (snapFile.lines || 0) + ' linhas no snapshot</span>' +
@@ -2130,6 +2172,9 @@
           ((snapFile.exports || []).length
             ? '<div class="pill-list">' + snapFile.exports.map((x) => '<span class="badge b-accent">' + escapeHtml(x) + '</span>').join('') + '</div>'
             : '<p class="empty">Nenhum export registrado</p>') +
+        '</div>' +
+        '<div class="section"><h3>Imports internos no snapshot</h3>' +
+          (snapFile.importsInternal || []).map(p => '<p>' + escapeHtml(p) + '</p>').join('') +
         '</div>';
     }
 
@@ -2140,9 +2185,8 @@
 
     function snapshotOptionLabel(snap, idx) {
       const dt = new Date(snap.timestamp).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-      const gitTag = snap.commit ? ' · ' + snap.commit : '';
-      const noteTag = snap.note ? ' · ' + snap.note : '';
-      return '#' + (idx + 1) + ' (' + dt + gitTag + noteTag + ')';
+      const note = snap.subject || snap.note;
+      return versionLabel(idx) + ' · ' + dt + (note ? ' · ' + note : '');
     }
 
     function renderHistory() {
@@ -2170,11 +2214,12 @@
       const flt = FILTERS.find((f) => f.id === activeFilter) ?? FILTERS[0];
       const q = searchTerm.trim().toLowerCase();
       const rawDiff = computeSnapshotDiff(snapA, snapB);
+      const totalChanges = Object.values(rawDiff).reduce((total, items) => total + items.length, 0);
       const diff = {
-        added: rawDiff.added.filter((x) => matchesHistoryFilter(x.path, x.snap, flt, q)),
-        removed: rawDiff.removed.filter((x) => matchesHistoryFilter(x.path, x.snap, flt, q)),
-        roleChanged: rawDiff.roleChanged.filter((x) => matchesHistoryFilter(x.path, x.b, flt, q)),
-        modified: rawDiff.modified.filter((x) => matchesHistoryFilter(x.path, x.b, flt, q)),
+        added: rawDiff.added.filter((x) => matchesHistoryFilter(x.path, x.snap, flt, q, histIdxB)),
+        removed: rawDiff.removed.filter((x) => matchesHistoryFilter(x.path, x.snap, flt, q, histIdxA)),
+        roleChanged: rawDiff.roleChanged.filter((x) => matchesHistoryFilter(x.path, x.b, flt, q, histIdxB)),
+        modified: rawDiff.modified.filter((x) => matchesHistoryFilter(x.path, x.b, flt, q, histIdxB)),
       };
 
       const filesDelta = (snapB.totals?.files || 0) - (snapA.totals?.files || 0);
@@ -2191,13 +2236,14 @@
         const idx = HISTORY_SNAPSHOTS.length - 1 - revIdx;
         const dt = new Date(s.timestamp).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
         const cls = (idx === histIdxA ? ' is-a' : '') + (idx === histIdxB ? ' is-b' : '');
-        const gitLine = s.commit
-          ? escapeHtml(s.commit)
-          : 'sem info git';
+        const detail = idx < gitCommits.length ? s.subject : (s.commit ? 'Base Git: ' + s.commit.slice(0, 10) : '');
         return '<div class="hist-item' + cls + '">' +
-          '<div class="hist-item-top"><span>#' + (idx + 1) + ' · ' + escapeHtml(s.hash.slice(0, 8)) + '</span><span>' + (s.totals?.files || 0) + ' arq</span></div>' +
+          '<div class="hist-item-top"><span>' + escapeHtml(versionLabel(idx)) + '</span><span>' + (s.totals?.files || 0) + ' arq</span></div>' +
           '<div class="hist-item-meta">' + escapeHtml(dt) + ' · ' + (s.totals?.lines || 0).toLocaleString('pt-BR') + ' ln</div>' +
-          '<div class="hist-item-meta">' + gitLine + '</div>' +
+          '<div class="hist-item-meta">Estrutura: ' + escapeHtml(s.hash.slice(0, 8)) + '</div>' +
+          (s.contentHash ? '<div class="hist-item-meta" title="' + escapeHtml(s.contentHash) + '">Conteúdo: ' + escapeHtml(s.contentHash.slice(0, 12)) + '</div>' : '') +
+          (s.returnTo ? '<div class="hist-return">↩ Retorno ao conteúdo de #' + s.returnTo + '</div>' : '') +
+          (detail ? '<div class="hist-item-meta">' + escapeHtml(detail) + '</div>' : '') +
           (s.note ? '<div class="hist-item-meta">📝 ' + escapeHtml(s.note) + '</div>' : '') +
           '<div class="hist-item-btns">' +
             '<button type="button" data-set-a="' + idx + '">' + (idx === histIdxA ? '✓ Base (A)' : 'Definir A') + '</button>' +
@@ -2208,6 +2254,9 @@
 
       const renderDeltaTags = (item) => {
         const pills = [];
+        if (item.a.digest && item.b.digest && item.a.digest !== item.b.digest) {
+          pills.push('<span class="badge diff-mod">conteúdo alterado</span>');
+        }
         if (item.lineDelta) {
           pills.push('<span class="badge ' + (item.lineDelta > 0 ? 'diff-add' : 'diff-del') + '">' + formatSigned(item.lineDelta, ' ln') + '</span>');
         }
@@ -2221,8 +2270,14 @@
       };
 
       let groupsHtml = '';
+      if (snapB.returnTo) {
+        groupsHtml += '<div class="hist-banner hist-return">↩ ' + escapeHtml(versionLabel(histIdxB)) + ' voltou ao conteúdo do registro #' + snapB.returnTo + '.</div>';
+      }
+      if (histIdxA !== histIdxB && (!snapA.contentHash || !snapB.contentHash)) {
+        groupsHtml += '<div class="hist-banner">Versão antiga sem hash de conteúdo. Esta comparação considera apenas a estrutura.</div>';
+      }
       if (HISTORY_SNAPSHOTS.length === 1) {
-        groupsHtml += '<div class="hist-banner"><strong>Primeiro mapa gravado.</strong> Rode <code>project-map scan</code> após mudanças estruturais para comparar.</div>';
+        groupsHtml += '<div class="hist-banner"><strong>Primeiro mapa gravado.</strong> Faça outro scan após alterar arquivos para comparar as versões.</div>';
       } else if (histIdxA === histIdxB) {
         groupsHtml += '<div class="hist-banner">Snapshot A e B apontam para o mesmo estado. Escolha dois pontos diferentes na barra ou na timeline à esquerda.</div>';
       }
@@ -2261,46 +2316,64 @@
       }
 
       if (diff.modified.length > 0) {
-        groupsHtml += '<div class="diff-group"><h3>~ Alterações estruturais (' + diff.modified.length + ')</h3>' +
+        groupsHtml += '<div class="diff-group"><h3>~ Arquivos alterados (' + diff.modified.length + ')</h3>' +
           diff.modified.map((it) =>
             '<div class="diff-row" data-hist-path="' + escapeHtml(it.path) + '">' +
-              '<div class="diff-row-head"><span class="badge diff-mod">~ alterado</span><span>' + escapeHtml(it.path) + '</span><span class="badge b-server">' + escapeHtml(it.b.role) + '</span></div>' +
+              '<div class="diff-row-head"><span class="badge diff-mod">~ alterado</span><span>' + escapeHtml(it.path) + '</span><span class="badge b-server">' + escapeHtml(it.b.role) + '</span><span class="muted">' + it.a.lines + ' → ' + it.b.lines + ' ln</span></div>' +
               '<div class="diff-row-details">' + renderDeltaTags(it) + '</div>' +
             '</div>'
           ).join('') + '</div>';
       }
 
-      if (HISTORY_SNAPSHOTS.length > 1 && histIdxA !== histIdxB &&
-        diff.added.length === 0 && diff.removed.length === 0 &&
-        diff.roleChanged.length === 0 && diff.modified.length === 0) {
-        groupsHtml += '<div class="hist-banner">Nenhuma diferença encontrada para o filtro/busca atual entre A e B.</div>';
+      const shown = Object.values(diff).reduce((total, items) => total + items.length, 0);
+      if (shown < totalChanges) {
+        groupsHtml = '<div class="hist-banner">Exibindo ' + shown + ' de ' + totalChanges +
+          ' mudanças entre A e B. <button data-clear-history>Mostrar todas</button></div>' + groupsHtml;
+      } else if (histIdxA !== histIdxB && totalChanges === 0) {
+        groupsHtml += '<div class="hist-banner">' + (snapA.contentHash && snapB.contentHash
+          ? 'Mesmo conteúdo e estrutura entre A e B.'
+          : 'Nenhuma mudança estrutural entre A e B.') + '</div>';
+      }
+      if (totalChanges === 0 && MAP.meta.commit && headIndex < 0 && histIdxB === currentScan) {
+        groupsHtml += '<div class="hist-banner">Para listar as mudanças locais desde o último commit, rode <code>project-map scan --commits 1 .</code> e reabra o mapa.</div>';
       }
 
       const statusNote = MAP.history.status === 'created'
         ? 'novo snapshot gravado agora'
         : MAP.history.status === 'noted'
           ? 'nota atualizada no último snapshot'
-          : 'sem mudanças estruturais nesta execução';
+          : 'sem mudanças nesta execução';
 
       pane.innerHTML =
         '<div class="hist-toolbar">' +
           '<div class="hist-pair"><span>Base (A):</span><select class="mm-select" id="hist-select-a">' + optionsA + '</select></div>' +
           '<div class="hist-pair"><span>Alvo (B):</span><select class="mm-select" id="hist-select-b">' + optionsB + '</select></div>' +
-          '<button type="button" id="hist-prev-curr"' + (HISTORY_SNAPSHOTS.length < 2 ? ' disabled' : '') + '>Penúltimo × Atual</button>' +
-          '<button type="button" id="hist-first-curr"' + (HISTORY_SNAPSHOTS.length < 2 ? ' disabled' : '') + '>1º × Atual</button>' +
-          '<span class="muted">armazenados: ' + HISTORY_SNAPSHOTS.length + ' · ' + escapeHtml(statusNote) + '</span>' +
+          '<button type="button" id="hist-prev-curr"' + (HISTORY_SNAPSHOTS.length < 2 ? ' disabled' : '') + '>Anterior × Atual</button>' +
+          (headIndex >= 0 ? '<button type="button" id="hist-head" title="Comparar o último commit com os arquivos locais no momento do scan">HEAD × Atual</button>' : '') +
+          '<button type="button" id="hist-first-curr"' + (HISTORY_SNAPSHOTS.length < 2 ? ' disabled' : '') + '>' + (gitCommits.length ? '1º commit importado' : '1º scan') + ' × Atual</button>' +
+          (gitCommits.length >= 2 ? '<button type="button" id="hist-git">Últimos 2 commits</button>' : '') +
+          '<span class="muted">Scans: ' + localScans.length + ' · Commits Git: ' + gitCommits.length + ' · ' + escapeHtml(statusNote) + '</span>' +
         '</div>' +
+        journalHTML() +
         '<div class="hist-kpis">' +
           '<div class="hist-kpi"><div class="hist-kpi-label">Arquivos (A → B)</div><div class="hist-kpi-val">' + (snapA.totals?.files || 0) + ' → ' + (snapB.totals?.files || 0) + '</div><div class="hist-kpi-sub">delta ' + formatSigned(filesDelta, ' arq') + '</div></div>' +
           '<div class="hist-kpi"><div class="hist-kpi-label">Linhas (A → B)</div><div class="hist-kpi-val">' + (snapB.totals?.lines || 0).toLocaleString('pt-BR') + '</div><div class="hist-kpi-sub">delta ' + formatSigned(linesDelta, ' ln') + '</div></div>' +
           '<div class="hist-kpi"><div class="hist-kpi-label">Criados / Removidos</div><div class="hist-kpi-val">+' + diff.added.length + ' / −' + diff.removed.length + '</div><div class="hist-kpi-sub">no diff filtrado</div></div>' +
-          '<div class="hist-kpi"><div class="hist-kpi-label">Papel / Estrutura</div><div class="hist-kpi-val">' + diff.roleChanged.length + ' ⇄ · ' + diff.modified.length + ' ~</div><div class="hist-kpi-sub">mudanças detectadas</div></div>' +
+          '<div class="hist-kpi"><div class="hist-kpi-label">Papel / Modificados</div><div class="hist-kpi-val">' + diff.roleChanged.length + ' ⇄ · ' + diff.modified.length + ' ~</div><div class="hist-kpi-sub">entre A e B, com filtros</div></div>' +
         '</div>' +
         '<div class="hist-grid">' +
           '<div class="hist-timeline">' + timelineHtml + '</div>' +
           '<div class="hist-diff">' + groupsHtml + '</div>' +
         '</div>';
 
+      pane.querySelectorAll('[data-clear-history]').forEach(btn => {
+        btn.onclick = () => {
+          activeFilter = 'all';
+          searchTerm = document.getElementById('search-input').value = '';
+          renderChips();
+          renderHistory();
+        };
+      });
       document.getElementById('hist-select-a').addEventListener('change', (e) => {
         histIdxA = Number(e.target.value);
         renderHistory();
@@ -2310,8 +2383,18 @@
         renderHistory();
       });
       document.getElementById('hist-prev-curr').addEventListener('click', () => {
-        histIdxA = Math.max(0, HISTORY_SNAPSHOTS.length - 2);
-        histIdxB = HISTORY_SNAPSHOTS.length - 1;
+        histIdxA = defaultBase;
+        histIdxB = currentScan;
+        renderHistory();
+      });
+      document.getElementById('hist-git')?.addEventListener('click', () => {
+        histIdxA = gitCommits.length - 2;
+        histIdxB = gitCommits.length - 1;
+        renderHistory();
+      });
+      document.getElementById('hist-head')?.addEventListener('click', () => {
+        histIdxA = headIndex;
+        histIdxB = currentScan;
         renderHistory();
       });
       document.getElementById('hist-first-curr').addEventListener('click', () => {
@@ -2334,19 +2417,19 @@
       pane.querySelectorAll('[data-hist-path]').forEach((row) => {
         row.addEventListener('click', () => {
           const file = MAP.files[row.dataset.histPath];
-          if (file) {
+          if (file && histIdxB === currentScan) {
             selectedPath = file.path;
             renderInspectorFile(file);
           } else {
             const snapFile = snapB.files?.[row.dataset.histPath];
-            if (snapFile) renderInspectorRemovedFile(row.dataset.histPath, snapFile);
+            if (snapFile) renderInspectorSnapshot(row.dataset.histPath, snapFile, histIdxB);
           }
         });
       });
       pane.querySelectorAll('[data-hist-removed]').forEach((row) => {
         row.addEventListener('click', () => {
           const snapFile = snapA.files?.[row.dataset.histRemoved];
-          if (snapFile) renderInspectorRemovedFile(row.dataset.histRemoved, snapFile);
+          if (snapFile) renderInspectorSnapshot(row.dataset.histRemoved, snapFile, histIdxA);
         });
       });
     }

@@ -2,8 +2,10 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
 	"os"
@@ -31,6 +33,7 @@ type metadata struct {
 	GeneratedAt  string `json:"generatedAt"`
 	Commit       string `json:"commit,omitempty"`
 	SnapshotHash string `json:"snapshotHash"`
+	ContentHash  string `json:"contentHash"`
 	Totals       totals `json:"totals"`
 }
 
@@ -54,6 +57,7 @@ type file struct {
 	UsedBy     []string `json:"importedBy"`
 	Signals    []string `json:"signals"`
 	Orphan     bool     `json:"orphan,omitempty"`
+	digest     string
 }
 
 type workspace struct {
@@ -152,29 +156,26 @@ func role(name string) string {
 	}
 }
 
+func excluded(root, out, name string) bool {
+	return name == "" || strings.HasPrefix(filepath.Join(root, name), out+string(filepath.Separator)) ||
+		strings.HasPrefix(name, "sessions/") || strings.HasPrefix(path.Base(name), ".env")
+}
+
 func scan(root, out string, status *progress) (*project, error) {
 	names, err := inventory(root)
 	if err != nil {
 		return nil, err
 	}
-	p := &project{
-		Meta:  metadata{Project: filepath.Base(root), Root: root, GeneratedAt: time.Now().UTC().Format(time.RFC3339)},
-		Files: map[string]*file{}, Workspaces: map[string]*workspace{},
+	meta := metadata{Project: filepath.Base(root), Root: root, GeneratedAt: time.Now().UTC().Format(time.RFC3339)}
+	if hash, err := exec.Command("git", "-C", root, "rev-parse", "--verify", "HEAD").Output(); err == nil {
+		meta.Commit = strings.TrimSpace(string(hash))
 	}
-	if hash, err := exec.Command("git", "-C", root, "rev-parse", "--short", "HEAD").Output(); err == nil {
-		p.Meta.Commit = strings.TrimSpace(string(hash))
-	}
-	r := resolver{
-		project: p, packages: map[string]manifest{}, dirs: map[string]string{},
-		aliases: map[string]map[string][]string{}, goModules: map[string]string{}, goFiles: map[string][]string{},
-	}
-	links := map[string]string{}
+	files := map[string]*file{}
 	for _, name := range names {
-		abs := filepath.Join(root, name)
-		if name == "" || strings.HasPrefix(abs, out+string(filepath.Separator)) || strings.HasPrefix(name, "sessions/") || strings.HasPrefix(path.Base(name), ".env") {
+		if excluded(root, out, name) {
 			continue
 		}
-		info, err := os.Lstat(abs)
+		info, err := os.Lstat(filepath.Join(root, name))
 		if os.IsNotExist(err) {
 			continue
 		}
@@ -183,25 +184,63 @@ func scan(root, out string, status *progress) (*project, error) {
 		}
 		f := &file{Path: name, Role: role(name), Bytes: info.Size()}
 		if info.Mode()&os.ModeSymlink != 0 {
-			target, err := os.Readlink(abs)
-			if err != nil {
-				return nil, err
-			}
-			links[name] = filepath.ToSlash(target)
 			f.Role = "link"
 		} else if !info.Mode().IsRegular() {
 			continue
 		}
-		p.Files[name] = f
+		files[name] = f
+	}
+	return analyze(meta, files, func(name string) ([]byte, error) {
+		abs := filepath.Join(root, name)
+		if files[name].Role == "link" {
+			target, err := os.Readlink(abs)
+			return []byte(target), err
+		}
+		src, err := os.Open(abs)
+		if err != nil {
+			return nil, err
+		}
+		defer src.Close()
+		return readContent(files[name], src)
+	}, status)
+}
+
+const parseLimit = 4 << 20
+
+// Big assets still participate in the fingerprint, without buffering them.
+func readContent(f *file, src io.Reader) ([]byte, error) {
+	if f.Bytes <= parseLimit {
+		b := make([]byte, f.Bytes)
+		_, err := io.ReadFull(src, b)
+		return b, err
+	}
+	h := sha256.New()
+	if _, err := io.CopyN(h, src, f.Bytes); err != nil {
+		return nil, err
+	}
+	f.digest = fmt.Sprintf("%x", h.Sum(nil))
+	return nil, nil
+}
+
+// A Git tree and the working directory must go through the same resolver.
+func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byte, error), status *progress) (*project, error) {
+	p := &project{Meta: meta, Files: files, Workspaces: map[string]*workspace{}}
+	r := resolver{
+		project: p, packages: map[string]manifest{}, dirs: map[string]string{},
+		aliases: map[string]map[string][]string{}, goModules: map[string]string{}, goFiles: map[string][]string{},
+	}
+	names := slices.Sorted(maps.Keys(files))
+	for _, name := range names {
+		f := files[name]
 		dir := path.Dir(name)
 		if path.Ext(name) == ".go" && !strings.HasSuffix(name, "_test.go") {
 			r.goFiles[dir] = append(r.goFiles[dir], name)
 		}
 		base := path.Base(name)
-		if f.Role == "link" || (base != "package.json" && base != "tsconfig.json" && base != "go.mod") {
+		if f.Role == "link" || f.Bytes > parseLimit || (base != "package.json" && base != "tsconfig.json" && base != "go.mod") {
 			continue
 		}
-		b, err := os.ReadFile(abs)
+		b, err := readFile(name)
 		if err != nil {
 			return nil, err
 		}
@@ -249,7 +288,8 @@ func scan(root, out string, status *progress) (*project, error) {
 		return nil, err
 	}
 	defer parsers.close()
-	for i, name := range slices.Sorted(maps.Keys(p.Files)) {
+	content := sha256.New()
+	for i, name := range names {
 		status.update("Arquivos", i+1, len(p.Files))
 		f := p.Files[name]
 		dir := r.owner(name)
@@ -258,7 +298,21 @@ func scan(root, out string, status *progress) (*project, error) {
 			w.Files++
 			w.Bytes += f.Bytes
 		}
-		if target, ok := links[name]; ok {
+		b, err := readFile(name)
+		if err != nil {
+			return nil, err
+		}
+		if f.digest == "" {
+			f.digest = fmt.Sprintf("%x", sha256.Sum256(b))
+		}
+		// Sorted relative paths, entry kind and raw bytes, independent of Git and time.
+		fmt.Fprintf(content, "%s\x00%t\x00%s\n", name, f.Role == "link", f.digest)
+		if f.Bytes > parseLimit {
+			f.Signals = append(f.Signals, "acima de 4 MiB")
+			continue
+		}
+		if f.Role == "link" {
+			target := filepath.ToSlash(string(b))
 			dest := path.Join(path.Dir(name), target)
 			if p.Files[dest] == nil || filepath.IsAbs(target) {
 				f.Signals = append(f.Signals, "destino fora do mapa")
@@ -266,14 +320,6 @@ func scan(root, out string, status *progress) (*project, error) {
 			}
 			r.connect(f, target, []string{dest})
 			continue
-		}
-		if f.Bytes > 4<<20 {
-			f.Signals = append(f.Signals, "acima de 4 MiB")
-			continue
-		}
-		b, err := os.ReadFile(filepath.Join(root, name))
-		if err != nil {
-			return nil, err
 		}
 		if bytes.IndexByte(b, 0) >= 0 || !utf8.Valid(b) {
 			continue
@@ -285,6 +331,7 @@ func scan(root, out string, status *progress) (*project, error) {
 		parsers.analyze(&r, f, b)
 		r.findReferences(f, b)
 	}
+	p.Meta.ContentHash = fmt.Sprintf("%x", content.Sum(nil))
 	status.update("Ligando dependências", 0, 0)
 	for _, f := range p.Files {
 		f.UsedBy = sorted(f.UsedBy)

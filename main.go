@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -29,49 +30,72 @@ func main() {
 	}
 }
 
-const usage = `project-map scan [--note "texto"] [--no-history] [diretório]
-project-map inspect|deps|impact [--all] arquivo-ou-pacote
-project-map orphans|diff
-
-Consultas usam o último mapa salvo. Opções após o comando e antes do alvo:
-  --root DIR   raiz do projeto (padrão: diretório atual)
-  --out DIR    pasta dos relatórios (padrão: <raiz>/project-map/out)
-  --all        incluir dependências indiretas em deps/impact`
-
 func run(args []string) error {
-	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" {
+	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" || (len(args) == 1 && args[0] == "help") {
 		fmt.Println(usage)
 		return nil
 	}
+	if args[0] == "help" {
+		if len(args) != 2 {
+			return errors.New("uso: project-map help [comando]")
+		}
+		args = []string{args[1], "--help"}
+	}
 	cmd := args[0]
+	help, ok := commandHelp[cmd]
+	if !ok {
+		return fmt.Errorf("comando desconhecido: %s\nVeja os comandos com project-map --help", cmd)
+	}
 	flags := flag.NewFlagSet(cmd, flag.ContinueOnError)
-	flags.Usage = func() { fmt.Fprintln(os.Stderr, usage) }
+	flags.Usage = func() { fmt.Fprintln(flags.Output(), help+commonOptions) }
+	if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
+		flags.SetOutput(os.Stdout)
+	}
 	root := flags.String("root", ".", "")
 	out := flags.String("out", "", "")
 	all := flags.Bool("all", false, "")
 	note := flags.String("note", "", "")
 	noHistory := flags.Bool("no-history", false, "")
+	var commits int
+	var gitDiff bool
+	if cmd == "scan" {
+		flags.Func("commits", "", func(value string) error {
+			n, err := strconv.Atoi(value)
+			if err != nil || n < 1 || n > 10 {
+				return errors.New("use de 1 a 10 commits")
+			}
+			commits = n
+			return nil
+		})
+	}
+	if cmd == "diff" {
+		flags.BoolVar(&gitDiff, "git", false, "")
+	}
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
 	switch cmd {
 	case "scan":
-		if flags.NArg() > 1 || *noHistory && *note != "" {
-			return errors.New(usage)
+		if flags.NArg() > 1 {
+			return errors.New(help + commonOptions)
+		}
+		if *noHistory && *note != "" {
+			return errors.New("--note precisa do histórico. Remova --no-history para registrar a nota.")
+		}
+		if *noHistory && commits > 0 {
+			return errors.New("--commits precisa do histórico. Remova --no-history para importar commits.")
 		}
 		if flags.NArg() == 1 {
 			*root = flags.Arg(0)
 		}
-	case "diff", "orphans":
+	case "diff", "orphans", "history":
 		if flags.NArg() != 0 {
-			return errors.New(usage)
+			return errors.New(help + commonOptions)
 		}
 	case "inspect", "deps", "impact":
 		if flags.NArg() != 1 {
-			return errors.New(usage)
+			return errors.New(help + commonOptions)
 		}
-	default:
-		return errors.New(usage)
 	}
 	dir, err := filepath.Abs(*root)
 	if err != nil {
@@ -97,7 +121,9 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		status.update("Gravando mapa", 0, 0)
+		if commits > 0 && p.Meta.Commit == "" {
+			return errors.New("--commits requer um repositório Git com pelo menos um commit local")
+		}
 		if err := os.MkdirAll(dest, 0755); err != nil {
 			return err
 		}
@@ -112,7 +138,7 @@ func run(args []string) error {
 				return err
 			}
 		}
-		if err := p.snapshot(historyPath, *note, *noHistory); err != nil {
+		if err := p.snapshot(historyPath, *note, *noHistory, commits, status); err != nil {
 			return err
 		}
 		data, err := json.Marshal(p)
@@ -127,11 +153,26 @@ func run(args []string) error {
 			return err
 		}
 		status.stop()
+		fmt.Printf("Conteúdo SHA-256: %.12s", p.Meta.ContentHash)
+		if h := p.History; h != nil {
+			last := h.Snapshots[len(h.Snapshots)-1]
+			fmt.Printf(" · registro #%d", last.ID)
+			if last.ReturnTo > 0 {
+				fmt.Printf(" · retorno ao conteúdo de #%d", last.ReturnTo)
+			}
+		}
+		fmt.Println()
+		if commits > 0 {
+			fmt.Printf("Histórico / Diff · commits Git: %d · scans locais: %d\n", len(p.History.Commits), len(p.History.Snapshots))
+		}
 		fmt.Printf("%s · %d pacotes · %d arquivos · %d linhas · %d imports locais não resolvidos\n%s\n%s\n", p.Meta.Project, len(p.Workspaces), p.Meta.Totals.Files, p.Meta.Totals.Lines, p.Meta.Totals.Unresolved, htmlPath, jsonPath)
 		return nil
 	}
 	if cmd == "diff" {
-		return diff(historyPath)
+		return diff(historyPath, gitDiff)
+	}
+	if cmd == "history" {
+		return showHistory(historyPath)
 	}
 	p := new(project)
 	if err := read(jsonPath, p); err != nil {
@@ -255,76 +296,110 @@ type structure struct {
 	Exports []string `json:"exports,omitempty"`
 	Imports []string `json:"importsInternal,omitempty"`
 	Signals []string `json:"signals,omitempty"`
+	Digest  string   `json:"digest,omitempty"`
 }
 type snapshot struct {
-	Hash      string               `json:"hash"`
-	Note      string               `json:"note,omitempty"`
-	Timestamp string               `json:"timestamp"`
-	Commit    string               `json:"commit,omitempty"`
-	Totals    totals               `json:"totals"`
-	Files     map[string]structure `json:"files"`
+	stamp
+	Totals totals               `json:"totals"`
+	Files  map[string]structure `json:"files"`
 }
 type history struct {
 	Snapshots []snapshot `json:"snapshots"`
+	Commits   []snapshot `json:"commits,omitempty"`
+	Journal   []stamp    `json:"journal,omitempty"`
 	Status    string     `json:"status"`
 }
 
-func (p *project) snapshot(name, note string, disabled bool) error {
-	s := snapshot{Note: note, Timestamp: p.Meta.GeneratedAt, Commit: p.Meta.Commit, Totals: p.Meta.Totals, Files: map[string]structure{}}
+func (p *project) structure() (snapshot, error) {
+	s := snapshot{
+		stamp:  stamp{Timestamp: p.Meta.GeneratedAt, Commit: p.Meta.Commit, ContentHash: p.Meta.ContentHash},
+		Totals: p.Meta.Totals, Files: map[string]structure{},
+	}
 	for k, f := range p.Files {
-		s.Files[k] = structure{f.Role, f.Lines, f.Exports, f.Imports, f.Signals}
+		s.Files[k] = structure{Role: f.Role, Lines: f.Lines, Exports: f.Exports, Imports: f.Imports, Signals: f.Signals}
 	}
 	data, err := json.Marshal(s.Files)
 	if err != nil {
-		return err
+		return snapshot{}, err
 	}
 	s.Hash = fmt.Sprintf("%x", sha256.Sum256(data))[:16]
+	// Keep the structural hash comparable with maps created before content tracking.
+	for name, entry := range s.Files {
+		entry.Digest = p.Files[name].digest
+		s.Files[name] = entry
+	}
+	return s, nil
+}
+
+func (p *project) snapshot(name, note string, disabled bool, commits int, status *progress) error {
+	status.update("Preparando histórico", 0, 0)
+	s, err := p.structure()
+	if err != nil {
+		return err
+	}
+	s.Note = note
 	p.Meta.SnapshotHash = s.Hash
 	if disabled {
+		status.update("Gravando mapa", 0, 0)
 		return nil
 	}
 	h := new(history)
 	if err := read(name, h); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	n := len(h.Snapshots)
-	switch {
-	case n == 0 || h.Snapshots[n-1].Hash != s.Hash:
-		h.Status = "created"
-		h.Snapshots = append(h.Snapshots, s)
-		if len(h.Snapshots) > 10 {
-			h.Snapshots = h.Snapshots[len(h.Snapshots)-10:]
+	h.indexLegacy()
+	h.recordScan(s)
+	if commits > 0 {
+		if err := h.importCommits(p.Meta.Root, filepath.Dir(name), commits, status); err != nil {
+			return err
 		}
-	case note != "" && h.Snapshots[n-1].Note != note:
-		h.Snapshots[n-1].Note = note
-		h.Status = "noted"
-	default:
-		h.Status = "unchanged"
+		h.recordCommits()
 	}
+	status.update("Gravando mapa", 0, 0)
 	p.History = h
-	if h.Status == "unchanged" {
+	if h.Status == "unchanged" && commits == 0 {
 		return nil
 	}
-	data, err = json.Marshal(h)
+	data, err := json.Marshal(h)
 	if err != nil {
 		return err
 	}
 	return write(name, data)
 }
 
-func diff(name string) error {
+func diff(name string, gitDiff bool) error {
 	var h history
 	if err := read(name, &h); err != nil {
 		return err
 	}
-	n := len(h.Snapshots)
-	if n < 2 {
-		return errors.New("ainda não há dois mapas distintos para comparar")
+	versions := h.Snapshots
+	if gitDiff {
+		versions = h.Commits
+		if len(versions) < 2 {
+			return errors.New("importe pelo menos dois commits com project-map scan --commits 2 .")
+		}
+	} else if len(versions) > 0 {
+		// Match the viewer: skip identical trees, including a clean HEAD.
+		current := versions[len(versions)-1]
+		versions = slices.Concat(h.Commits, versions)
+		for _, s := range slices.Backward(versions) {
+			if s.Hash != current.Hash || (s.ContentHash != "" && current.ContentHash != "" && s.ContentHash != current.ContentHash) {
+				versions = []snapshot{s, current}
+				break
+			}
+		}
 	}
-	a, b := h.Snapshots[n-2].Files, h.Snapshots[n-1].Files
+	n := len(versions)
+	if n < 2 {
+		return errors.New("faltam versões para comparar; use project-map scan --commits 2 . ou faça outro scan após mudanças")
+	}
+	a, b := versions[n-2].Files, versions[n-1].Files
 	for _, file := range sorted(append(slices.Collect(maps.Keys(a)), slices.Collect(maps.Keys(b))...)) {
 		before, exists := a[file]
 		after, remains := b[file]
+		if before.Digest == "" || after.Digest == "" {
+			before.Digest, after.Digest = "", ""
+		}
 		switch {
 		case !exists:
 			fmt.Println("+", file)
