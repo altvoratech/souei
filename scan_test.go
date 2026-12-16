@@ -121,6 +121,31 @@ func TestHistoryAndHTML(t *testing.T) {
 	}
 }
 
+func TestLineEndingsKeepRawIdentity(t *testing.T) {
+	root := fixture(t, map[string]string{"demo.cmd": "first\nsecond\n"})
+	out := t.TempDir()
+	var states []snapshot
+	for _, text := range []string{"first\nsecond\n", "first\r\nsecond\r\n", "first\r\nedited\r\n"} {
+		if err := os.WriteFile(filepath.Join(root, "demo.cmd"), []byte(text), 0644); err != nil {
+			t.Fatal(err)
+		}
+		p, err := scan(root, out, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := p.structure()
+		if err != nil {
+			t.Fatal(err)
+		}
+		states = append(states, s)
+	}
+	a, b, c := states[0], states[1], states[2]
+	if a.ContentHash == b.ContentHash || a.Hash != b.Hash || a.Files["demo.cmd"].normalizedDigest() != b.Files["demo.cmd"].normalizedDigest() ||
+		b.Files["demo.cmd"].normalizedDigest() == c.Files["demo.cmd"].normalizedDigest() {
+		t.Fatal("line endings must keep raw identity and distinguish real edits")
+	}
+}
+
 func TestCommitHistory(t *testing.T) {
 	root := fixture(t, map[string]string{
 		"src/a.ts": `export { b } from "./b.js"`,

@@ -54,8 +54,15 @@ func (h *history) recordCommits() {
 func (h *history) recordScan(s snapshot) {
 	if n := len(h.Snapshots); n > 0 {
 		last := &h.Snapshots[n-1]
-		if s.ContentHash == last.ContentHash && s.Hash == last.Hash && s.Commit == last.Commit {
+		if s.ContentHash != "" && s.ContentHash == last.ContentHash && s.Commit == last.Commit {
 			h.Status = "unchanged"
+			// New resolver rules can discover edges without any project edits.
+			if s.Hash != last.Hash || last.Analyzer != s.Analyzer {
+				last.Analyzer = s.Analyzer
+				last.Hash, last.Files, last.Totals = s.Hash, s.Files, s.Totals
+				h.Journal[last.ID-1].Hash = s.Hash
+				h.Status = "reanalyzed"
+			}
 			if s.Note != "" && s.Note != last.Note {
 				last.Note = s.Note
 				h.Journal[last.ID-1].Note = s.Note

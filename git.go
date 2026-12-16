@@ -39,7 +39,7 @@ func (h *history) importCommits(root, out string, count int, status *progress) e
 		}
 		status.update("Git · "+id[:8], i+1, len(entries))
 		s, ok := cached[id]
-		if !ok || s.ContentHash == "" {
+		if !ok || s.ContentHash == "" || s.Analyzer != analyzerVersion {
 			s, err = scanCommit(root, out, id, date)
 			if err != nil {
 				return fmt.Errorf("commit %s: %w", id[:8], err)

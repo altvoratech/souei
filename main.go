@@ -96,6 +96,10 @@ func run(args []string) error {
 		if flags.NArg() != 1 {
 			return errors.New(help + commonOptions)
 		}
+	case "trace":
+		if flags.NArg() != 2 {
+			return errors.New(help + commonOptions)
+		}
 	}
 	dir, err := filepath.Abs(*root)
 	if err != nil {
@@ -187,6 +191,38 @@ func run(args []string) error {
 		return nil
 	}
 	target := filepath.ToSlash(filepath.Clean(flags.Arg(0)))
+	if cmd == "trace" {
+		end := filepath.ToSlash(filepath.Clean(flags.Arg(1)))
+		for _, name := range []string{target, end} {
+			if p.Files[name] == nil {
+				return fmt.Errorf("arquivo não encontrado no mapa: %s", name)
+			}
+		}
+		steps := p.trace(target, end)
+		if len(steps) == 0 {
+			return fmt.Errorf("nenhum caminho de dependências detectado de %s até %s", target, end)
+		}
+		fmt.Println(target)
+		for i, name := range steps[1:] {
+			label := "dependência"
+			for _, edge := range p.Files[steps[i]].Build {
+				if edge.Path != name {
+					continue
+				}
+				switch edge.Kind {
+				case "entry":
+					label = "entrada de build"
+				case "read":
+					label = "leitura"
+				case "generated":
+					label = "gerador de " + edge.Output
+				}
+				break
+			}
+			fmt.Printf("  → %s [%s]\n", name, label)
+		}
+		return nil
+	}
 	for d, w := range p.Workspaces {
 		if w.Name == target {
 			target = d
@@ -227,11 +263,34 @@ func run(args []string) error {
 	return nil
 }
 
+func (p *project) trace(start, end string) []string {
+	prev := p.walk(start, end, false, true)
+	if _, ok := prev[end]; !ok {
+		return nil
+	}
+	var steps []string
+	for name := end; name != ""; name = prev[name] {
+		steps = append(steps, name)
+	}
+	slices.Reverse(steps)
+	return steps
+}
+
 func (p *project) relations(start string, reverse, all bool) []string {
-	seen := map[string]bool{start: true}
+	seen := p.walk(start, "", reverse, all)
+	delete(seen, start)
+	return slices.Sorted(maps.Keys(seen))
+}
+
+// Breadth-first: the first predecessor gives a shortest path, even in cycles.
+func (p *project) walk(start, end string, reverse, all bool) map[string]string {
+	seen := map[string]string{start: ""}
 	queue := []string{start}
 	for len(queue) > 0 {
 		name := queue[0]
+		if name == end {
+			break
+		}
 		queue = queue[1:]
 		var next []string
 		if w := p.Workspaces[name]; w != nil {
@@ -249,17 +308,16 @@ func (p *project) relations(start string, reverse, all bool) []string {
 			}
 		}
 		for _, n := range next {
-			if seen[n] {
+			if _, ok := seen[n]; ok {
 				continue
 			}
-			seen[n] = true
+			seen[n] = name
 			if all {
 				queue = append(queue, n)
 			}
 		}
 	}
-	delete(seen, start)
-	return slices.Sorted(maps.Keys(seen))
+	return seen
 }
 
 func read(name string, v any) error {
@@ -291,17 +349,23 @@ func write(name string, b []byte) error {
 }
 
 type structure struct {
-	Role    string   `json:"role"`
-	Lines   int      `json:"lines"`
-	Exports []string `json:"exports,omitempty"`
-	Imports []string `json:"importsInternal,omitempty"`
-	Signals []string `json:"signals,omitempty"`
-	Digest  string   `json:"digest,omitempty"`
+	Role      string   `json:"role"`
+	Route     string   `json:"route,omitempty"`
+	Directive string   `json:"directive,omitempty"`
+	Orphan    bool     `json:"orphan,omitempty"`
+	Reach     string   `json:"reach,omitempty"`
+	Lines     int      `json:"lines"`
+	Exports   []string `json:"exports,omitempty"`
+	Imports   []string `json:"importsInternal,omitempty"`
+	Signals   []string `json:"signals,omitempty"`
+	Digest    string   `json:"digest,omitempty"`
+	LFDigest  string   `json:"lfDigest,omitempty"`
 }
 type snapshot struct {
 	stamp
-	Totals totals               `json:"totals"`
-	Files  map[string]structure `json:"files"`
+	Analyzer int                  `json:"analyzer,omitempty"`
+	Totals   totals               `json:"totals"`
+	Files    map[string]structure `json:"files"`
 }
 type history struct {
 	Snapshots []snapshot `json:"snapshots"`
@@ -310,13 +374,17 @@ type history struct {
 	Status    string     `json:"status"`
 }
 
+const analyzerVersion = 2
+
 func (p *project) structure() (snapshot, error) {
 	s := snapshot{
-		stamp:  stamp{Timestamp: p.Meta.GeneratedAt, Commit: p.Meta.Commit, ContentHash: p.Meta.ContentHash},
-		Totals: p.Meta.Totals, Files: map[string]structure{},
+		Analyzer: analyzerVersion,
+		stamp:    stamp{Timestamp: p.Meta.GeneratedAt, Commit: p.Meta.Commit, ContentHash: p.Meta.ContentHash},
+		Totals:   p.Meta.Totals, Files: map[string]structure{},
 	}
 	for k, f := range p.Files {
-		s.Files[k] = structure{Role: f.Role, Lines: f.Lines, Exports: f.Exports, Imports: f.Imports, Signals: f.Signals}
+		s.Files[k] = structure{Role: f.Role, Route: f.Route, Directive: f.Directive, Orphan: f.Orphan, Reach: f.Reach,
+			Lines: f.Lines, Exports: f.Exports, Imports: f.Imports, Signals: f.Signals}
 	}
 	data, err := json.Marshal(s.Files)
 	if err != nil {
@@ -326,6 +394,7 @@ func (p *project) structure() (snapshot, error) {
 	// Keep the structural hash comparable with maps created before content tracking.
 	for name, entry := range s.Files {
 		entry.Digest = p.Files[name].digest
+		entry.LFDigest = p.Files[name].lfDigest
 		s.Files[name] = entry
 	}
 	return s, nil
@@ -367,6 +436,13 @@ func (p *project) snapshot(name, note string, disabled bool, commits int, status
 	return write(name, data)
 }
 
+func (s structure) normalizedDigest() string {
+	if s.LFDigest != "" {
+		return s.LFDigest
+	}
+	return s.Digest
+}
+
 func diff(name string, gitDiff bool) error {
 	var h history
 	if err := read(name, &h); err != nil {
@@ -397,6 +473,8 @@ func diff(name string, gitDiff bool) error {
 	for _, file := range sorted(append(slices.Collect(maps.Keys(a)), slices.Collect(maps.Keys(b))...)) {
 		before, exists := a[file]
 		after, remains := b[file]
+		eol := before.Digest != after.Digest && before.normalizedDigest() == after.normalizedDigest()
+		before.LFDigest, after.LFDigest = "", ""
 		if before.Digest == "" || after.Digest == "" {
 			before.Digest, after.Digest = "", ""
 		}
@@ -405,6 +483,8 @@ func diff(name string, gitDiff bool) error {
 			fmt.Println("+", file)
 		case !remains:
 			fmt.Println("-", file)
+		case eol:
+			fmt.Println("~", file, "[conteúdo: só LF/CRLF]")
 		case !reflect.DeepEqual(before, after):
 			fmt.Println("~", file)
 		}

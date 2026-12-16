@@ -45,19 +45,24 @@ type totals struct {
 }
 
 type file struct {
-	Path       string   `json:"path"`
-	Bytes      int64    `json:"bytes"`
-	Workspace  string   `json:"workspace,omitempty"`
-	Role       string   `json:"role"`
-	Lines      int      `json:"lines"`
-	Exports    []string `json:"exports"`
-	Imports    []string `json:"importsInternal"`
-	External   []string `json:"importsExternal"`
-	Unresolved []string `json:"importsUnresolved"`
-	UsedBy     []string `json:"importedBy"`
-	Signals    []string `json:"signals"`
-	Orphan     bool     `json:"orphan,omitempty"`
+	Path       string      `json:"path"`
+	Bytes      int64       `json:"bytes"`
+	Workspace  string      `json:"workspace,omitempty"`
+	Role       string      `json:"role"`
+	Route      string      `json:"route,omitempty"`
+	Directive  string      `json:"directive,omitempty"`
+	Lines      int         `json:"lines"`
+	Exports    []string    `json:"exports"`
+	Imports    []string    `json:"importsInternal"`
+	External   []string    `json:"importsExternal"`
+	Unresolved []string    `json:"importsUnresolved"`
+	UsedBy     []string    `json:"importedBy"`
+	Build      []buildEdge `json:"buildEdges,omitempty"`
+	Signals    []string    `json:"signals"`
+	Orphan     bool        `json:"orphan,omitempty"`
+	Reach      string      `json:"reach,omitempty"`
 	digest     string
+	lfDigest   string
 }
 
 type workspace struct {
@@ -109,26 +114,20 @@ func role(name string) string {
 	base := path.Base(name)
 	p := "/" + name
 	switch {
-	case base == "package.json" || base == "go.mod" || strings.HasPrefix(base, "tsconfig") || strings.Contains(base, ".config."):
+	case base == "package.json" || base == "go.mod" || strings.HasPrefix(base, "tsconfig") || strings.Contains(base, ".config.") || strings.HasPrefix(base, ".dependency-cruiser."):
 		return "config"
-	case strings.Contains(p, "/test/"), strings.Contains(p, "/tests/"), strings.Contains(p, "/e2e/"),
+	case strings.HasPrefix(name, ".agents/"), strings.HasPrefix(name, ".claude/"), strings.HasPrefix(name, ".husky/"):
+		return "tooling"
+	case strings.Contains(p, "/test/"), strings.Contains(p, "/tests/"), strings.Contains(p, "/__tests__/"), strings.Contains(p, "/e2e/"),
 		strings.Contains(p, "/component-tests/"), strings.Contains(p, "/test-browser/"),
 		strings.Contains(base, ".test."), strings.Contains(base, ".spec."), strings.HasSuffix(base, "_test.go"), strings.HasPrefix(base, "test_"):
 		return "test"
 	case strings.HasPrefix(name, ".github/") || strings.Contains(p, "/script/") || strings.Contains(p, "/scripts/"):
 		return "script"
-	case strings.Contains(p, "/i18n/"):
-		return "i18n"
 	case strings.Contains(p, "/generated/") || strings.HasSuffix(name, ".d.ts"):
 		return "generated"
-	case strings.Contains(p, "/pages/") || base == "page.tsx" || base == "route.ts":
-		return "route-page"
-	case strings.Contains(p, "/agents/"):
-		return "py-agent"
-	case strings.Contains(p, "/routers/"):
-		return "py-router"
-	case strings.Contains(p, "/services/") && strings.HasSuffix(name, ".py"):
-		return "py-service"
+	case strings.Contains(p, "/i18n/"):
+		return "i18n"
 	}
 	switch path.Ext(name) {
 	case ".ts", ".js", ".cts", ".cjs", ".mts", ".mjs":
@@ -226,7 +225,8 @@ func readContent(f *file, src io.Reader) ([]byte, error) {
 func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byte, error), status *progress) (*project, error) {
 	p := &project{Meta: meta, Files: files, Workspaces: map[string]*workspace{}}
 	r := resolver{
-		project: p, packages: map[string]manifest{}, dirs: map[string]string{},
+		project: p, packages: map[string]manifest{}, dirs: map[string]string{}, producers: map[string]string{},
+		web:     map[string]*webApp{},
 		aliases: map[string]map[string][]string{}, goModules: map[string]string{}, goFiles: map[string][]string{},
 	}
 	names := slices.Sorted(maps.Keys(files))
@@ -237,6 +237,17 @@ func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byt
 			r.goFiles[dir] = append(r.goFiles[dir], name)
 		}
 		base := path.Base(name)
+		if f.Role == "config" {
+			switch configKind(base) {
+			case "next":
+				r.webRoot(dir).next = true
+			case "astro":
+				r.webRoot(dir).astro = true
+			}
+		}
+		if base == "package.json" {
+			r.webRoot(dir) // Even an unreadable nested manifest is a package boundary.
+		}
 		if f.Role == "link" || f.Bytes > parseLimit || (base != "package.json" && base != "tsconfig.json" && base != "go.mod") {
 			continue
 		}
@@ -283,6 +294,7 @@ func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byt
 	if err := r.initWorkspaces(); err != nil {
 		return nil, err
 	}
+	r.discoverApps()
 	parsers, err := newParsers()
 	if err != nil {
 		return nil, err
@@ -324,6 +336,9 @@ func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byt
 		if bytes.IndexByte(b, 0) >= 0 || !utf8.Valid(b) {
 			continue
 		}
+		if bytes.Contains(b, []byte("\r\n")) {
+			f.lfDigest = fmt.Sprintf("%x", sha256.Sum256(bytes.ReplaceAll(b, []byte("\r\n"), []byte("\n"))))
+		}
 		f.Lines = bytes.Count(b, []byte{'\n'})
 		if len(b) > 0 && b[len(b)-1] != '\n' {
 			f.Lines++
@@ -333,6 +348,8 @@ func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byt
 	}
 	p.Meta.ContentHash = fmt.Sprintf("%x", content.Sum(nil))
 	status.update("Ligando dependências", 0, 0)
+	r.linkGenerated()
+	r.analyzeGraph()
 	for _, f := range p.Files {
 		f.UsedBy = sorted(f.UsedBy)
 		f.Imports = sorted(f.Imports)
@@ -340,7 +357,6 @@ func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byt
 		f.Unresolved = sorted(f.Unresolved)
 		f.Exports = sorted(f.Exports)
 		f.Signals = sorted(f.Signals)
-		f.Orphan = len(f.UsedBy) == 0 && (f.Role == "module" || f.Role == "component" || f.Role == "python") && !slices.Contains(f.Signals, "entrada") && !strings.HasPrefix(path.Base(f.Path), "__")
 		p.Meta.Totals.Files++
 		p.Meta.Totals.Bytes += f.Bytes
 		p.Meta.Totals.Lines += f.Lines

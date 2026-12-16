@@ -84,6 +84,7 @@
     }
     .tabs {
       display: inline-flex;
+      flex-wrap: wrap;
       padding: 3px;
       border-radius: 8px;
       background: var(--panel);
@@ -465,6 +466,35 @@
       margin: 10px 0;
     }
     .guide-callout p { color: var(--ink); }
+    body.tab-trace #filter-chips, body.tab-trace #search-controls { display: none; }
+    #trace-pane { min-width: 0; padding: 20px; }
+    #trace-pane h2, .changes h2 { margin: 0; font-size: 16px; }
+    #trace-pane p, .changes p { margin: 5px 0 14px; font-size: 13px; color: var(--ink-soft); }
+    #trace-form, .changes {
+      padding: 16px; margin-bottom: 16px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    #trace-form label { display: block; font: 12px var(--mono); color: var(--ink-soft); }
+    #trace-form input { width: 100%; min-width: 0; margin: 6px 0 12px; }
+    #trace-form .primary { color: var(--surface); background: var(--ink); }
+    .trace-list { padding: 0; list-style: none; counter-reset: trace; }
+    .trace-list li { position: relative; padding: 0 0 12px 40px; counter-increment: trace; }
+    .trace-list li:not(:last-child)::after {
+      content: ""; position: absolute; inset: 24px auto -12px 12px; border-left: 1px solid var(--border);
+    }
+    .trace-list li::before {
+      content: counter(trace); position: absolute; top: 11px; left: 0; z-index: 1;
+      width: 25px; text-align: center; font: bold 11px/25px var(--mono);
+      color: var(--blue); background: var(--blue-bg); border-radius: 50%; border: 1px solid var(--blue);
+    }
+    .trace-card {
+      display: block; text-align: left; width: 100%; padding: 10px 12px; margin: 6px 0;
+      font: 12px/1.6 var(--mono); background: var(--surface); overflow-wrap: anywhere;
+    }
+    .trace-card[aria-pressed=true] { background: var(--blue-bg); border-color: var(--blue); }
+    .trace-card strong { display: block; font-size: 13px; }
+    .edge-label { display: block; font: 11px/1.6 var(--mono); color: var(--purple); overflow-wrap: anywhere; }
+    .trace-card small { color: var(--ink-soft); }
     .hist-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -477,6 +507,7 @@
       margin-bottom: 14px;
     }
     .hist-pair {
+      max-width: 100%;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -516,14 +547,36 @@
       color: var(--ink-soft);
       margin-top: 2px;
     }
-    .hist-grid {
-      display: grid;
-      grid-template-columns: minmax(220px, 280px) minmax(280px, 1fr);
-      gap: 16px;
-      align-items: start;
+    .hist-pair select { max-width: min(280px, 100%); }
+    .hist-toolbar .muted, .diff-row .badge { white-space: normal; overflow-wrap: anywhere; }
+    .diff-row-head, .diff-row-details { overflow-wrap: anywhere; }
+    .changes-title, .changes-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .changes-title { justify-content: space-between; }
+    .changes-legend { font-size: 12px; color: var(--ink-soft); margin-top: 10px; }
+    .changes-legend span::before {
+      content: ""; display: inline-block; margin-right: 5px;
+      width: 9px; height: 9px; background: var(--kind); border-radius: 2px;
     }
-    @media (max-width: 1120px) {
-      .hist-grid { grid-template-columns: 1fr; }
+    .changes-list { max-height: 235px; overflow: auto; }
+    .changes-list button {
+      display: grid; width: 100%; grid-template-columns: minmax(80px, 32%) 1fr auto;
+      gap: 12px; text-align: left; align-items: center; padding: 7px;
+      background: transparent; border-color: transparent; font-size: 12px;
+    }
+    .changes-list button:hover { background: var(--panel); }
+    .changes-list button[aria-pressed=true] { background: var(--blue-bg); border-color: var(--blue); }
+    .changes-list span { overflow-wrap: anywhere; }
+    .changes-list i { display: flex; height: 10px; border-radius: 3px; background: var(--panel); overflow: hidden; }
+    .changes-list b { text-align: right; min-width: 4ch; }
+    .changes-list em { background: var(--kind); }
+    @media (max-width: 650px) {
+      .tabs { gap: 2px; }
+      .tab-btn { font-size: 11px; padding: 5px 7px; }
+      header { padding: 10px; position: static; }
+      .chips { flex-wrap: nowrap; overflow-x: auto; }
+      .chip { flex: none; }
+      main, body.tab-mindmap main { grid-template-columns: minmax(0, 1fr); }
+      #trace-pane, .history-pane { padding: 12px; }
     }
     .hist-timeline {
       border: 1px solid var(--border);
@@ -531,12 +584,14 @@
       border-radius: 8px;
       padding: 10px;
       display: flex;
-      flex-direction: column;
+      margin-bottom: 14px;
       gap: 8px;
-      max-height: 620px;
-      overflow-y: auto;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
     }
     .hist-item {
+      flex: 0 0 min(225px, 100%);
+      scroll-snap-align: start;
       border: 1px solid var(--border);
       background: var(--bg);
       border-radius: 6px;
@@ -654,6 +709,7 @@
           <button type="button" class="tab-btn" id="tab-btn-packages" data-tab="packages" role="tab" aria-selected="false">Pacotes</button>
           <button type="button" class="tab-btn active" id="tab-btn-tree" data-tab="tree" role="tab" aria-selected="true">Árvore de Diretórios</button>
           <button type="button" class="tab-btn" id="tab-btn-mindmap" data-tab="mindmap" role="tab" aria-selected="false">Mapa Mental</button>
+          <button type="button" class="tab-btn" id="tab-btn-trace" data-tab="trace" role="tab" aria-selected="false">Rastrear</button>
           <button type="button" class="tab-btn" id="tab-btn-history" data-tab="history" role="tab" aria-selected="false">Histórico / Diff</button>
           <button type="button" class="tab-btn" id="tab-btn-guide" data-tab="guide" role="tab" aria-selected="false">Guia de uso</button>
         </div>
@@ -713,6 +769,21 @@
       </div>
     </section>
 
+    <section id="trace-pane" class="hidden">
+      <h2>Como estes arquivos se conectam?</h2>
+      <p>Siga o caminho mais curto de quem usa até o recurso usado. Clique em cada etapa para inspecionar o arquivo.</p>
+      <form id="trace-form">
+        <label>Origem · consumidor<input id="trace-from" type="search" list="trace-options" required autocomplete="off" placeholder="Digite parte do caminho ou o nome do arquivo"></label>
+        <label>Destino · dependência<input id="trace-to" type="search" list="trace-options" required autocomplete="off" placeholder="Arquivo usado direta ou indiretamente"></label>
+        <datalist id="trace-options"></datalist>
+        <div class="controls">
+          <button type="submit" class="primary">Rastrear caminho</button>
+          <button type="button" id="trace-swap">⇅ Inverter</button>
+          <button type="reset">Limpar</button>
+        </div>
+      </form>
+      <div id="trace-result" aria-live="polite"></div>
+    </section>
     <section class="history-pane hidden" id="history-pane"></section>
 
     <section class="guide-pane hidden" id="guide-pane">
@@ -727,6 +798,7 @@
         <tr><td><code>project-map scan --commits 5 .</code></td><td>Reconstrói a estrutura dos 5 commits mais recentes, incluindo HEAD. Repita a opção para atualizar a seleção do Git.</td></tr>
         <tr><td><code>project-map impact packages/posts</code></td><td>Mostra consumidores diretos e referências de caminho.</td></tr>
         <tr><td><code>project-map deps --all packages/cli</code></td><td>Lista dependências diretas e transitivas.</td></tr>
+        <tr><td><code>project-map trace src/app.ts src/lib.ts</code></td><td>Mostra uma cadeia mínima de dependências da origem até o destino.</td></tr>
         <tr><td><code>project-map inspect packages/client/src/session-html.ts</code></td><td>Mostra os dados de um arquivo ou pacote.</td></tr>
         <tr><td><code>--no-history</code></td><td>Gera o mapa sem gravar snapshot.</td></tr>
         <tr><td><code>project-map diff</code></td><td>Compara o scan atual com o último scan diferente ou, na ausência dele, com o último commit importado diferente. Use <code>diff --git</code> para comparar os dois últimos commits importados.</td></tr>
@@ -738,7 +810,8 @@
         <tr><td>Árvore de Diretórios</td><td>Navegar por backend e frontend. Cada arquivo mostra papel, selos, linhas e <code>↑N</code> (quantos arquivos importam ele).</td></tr>
         <tr><td>Mapa Mental · Estrutura</td><td>Ver as pastas como galhos, com zoom e arraste.</td></tr>
         <tr><td>Mapa Mental · Conexões</td><td>Escolher um arquivo (router, service, agente, componente) e ver quem usa ele (esquerda) e o que ele importa (direita).</td></tr>
-        <tr><td>Histórico / Diff</td><td>Compare versões e consulte o registro de passagens. Para ver os arquivos adicionados, removidos e alterados desde o último commit, rode <code>project-map scan --commits 1 .</code> e selecione <strong>HEAD × Atual</strong>.</td></tr>
+        <tr><td>Rastrear</td><td>Escolha dois caminhos ou use os botões do inspetor. Os vínculos de leitura, entrada e geração são inferidos estaticamente. O grafo não representa uma execução.</td></tr>
+        <tr><td>Histórico / Diff</td><td>Escolha A e B na linha do tempo. Clique nas barras para filtrar por pacote ou pasta. Para comparar desde o último commit, rode <code>project-map scan --commits 1 .</code> e selecione <strong>HEAD × Atual</strong>.</td></tr>
       </table>
 
       <h2>Limites (leia antes de apagar)</h2>
@@ -764,10 +837,20 @@
     const roles = {
       module: 'Módulo', component: 'Componente', generated: 'Gerado / tipos',
       'route-page': 'Página', test: 'Teste', config: 'Configuração', script: 'Script',
+      'route-api': 'Endpoint', 'route-layout': 'Layout', 'route-boundary': 'Fronteira de rota',
+      'route-seo': 'Metadados de rota', proxy: 'Proxy', tooling: 'Ferramentas', 'py-app': 'Aplicação FastAPI',
       i18n: 'Idiomas', asset: 'Recurso', link: 'Link', docs: 'Conteúdo', styles: 'Estilos',
       database: 'Banco', 'py-agent': 'Agente', 'py-service': 'Serviço', 'py-router': 'Router',
       go: 'Go', python: 'Python', rust: 'Rust'
     };
+    const reachLabels = {
+      entry: 'Entrada', reachable: 'Alcançável', unreachable: 'Fora do alcance das entradas conhecidas',
+      unknown: 'Alcance indeterminado'
+    };
+    function reachBadge(file) {
+      const label = reachLabels[file.reach];
+      return label ? '<span class="badge b-signal">' + escapeHtml(label) + '</span>' : '';
+    }
     const dirs = new Map();
     function directory(path) {
       if (dirs.has(path)) return dirs.get(path);
@@ -802,7 +885,10 @@
       ...Object.entries(roles).filter(([key]) => MAP.tree.stats.roles[key])
         .map(([id,label]) => ({id,label,match: f => f.role === id})),
       { id: 'orphans', label: 'Sem dependentes internos', match: f => f.orphan },
+      { id: 'isolated', label: 'Isolados', match: f => f.signals.includes('isolado') },
+      ...Object.entries(reachLabels).map(([key,label]) => ({id:'reach-'+key,label,match:f => f.reach === key})),
       { id: 'unknown', label: 'Não resolvidos', match: f => f.importsUnresolved?.length },
+      { id: 'build', label: 'Leitura / build', match: f => f.buildEdges?.length },
       { id: 'partial', label: 'Parse parcial', match: f => f.signals.includes('parse parcial') },
     ];
 
@@ -866,7 +952,7 @@
 
     function roleBadge(file) {
       if (file.role === 'route-page') return '<span class="badge b-route">página</span>';
-      if (file.role === 'route-api') return '<span class="badge b-route">API Next</span>';
+      if (file.role === 'route-api') return '<span class="badge b-route">endpoint</span>';
       if (file.role === 'route-layout' || file.role === 'route-boundary' || file.role === 'route-seo') {
         return '<span class="badge b-route">' + escapeHtml(file.roleLabel) + '</span>';
       }
@@ -883,7 +969,7 @@
 
     function shortRoleTag(file) {
       if (file.role === 'route-page') return 'page';
-      if (file.role === 'route-api') return 'next-api';
+      if (file.role === 'route-api') return 'endpoint';
       if (file.role === 'route-layout') return 'layout';
       if (file.role === 'route-boundary') return 'boundary';
       if (file.role === 'route-seo') return 'SEO';
@@ -934,8 +1020,10 @@
       const haystack = [
         file.path,
         file.roleLabel,
+        file.route || '', file.directive || '', reachLabels[file.reach] || '',
         MAP.workspaces[file.workspace]?.name || '',
         ...file.importsUnresolved,
+        ...(file.buildEdges || []).map(edge => edge.output || ''),
         file.summary || '',
         ...file.exports,
         ...file.signals,
@@ -1063,6 +1151,7 @@
       } else {
         if (activeTab === 'tree') {
           activeFilter = 'all';
+          searchTerm = document.getElementById('search-input').value = '';
           renderChips();
         }
         renderActiveView(Boolean(opts && opts.fit));
@@ -1131,14 +1220,110 @@
       });
     }
 
+    const traceFrom = document.getElementById('trace-from');
+    const traceTo = document.getElementById('trace-to');
+    const traceResult = document.getElementById('trace-result');
+    const traceOptions = document.getElementById('trace-options');
+    const paths = Object.keys(MAP.files);
+
+    function edgeLabel(from, to) {
+      const edge = MAP.files[from].buildEdges?.find(item => item.path === to);
+      if (!edge) return '';
+      if (edge.kind === 'generated') return 'Gerador de ' + edge.output;
+      return edge.kind === 'entry' ? 'Entrada de build' : 'Leitura de arquivo';
+    }
+
+    function traceExamples() {
+      const edges = paths.flatMap(from => (MAP.files[from].buildEdges || []).map(edge => ({from, ...edge})));
+      const rank = {generated: 0, entry: 1, read: 2};
+      edges.sort((a, b) => rank[a.kind] - rank[b.kind]);
+      traceResult.innerHTML = edges.length ? `<h2>Leituras e build · ${edges.length}</h2>
+        <p>Escolha um vínculo detectado para começar. Você pode trocar o destino e continuar a investigação.</p>` +
+        edges.map(({from, path}) => `<button class="trace-card" data-from="${escapeHtml(from)}" data-to="${escapeHtml(path)}">
+          <span class="edge-label">${escapeHtml(edgeLabel(from, path))}</span>${escapeHtml(from)}<strong>→ ${escapeHtml(path)}</strong></button>`).join('') :
+        '<p>Você também pode definir origem e destino pelo inspetor de arquivos.</p>';
+    }
+
+    function renderTrace() {
+      const from = traceFrom.value, to = traceTo.value;
+      if (!from || !to) return traceExamples();
+      for (const name of [from, to]) {
+        if (!Object.hasOwn(MAP.files, name)) {
+          traceResult.textContent = 'Arquivo não encontrado: ' + name + '. Selecione um caminho da lista.';
+          return;
+        }
+      }
+      const prev = new Map([[from, null]]);
+      const queue = [from];
+      for (const name of queue) {
+        if (prev.has(to)) break;
+        for (const dep of MAP.files[name].importsInternal) {
+          if (prev.has(dep)) continue;
+          prev.set(dep, name);
+          queue.push(dep);
+        }
+      }
+      if (!prev.has(to)) {
+        traceResult.innerHTML = '<p>Nenhum caminho detectado nessa direção. Use “Inverter” para verificar o sentido oposto.</p>';
+        return;
+      }
+      const steps = [];
+      for (let name = to; name; name = prev.get(name)) steps.push(name);
+      steps.reverse();
+      const count = steps.length - 1;
+      traceResult.innerHTML = `<h2>${count === 0 ? 'Mesmo arquivo' : count + (count === 1 ? ' vínculo' : ' vínculos')}</h2>` +
+        '<ol class="trace-list">' + steps.map((name, i) => {
+          const file = MAP.files[name];
+          const label = i ? edgeLabel(steps[i-1], name) || 'Dependência' : 'Origem';
+          return `<li><button type="button" class="trace-card" data-step="${escapeHtml(name)}" aria-pressed="${name === selectedPath}">
+            <span class="edge-label">${escapeHtml(label)}</span><strong>${escapeHtml(name)}</strong>
+            <small>${escapeHtml(file.roleLabel)} · ${file.lines} ${file.lines === 1 ? 'linha' : 'linhas'} · ${file.importedBy.length} ${file.importedBy.length === 1 ? 'consumidor' : 'consumidores'}</small>
+          </button></li>`;
+        }).join('') + '</ol>';
+    }
+
+    for (const input of [traceFrom, traceTo]) {
+      input.onfocus = input.oninput = () => {
+        const q = input.value.toLowerCase();
+        traceOptions.innerHTML = paths.filter(path => path.toLowerCase().includes(q)).slice(0, 40)
+          .map(path => `<option value="${escapeHtml(path)}"></option>`).join('');
+      };
+      input.addEventListener('input', () => { traceResult.textContent = ''; });
+    }
+    document.getElementById('trace-form').onsubmit = event => {
+      event.preventDefault();
+      renderTrace();
+    };
+    document.getElementById('trace-form').onreset = traceExamples;
+    document.getElementById('trace-swap').onclick = () => {
+      [traceFrom.value, traceTo.value] = [traceTo.value, traceFrom.value];
+      renderTrace();
+    };
+    traceResult.onclick = event => {
+      const card = event.target.closest('button');
+      if (!card) return;
+      if (card.dataset.from) {
+        traceFrom.value = card.dataset.from;
+        traceTo.value = card.dataset.to;
+        renderTrace();
+        document.getElementById('trace-form').scrollIntoView({block: 'center'});
+      }
+      selectedPath = card.dataset.step || card.dataset.from;
+      traceResult.querySelectorAll('[data-step]').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.step === selectedPath)));
+      renderInspectorFile(MAP.files[selectedPath]);
+    };
+
     function renderInspectorFile(file) {
       const aside = document.getElementById('inspector');
+      aside.scrollTop = 0;
 
-      const jumpList = (items, emptyMsg) => {
+      const jumpList = (items, emptyMsg, reverse = false) => {
         if (!items.length) return '<p class="empty">' + emptyMsg + '</p>';
-        return '<ul class="link-list">' + items.map((p) =>
-          '<li><button type="button" class="file-jump" data-jump="' + escapeHtml(p) + '">→ ' + escapeHtml(p) + '</button></li>'
-        ).join('') + '</ul>';
+        return '<ul class="link-list">' + items.map(p => {
+          const label = reverse ? edgeLabel(p, file.path) : edgeLabel(file.path, p);
+          return `<li><button type="button" class="file-jump" data-jump="${escapeHtml(p)}">
+            ${label ? `<span class="edge-label">${escapeHtml(label)}</span>` : ''}→ ${escapeHtml(p)}</button></li>`;
+        }).join('') + '</ul>';
       };
 
       const pills = (items, cls, emptyMsg) => {
@@ -1150,12 +1335,15 @@
         '<div class="detail-title">' + escapeHtml(file.path) + '</div>' +
         '<div class="pill-list">' +
           roleBadge(file) +
+          reachBadge(file) +
           (file.directive ? '<span class="badge b-client">' + escapeHtml(file.directive) + '</span>' : '') +
           (file.route ? '<span class="badge b-route">rota: ' + escapeHtml(file.route) + '</span>' : '') +
           '<span class="badge b-server">' + file.lines + ' linhas</span>' +
           '<span class="badge b-server">' + (file.bytes / 1024).toFixed(1) + ' KB</span>' +
         '</div>' +
         '<div class="inspector-actions">' +
+          '<button type="button" data-trace="from">Usar como origem</button>' +
+          '<button type="button" data-trace="to">Usar como destino</button>' +
           '<button type="button" id="btn-inspect-conn">Focar em Conexões (Mapa Mental)</button>' +
           (activeTab !== 'tree' ? '<button type="button" id="btn-inspect-tree">Revelar na Árvore</button>' : '') +
         '</div>' +
@@ -1163,11 +1351,18 @@
         (file.workspace ? '<div class="section"><h3>Pacote</h3>' + escapeHtml(MAP.workspaces[file.workspace].name) + '</div>' : '') +
         '<div class="section"><h3>Sinais detectados</h3>' + pills(file.signals, 'b-signal', 'Nenhum sinal especial') + '</div>' +
         '<div class="section"><h3>Exports</h3>' + pills(file.exports, 'b-accent', 'Nenhum export identificado') + '</div>' +
-        '<div class="section"><h3>Usado por (' + file.importedBy.length + ')</h3>' + jumpList(file.importedBy, 'Nenhum arquivo interno importa este módulo') + '</div>' +
-        '<div class="section"><h3>Importa internamente (' + file.importsInternal.length + ')</h3>' + jumpList(file.importsInternal, 'Nenhum import interno') + '</div>' +
+        '<div class="section"><h3>Usado por (' + file.importedBy.length + ')</h3>' + jumpList(file.importedBy, 'Nenhum consumidor interno detectado', true) + '</div>' +
+        '<div class="section"><h3>Dependências internas (' + file.importsInternal.length + ')</h3>' + jumpList(file.importsInternal, 'Nenhuma dependência interna') + '</div>' +
         (file.importsUnresolved?.length ? '<div class="section"><h3>Imports internos não resolvidos (' + file.importsUnresolved.length + ')</h3>' + pills(file.importsUnresolved, 'b-gated', '') + '</div>' : '') +
         '<div class="section"><h3>Pacotes externos (' + file.importsExternal.length + ')</h3>' + pills(file.importsExternal, 'b-server', 'Nenhum pacote externo') + '</div>';
 
+      aside.querySelectorAll('[data-trace]').forEach(btn => {
+        btn.onclick = () => {
+          (btn.dataset.trace === 'from' ? traceFrom : traceTo).value = file.path;
+          setActiveTab('trace', false);
+          if (!traceFrom.value || !traceTo.value) (traceFrom.value ? traceTo : traceFrom).focus();
+        };
+      });
       aside.querySelectorAll('[data-jump]').forEach((btn) => {
         btn.addEventListener('click', () => jumpToFile(btn.dataset.jump));
       });
@@ -2116,7 +2311,7 @@
           const exDiff = listDiff(a.exports, b.exports);
           const impDiff = listDiff(a.importsInternal, b.importsInternal);
           const sigDiff = listDiff(a.signals, b.signals);
-          const hasStructuralMod = lineDelta !== 0 ||
+          const hasStructuralMod = lineDelta !== 0 || a.reach !== b.reach || !!a.orphan !== !!b.orphan ||
             exDiff.added.length > 0 || exDiff.removed.length > 0 ||
             impDiff.added.length > 0 || impDiff.removed.length > 0 ||
             sigDiff.added.length > 0 || sigDiff.removed.length > 0;
@@ -2141,6 +2336,8 @@
         const fake = {
           role: snapFile.role || 'other',
           directive: snapFile.directive || null,
+          reach: snapFile.reach,
+          orphan: snapFile.orphan,
           signals: snapFile.signals || [],
           importedBy: [],
         };
@@ -2151,6 +2348,7 @@
         entryPath,
         snapFile.role || '',
         snapFile.route || '',
+        snapFile.directive || '', reachLabels[snapFile.reach] || '',
         ...(snapFile.exports || []),
         ...(snapFile.importsInternal || []),
         ...(snapFile.signals || []),
@@ -2165,6 +2363,8 @@
         '<div class="pill-list">' +
           '<span class="badge b-gated">' + escapeHtml(versionLabel(idx)) + '</span>' +
           '<span class="badge b-server">' + escapeHtml(snapFile.role || 'other') + '</span>' +
+          reachBadge(snapFile) +
+          (snapFile.route ? '<span class="badge b-route">rota: ' + escapeHtml(snapFile.route) + '</span>' : '') +
           (snapFile.directive ? '<span class="badge b-client">' + escapeHtml(snapFile.directive) + '</span>' : '') +
           '<span class="badge b-server">' + (snapFile.lines || 0) + ' linhas no snapshot</span>' +
         '</div>' +
@@ -2187,6 +2387,53 @@
       const dt = new Date(snap.timestamp).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
       const note = snap.subject || snap.note;
       return versionLabel(idx) + ' · ' + dt + (note ? ' · ' + note : '');
+    }
+
+    let selectedArea = '';
+    let comparison;
+
+    function areaOf(path) {
+      if (!path.includes('/')) return '.';
+      let dir = path.slice(0, path.lastIndexOf('/'));
+      while (dir.includes('/') && !Object.hasOwn(MAP.workspaces, dir)) {
+        dir = dir.slice(0, dir.lastIndexOf('/'));
+      }
+      return dir;
+    }
+
+    function changesPanel(diff) {
+      const kinds = [
+        ['added', 'Criados', 'green'], ['modified', 'Modificados', 'blue'],
+        ['roleChanged', 'Mudança de papel', 'purple'], ['removed', 'Removidos', 'red'],
+      ];
+      const areas = new Map();
+      let total = 0;
+      for (const [key] of kinds) {
+        for (const item of diff[key]) {
+          const name = areaOf(item.path);
+          if (!areas.has(name)) areas.set(name, {name, total: 0});
+          const row = areas.get(name);
+          row[key] = (row[key] || 0) + 1;
+          row.total++;
+          total++;
+        }
+      }
+      if (!areas.has(selectedArea)) selectedArea = '';
+      if (!total) return '';
+      const rows = [...areas.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+      const buttons = rows.map(row => {
+        const label = row.name === '.' ? 'Raiz do projeto' : row.name;
+        const desc = kinds.map(([key, title]) => `${title}: ${row[key] || 0}`).join(' · ');
+        const bars = kinds.map(([key,,color]) => `<em style="--kind:var(--${color});width:${100 * (row[key] || 0) / rows[0].total}%"></em>`).join('');
+        return `<button type="button" data-area="${escapeHtml(row.name)}" aria-pressed="${row.name === selectedArea}"
+          title="${desc}" aria-label="${escapeHtml(label)} · ${desc}">
+          <span>${escapeHtml(label)}</span><i>${bars}</i><b>${row.total}</b></button>`;
+      }).join('');
+      const legend = kinds.map(([key,title,color]) => `<span style="--kind:var(--${color})">${title} · ${diff[key].length}</span>`).join('');
+      return `<section class="changes"><div class="changes-title"><h2>Onde o projeto mudou</h2>
+        ${selectedArea ? '<button type="button" data-area="">Ver todas as áreas</button>' : ''}</div>
+        <p>${total} ${total === 1 ? 'arquivo' : 'arquivos'} em ${rows.length} ${rows.length === 1 ? 'área' : 'áreas'} · Selecione uma barra para filtrar a lista.</p>
+        <div class="changes-list">${buttons}</div><div class="changes-legend">${legend}</div></section>`;
     }
 
     function renderHistory() {
@@ -2213,7 +2460,11 @@
 
       const flt = FILTERS.find((f) => f.id === activeFilter) ?? FILTERS[0];
       const q = searchTerm.trim().toLowerCase();
-      const rawDiff = computeSnapshotDiff(snapA, snapB);
+      if (comparison?.snapA !== snapA || comparison?.snapB !== snapB) {
+        comparison = {snapA, snapB, rawDiff: computeSnapshotDiff(snapA, snapB)};
+        selectedArea = '';
+      }
+      const rawDiff = comparison.rawDiff;
       const totalChanges = Object.values(rawDiff).reduce((total, items) => total + items.length, 0);
       const diff = {
         added: rawDiff.added.filter((x) => matchesHistoryFilter(x.path, x.snap, flt, q, histIdxB)),
@@ -2222,6 +2473,10 @@
         modified: rawDiff.modified.filter((x) => matchesHistoryFilter(x.path, x.b, flt, q, histIdxB)),
       };
 
+      const changes = changesPanel(diff);
+      if (selectedArea) {
+        for (const key of Object.keys(diff)) diff[key] = diff[key].filter(item => areaOf(item.path) === selectedArea);
+      }
       const filesDelta = (snapB.totals?.files || 0) - (snapA.totals?.files || 0);
       const linesDelta = (snapB.totals?.lines || 0) - (snapA.totals?.lines || 0);
 
@@ -2254,8 +2509,15 @@
 
       const renderDeltaTags = (item) => {
         const pills = [];
+        if (item.a.reach !== item.b.reach) {
+          pills.push('<span class="badge b-signal">' + escapeHtml(reachLabels[item.a.reach] || '—') + ' → ' + escapeHtml(reachLabels[item.b.reach] || '—') + '</span>');
+        }
+        if (!!item.a.orphan !== !!item.b.orphan) {
+          pills.push('<span class="badge b-signal">' + (item.b.orphan ? 'Entrou em' : 'Saiu de') + ' “Sem dependentes internos”</span>');
+        }
         if (item.a.digest && item.b.digest && item.a.digest !== item.b.digest) {
-          pills.push('<span class="badge diff-mod">conteúdo alterado</span>');
+          const eol = (item.a.lfDigest || item.a.digest) === (item.b.lfDigest || item.b.digest);
+          pills.push(eol ? '<span class="badge b-service">conteúdo: só LF/CRLF</span>' : '<span class="badge diff-mod">conteúdo alterado</span>');
         }
         if (item.lineDelta) {
           pills.push('<span class="badge ' + (item.lineDelta > 0 ? 'diff-add' : 'diff-del') + '">' + formatSigned(item.lineDelta, ' ln') + '</span>');
@@ -2279,7 +2541,7 @@
       if (HISTORY_SNAPSHOTS.length === 1) {
         groupsHtml += '<div class="hist-banner"><strong>Primeiro mapa gravado.</strong> Faça outro scan após alterar arquivos para comparar as versões.</div>';
       } else if (histIdxA === histIdxB) {
-        groupsHtml += '<div class="hist-banner">Snapshot A e B apontam para o mesmo estado. Escolha dois pontos diferentes na barra ou na timeline à esquerda.</div>';
+        groupsHtml += '<div class="hist-banner">A e B apontam para o mesmo estado. Escolha dois pontos diferentes na linha do tempo.</div>';
       }
 
       if (diff.added.length > 0) {
@@ -2340,10 +2602,14 @@
 
       const statusNote = MAP.history.status === 'created'
         ? 'novo snapshot gravado agora'
+        : MAP.history.status === 'reanalyzed'
+          ? 'mapa reanalisado · mesmo conteúdo'
         : MAP.history.status === 'noted'
           ? 'nota atualizada no último snapshot'
           : 'sem mudanças nesta execução';
 
+      const timelineScroll = pane.querySelector('.hist-timeline')?.scrollLeft || 0;
+      const areasScroll = pane.querySelector('.changes-list')?.scrollTop || 0;
       pane.innerHTML =
         '<div class="hist-toolbar">' +
           '<div class="hist-pair"><span>Base (A):</span><select class="mm-select" id="hist-select-a">' + optionsA + '</select></div>' +
@@ -2355,19 +2621,29 @@
           '<span class="muted">Scans: ' + localScans.length + ' · Commits Git: ' + gitCommits.length + ' · ' + escapeHtml(statusNote) + '</span>' +
         '</div>' +
         journalHTML() +
+        '<div class="hist-timeline" aria-label="Versões disponíveis, da mais recente à mais antiga">' + timelineHtml + '</div>' +
         '<div class="hist-kpis">' +
           '<div class="hist-kpi"><div class="hist-kpi-label">Arquivos (A → B)</div><div class="hist-kpi-val">' + (snapA.totals?.files || 0) + ' → ' + (snapB.totals?.files || 0) + '</div><div class="hist-kpi-sub">delta ' + formatSigned(filesDelta, ' arq') + '</div></div>' +
           '<div class="hist-kpi"><div class="hist-kpi-label">Linhas (A → B)</div><div class="hist-kpi-val">' + (snapB.totals?.lines || 0).toLocaleString('pt-BR') + '</div><div class="hist-kpi-sub">delta ' + formatSigned(linesDelta, ' ln') + '</div></div>' +
           '<div class="hist-kpi"><div class="hist-kpi-label">Criados / Removidos</div><div class="hist-kpi-val">+' + diff.added.length + ' / −' + diff.removed.length + '</div><div class="hist-kpi-sub">no diff filtrado</div></div>' +
           '<div class="hist-kpi"><div class="hist-kpi-label">Papel / Modificados</div><div class="hist-kpi-val">' + diff.roleChanged.length + ' ⇄ · ' + diff.modified.length + ' ~</div><div class="hist-kpi-sub">entre A e B, com filtros</div></div>' +
         '</div>' +
-        '<div class="hist-grid">' +
-          '<div class="hist-timeline">' + timelineHtml + '</div>' +
-          '<div class="hist-diff">' + groupsHtml + '</div>' +
-        '</div>';
+        changes +
+        '<div class="hist-diff">' + groupsHtml + '</div>';
 
+      pane.querySelector('.hist-timeline').scrollLeft = timelineScroll;
+      const areas = pane.querySelector('.changes-list');
+      if (areas) areas.scrollTop = areasScroll;
+      pane.querySelectorAll('[data-area]').forEach(btn => {
+        btn.onclick = () => {
+          selectedArea = selectedArea === btn.dataset.area ? '' : btn.dataset.area;
+          renderHistory();
+          pane.querySelector('.changes-list [aria-pressed=true]')?.focus({preventScroll: true});
+        };
+      });
       pane.querySelectorAll('[data-clear-history]').forEach(btn => {
         btn.onclick = () => {
+          selectedArea = '';
           activeFilter = 'all';
           searchTerm = document.getElementById('search-input').value = '';
           renderChips();
@@ -2435,7 +2711,9 @@
     }
 
     function renderActiveView(shouldFitMindMap) {
-      if (activeTab === 'packages') {
+      if (activeTab === 'trace') {
+        renderTrace();
+      } else if (activeTab === 'packages') {
         renderPackages();
       } else if (activeTab === 'tree') {
         renderTree();
@@ -2447,7 +2725,9 @@
     }
 
     function setActiveTab(tab, shouldFit) {
-      activeTab = ['packages', 'mindmap', 'history', 'guide'].includes(tab) ? tab : 'tree';
+      activeTab = ['packages', 'mindmap', 'trace', 'history', 'guide'].includes(tab) ? tab : 'tree';
+      document.body.classList.toggle('tab-trace', activeTab === 'trace');
+      document.getElementById('trace-pane').classList.toggle('hidden', activeTab !== 'trace');
       document.body.classList.toggle('tab-packages', activeTab === 'packages');
       document.getElementById('packages-pane').classList.toggle('hidden', activeTab !== 'packages');
       document.body.classList.toggle('tab-mindmap', activeTab === 'mindmap');
@@ -2458,7 +2738,7 @@
       document.getElementById('guide-pane').classList.toggle('hidden', activeTab !== 'guide');
       document.getElementById('tree-controls').classList.toggle('hidden', activeTab !== 'tree');
 
-      for (const id of ['packages', 'tree', 'mindmap', 'history', 'guide']) {
+      for (const id of ['packages', 'tree', 'mindmap', 'trace', 'history', 'guide']) {
         const btn = document.getElementById('tab-btn-' + id);
         if (btn) {
           btn.classList.toggle('active', activeTab === id);
@@ -2527,6 +2807,7 @@
     document.getElementById('tab-btn-packages').addEventListener('click', () => setActiveTab('packages', false));
     document.getElementById('tab-btn-tree').addEventListener('click', () => setActiveTab('tree', false));
     document.getElementById('tab-btn-mindmap').addEventListener('click', () => setActiveTab('mindmap', true));
+    document.getElementById('tab-btn-trace').addEventListener('click', () => setActiveTab('trace', false));
     document.getElementById('tab-btn-history').addEventListener('click', () => setActiveTab('history', false));
     document.getElementById('tab-btn-guide').addEventListener('click', () => setActiveTab('guide', false));
 
@@ -2627,6 +2908,8 @@
       setActiveTab('packages', false);
     } else if (location.hash === '#mindmap') {
       setActiveTab('mindmap', true);
+    } else if (location.hash === '#trace') {
+      setActiveTab('trace', false);
     } else if (location.hash === '#history') {
       setActiveTab('history', false);
     } else if (location.hash === '#guide') {

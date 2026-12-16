@@ -1,5 +1,25 @@
 # Histórico do Project Map
 
+## Descoberta de entradas e alcance
+
+- Detecção por pacote de Next.js e Astro, diretivas de módulo, entradas de
+  manifestos, aplicações FastAPI e executáveis Go.
+- Filtros de alcance e isolamento, com estados preservados nos snapshots e
+  comparações. `orphans` permanece uma consulta de consumidores diretos.
+
+## 2026-12-16 — Rastreamento e recursos de build
+
+- `project-map trace <origem> <destino>` e aba **Rastrear** para investigar um
+  caminho mínimo entre arquivos e abrir cada etapa no inspetor.
+- Leituras locais, entradas de build e geradores inferidos em JS/TS passam a
+  participar do grafo. `inspect` identifica os vínculos em `buildEdges`.
+- Linha do tempo horizontal e gráfico por área em **Histórico / Diff**.
+  As barras filtram a lista de mudanças entre as versões escolhidas.
+- O diff identifica mudanças de conteúdo restritas a LF/CRLF sem perder a
+  impressão original dos arquivos.
+- Reanalisar o mesmo conteúdo e commit após a atualização preserva a passagem
+  local. `--commits` renova mapas em cache de analisadores anteriores.
+
 ## 2026-12-16 — Primeira versão independente em Go
 
 O Project Map nasceu no Editorial Manager, ganhou um motor em Go durante a

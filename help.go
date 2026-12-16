@@ -15,6 +15,7 @@ Uso: project-map <comando> [opções] [alvo]
   inspect <alvo>     Mostra os detalhes de um arquivo ou pacote em JSON.
   deps <alvo>        De que o alvo depende?
   impact <alvo>      Quem depende do alvo e pode ser afetado por uma mudança?
+  trace <de> <até>   Explica o menor caminho de dependências entre dois arquivos.
   orphans            Lista arquivos sem consumidores detectados para revisão.
   history            Mostra impressões SHA-256 e retornos a estados anteriores.
   diff               Compara scans locais ou, com --git, commits importados.
@@ -49,7 +50,7 @@ var commandHelp = map[string]string{
 Analisa o diretório indicado ou, se omitido, a raiz definida por --root.
 Em project-map/out/ dentro do projeto analisado, você encontra:
   project-map.html   Visualizador offline com busca, árvore e mapa mental.
-  project-map.json   Dados usados por inspect, deps, impact e orphans.
+  project-map.json   Dados usados por inspect, deps, impact, trace e orphans.
   history.json       Registro de passagens e até 10 mapas de cada origem.
 
   --note "texto"   Anota a versão atual. Se nada mudou, atualiza a última nota.
@@ -107,6 +108,16 @@ Exemplos:
 
 Para pacotes, confira também as referências de caminho: um script ou
 workflow pode usar a pasta mesmo sem importar o pacote.`,
+
+	"trace": `Uso: project-map trace [opções] <origem> <destino>
+
+Mostra um caminho mínimo da origem até o destino, seguindo dependências
+do último scan. Use dois arquivos relativos à raiz, na ordem consumidor → recurso.
+Inclui vínculos estáticos de leitura, entradas de build e geradores detectados.
+É uma relação estrutural, não um registro de execução.
+
+Exemplo:
+  project-map trace src/index.ts src/lib/format.ts`,
 
 	"orphans": `Uso: project-map orphans [opções]
 
