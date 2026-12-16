@@ -1,0 +1,2556 @@
+<!DOCTYPE html>
+<!-- Visualizador adaptado do Project Map do Editorial Manager. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Project Map</title>
+  <style>
+    :root {
+      --bg: #faf9f5;
+      --surface: #ffffff;
+      --panel: #f3f2ec;
+      --border: #e2dfd5;
+      --ink: #1f2a4c;
+      --ink-soft: #586079;
+      --ink-faint: #8b91a6;
+      --accent: #ff5a36;
+      --accent-bg: #fff0eb;
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --green: #15803d;
+      --green-bg: #f0fdf4;
+      --purple: #7c3aed;
+      --purple-bg: #f5f3ff;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1326;
+        --surface: #171c34;
+        --panel: #1d2440;
+        --border: #2a314f;
+        --ink: #edeff7;
+        --ink-soft: #a9b1cb;
+        --ink-faint: #737c9c;
+        --accent: #ff6b4a;
+        --accent-bg: #332334;
+        --blue: #60a5fa;
+        --blue-bg: #172554;
+        --green: #4ade80;
+        --green-bg: #052e16;
+        --purple: #c4b5fd;
+        --purple-bg: #2e1065;
+        --amber: #fbbf24;
+        --amber-bg: #451a03;
+        --red: #f87171;
+        --red-bg: #450a0a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .header-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .tabs {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .meta-line {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="search"] {
+      flex: 1 1 280px;
+      min-width: 220px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    button {
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-family: var(--mono);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-soft);
+    }
+    .chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.35fr) minmax(300px, 1fr);
+      min-height: calc(100vh - var(--header-h, 140px));
+    }
+    body.tab-mindmap main {
+      grid-template-columns: minmax(420px, 1.8fr) minmax(300px, 0.95fr);
+    }
+    @media (max-width: 920px) {
+      main,
+      body.tab-mindmap main { grid-template-columns: 1fr; }
+      aside { border-left: none !important; border-top: 1px solid var(--border); position: static !important; max-height: none !important; }
+      .mindmap-pane { height: 68vh !important; }
+    }
+    .tree-pane {
+      padding: 16px 20px 60px;
+      overflow: auto;
+    }
+    aside {
+      border-left: 1px solid var(--border);
+      background: var(--surface);
+      padding: 18px 20px 60px;
+      position: sticky;
+      top: var(--header-h, 136px);
+      max-height: calc(100vh - var(--header-h, 136px));
+      overflow-y: auto;
+    }
+    ul.tree {
+      list-style: none;
+      margin: 0;
+      padding-left: 18px;
+      border-left: 1px dashed var(--border);
+    }
+    ul.tree.root {
+      padding-left: 0;
+      border-left: none;
+    }
+    .node-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 13px;
+    }
+    .node-row:hover { background: var(--panel); }
+    .node-row.selected {
+      background: var(--accent-bg);
+      outline: 1px solid var(--accent);
+    }
+    .caret {
+      width: 14px;
+      display: inline-block;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-faint);
+    }
+    .name {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      word-break: break-word;
+    }
+    .dir-name { font-weight: 700; }
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .b-route { background: var(--green-bg); color: var(--green); }
+    .b-gated { background: var(--red-bg); color: var(--red); }
+    .b-client { background: var(--blue-bg); color: var(--blue); }
+    .b-server { background: var(--panel); color: var(--ink-soft); }
+    .b-signal { background: var(--purple-bg); color: var(--purple); }
+    .b-service { background: var(--amber-bg); color: var(--amber); }
+    .b-accent { background: var(--accent-bg); color: var(--accent); }
+    .muted {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-faint);
+      margin-left: auto;
+      white-space: nowrap;
+    }
+    .detail-title {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      word-break: break-all;
+      margin: 0 0 8px;
+    }
+    .detail-summary {
+      margin: 8px 0 14px;
+      padding: 10px 12px;
+      border-left: 3px solid var(--accent);
+      background: var(--panel);
+      font-size: 13px;
+      border-radius: 0 4px 4px 0;
+    }
+    .section {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .section h3 {
+      margin: 0 0 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+    }
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .link-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .file-jump {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      color: var(--blue);
+      font-family: var(--mono);
+      font-size: 12px;
+      text-align: left;
+      word-break: break-all;
+    }
+    .file-jump:hover { text-decoration: underline; }
+    .mindmap-pane {
+      position: relative;
+      height: calc(100vh - var(--header-h, 136px));
+      min-height: 500px;
+      overflow: hidden;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--border) 1px, transparent 1px);
+      background-size: 22px 22px;
+      user-select: none;
+    }
+    .mm-toolbar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .mm-bar-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 6px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      pointer-events: auto;
+    }
+    .mm-select {
+      max-width: 280px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .mm-zoom-controls {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 6px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+    .mm-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      z-index: 10;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+      max-width: calc(100% - 250px);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+    #mindmap-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #mindmap-svg.dragging { cursor: grabbing; }
+    .mm-node { cursor: pointer; }
+    .mm-node:hover .mm-box { stroke: var(--accent); stroke-width: 2px; }
+    .mm-toggle { cursor: pointer; }
+    .mm-toggle:hover circle { transform: scale(1.1); transform-box: fill-box; transform-origin: center; }
+    .mm-edge { fill: none; stroke-linecap: round; }
+    .mm-dep-edge { fill: none; stroke-dasharray: 5 4; pointer-events: none; }
+    .inspector-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .history-pane {
+      padding: 18px 22px 60px;
+      overflow: auto;
+    }
+    body.tab-guide main { grid-template-columns: 1fr; }
+    body.tab-packages #filter-chips { display: none; }
+    #packages-pane { max-width: none; }
+    #packages-pane tr:has(button):hover { background: var(--panel); }
+    #packages-pane button, #inspector [data-package] {
+      font-family: var(--mono); color: var(--blue); text-align: left; overflow-wrap: anywhere;
+    }
+    body.tab-guide #inspector,
+    body.tab-guide #filter-chips,
+    body.tab-guide #search-controls { display: none; }
+    .guide-pane {
+      padding: 22px 26px 80px;
+      overflow: auto;
+      max-width: 980px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .guide-pane h2 {
+      margin: 28px 0 8px;
+      font-size: 17px;
+    }
+    .guide-pane h2:first-child { margin-top: 0; }
+    .guide-pane p { margin: 6px 0; color: var(--ink-soft); }
+    .guide-pane code {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      background: var(--panel);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .guide-pane table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 8px 0;
+      font-size: 13px;
+    }
+    .guide-pane th,
+    .guide-pane td {
+      text-align: left;
+      vertical-align: top;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .guide-pane th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color: var(--ink-soft); }
+    .guide-pane ol, .guide-pane ul { margin: 6px 0; padding-left: 22px; color: var(--ink-soft); }
+    .guide-pane li { margin: 3px 0; }
+    .guide-callout {
+      border: 1px solid var(--amber);
+      background: var(--amber-bg);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 10px 0;
+    }
+    .guide-callout p { color: var(--ink); }
+    .hist-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .hist-pair {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+    .hist-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .hist-kpi {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+    }
+    .hist-kpi-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+    }
+    .hist-kpi-val {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+    .hist-kpi-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+    .hist-grid {
+      display: grid;
+      grid-template-columns: minmax(220px, 280px) minmax(280px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .hist-grid { grid-template-columns: 1fr; }
+    }
+    .hist-timeline {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 620px;
+      overflow-y: auto;
+    }
+    .hist-item {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .hist-item.is-a { border-color: var(--amber); background: var(--amber-bg); }
+    .hist-item.is-b { border-color: var(--accent); background: var(--accent-bg); }
+    .hist-item-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 700;
+    }
+    .hist-item-meta {
+      color: var(--ink-soft);
+      font-size: 10.5px;
+      margin-top: 3px;
+    }
+    .hist-item-btns {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .hist-item-btns button {
+      padding: 3px 7px;
+      font-size: 10px;
+    }
+    .hist-diff {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hist-banner {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      font-size: 12.5px;
+    }
+    .diff-group {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .diff-group h3 {
+      margin: 0 0 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+    }
+    .diff-row {
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .diff-row:last-child { margin-bottom: 0; }
+    .diff-row:hover { border-color: var(--accent); }
+    .diff-row-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      word-break: break-all;
+    }
+    .diff-row-details {
+      margin-top: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+    }
+    .diff-add { background: var(--green-bg); color: var(--green); }
+    .diff-del { background: var(--red-bg); color: var(--red); }
+    .diff-role { background: var(--purple-bg); color: var(--purple); }
+    .diff-mod { background: var(--amber-bg); color: var(--amber); }
+    .empty {
+      color: var(--ink-faint);
+      font-size: 12.5px;
+      font-style: italic;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header id="app-header">
+    <div class="header-top">
+      <div class="header-title-wrap">
+        <div>
+          <h1 id="project-title">Mapa do Projeto</h1>
+          <div class="meta-line" id="project-meta"></div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Modo de visualização">
+          <button type="button" class="tab-btn" id="tab-btn-packages" data-tab="packages" role="tab" aria-selected="false">Pacotes</button>
+          <button type="button" class="tab-btn active" id="tab-btn-tree" data-tab="tree" role="tab" aria-selected="true">Árvore de Diretórios</button>
+          <button type="button" class="tab-btn" id="tab-btn-mindmap" data-tab="mindmap" role="tab" aria-selected="false">Mapa Mental</button>
+          <button type="button" class="tab-btn" id="tab-btn-history" data-tab="history" role="tab" aria-selected="false">Histórico / Diff</button>
+          <button type="button" class="tab-btn" id="tab-btn-guide" data-tab="guide" role="tab" aria-selected="false">Guia de uso</button>
+        </div>
+      </div>
+      <div class="controls" id="tree-controls">
+        <button type="button" id="btn-expand">Expandir tudo</button>
+        <button type="button" id="btn-collapse">Recolher tudo</button>
+      </div>
+    </div>
+    <div class="controls" id="search-controls">
+      <input type="search" id="search-input" placeholder="Buscar pacote, arquivo, export ou import (ex.: session-html, @opencode/client)..." />
+    </div>
+    <div class="chips" id="filter-chips"></div>
+  </header>
+
+  <main>
+    <section class="guide-pane hidden" id="packages-pane"></section>
+    <section class="tree-pane" id="tree-pane">
+      <ul class="tree root" id="tree-root"></ul>
+    </section>
+
+    <section class="mindmap-pane hidden" id="mindmap-pane">
+      <div class="mm-toolbar">
+        <div class="mm-bar-group">
+          <button type="button" class="active" id="mm-mode-dirs" data-mm-mode="directories">Estrutura (Diretórios)</button>
+          <button type="button" id="mm-mode-conn" data-mm-mode="connections">Conexões (Quem usa quem)</button>
+        </div>
+        <div class="mm-bar-group" id="mm-dir-actions">
+          <button type="button" id="mm-depth2">2 níveis</button>
+          <button type="button" id="mm-expand-all">Expandir</button>
+          <button type="button" id="mm-collapse-root">Só raiz</button>
+        </div>
+        <div class="mm-bar-group hidden" id="mm-conn-actions">
+          <button type="button" id="mm-conn-back" disabled>← Voltar</button>
+          <select class="mm-select" id="mm-hub-select" title="Focar arquivo central"></select>
+        </div>
+      </div>
+
+      <svg id="mindmap-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--amber)" />
+          </marker>
+          <marker id="arrow-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--blue)" />
+          </marker>
+        </defs>
+        <g id="mm-viewport"></g>
+      </svg>
+
+      <div class="mm-hint" id="mm-hint">Arraste o fundo para mover · Scroll para zoom · Clique no nó para inspecionar</div>
+      <div class="mm-zoom-controls">
+        <button type="button" id="mm-zoom-out" title="Diminuir zoom">−</button>
+        <button type="button" id="mm-zoom-reset" title="Zoom 100%">100%</button>
+        <button type="button" id="mm-zoom-in" title="Aumentar zoom">+</button>
+        <button type="button" id="mm-fit" title="Ajustar à tela">Ajustar</button>
+      </div>
+    </section>
+
+    <section class="history-pane hidden" id="history-pane"></section>
+
+    <section class="guide-pane hidden" id="guide-pane">
+      <h2>Para que serve</h2>
+      <p>Explore as dependências locais do projeto, os pontos de entrada e o histórico da estrutura. O mapa é offline e reflete o último scan.</p>
+
+      <h2>Comandos</h2>
+      <table>
+        <tr><th>Comando</th><th>O que faz</th></tr>
+        <tr><td><code>project-map scan --note "antes da limpeza" .</code></td><td>Gera JSON, HTML e um snapshot se a estrutura mudou.</td></tr>
+        <tr><td><code>project-map impact packages/posts</code></td><td>Mostra consumidores diretos e referências de caminho.</td></tr>
+        <tr><td><code>project-map deps --all packages/cli</code></td><td>Lista dependências diretas e transitivas.</td></tr>
+        <tr><td><code>project-map inspect packages/client/src/session-html.ts</code></td><td>Mostra os dados de um arquivo ou pacote.</td></tr>
+        <tr><td><code>--no-history</code></td><td>Gera o mapa sem gravar snapshot.</td></tr>
+        <tr><td><code>project-map diff</code></td><td>Compara os dois últimos snapshots distintos.</td></tr>
+      </table>
+
+      <h2>As abas</h2>
+      <table>
+        <tr><th>Aba</th><th>Quando usar</th></tr>
+        <tr><td>Árvore de Diretórios</td><td>Navegar por backend e frontend. Cada arquivo mostra papel, selos, linhas e <code>↑N</code> (quantos arquivos importam ele).</td></tr>
+        <tr><td>Mapa Mental · Estrutura</td><td>Ver as pastas como galhos, com zoom e arraste.</td></tr>
+        <tr><td>Mapa Mental · Conexões</td><td>Escolher um arquivo (router, service, agente, componente) e ver quem usa ele (esquerda) e o que ele importa (direita).</td></tr>
+        <tr><td>Histórico / Diff</td><td>Comparar dois snapshots: arquivos criados, removidos, mudanças de papel e de imports/exports/sinais.</td></tr>
+      </table>
+
+      <h2>Limites (leia antes de apagar)</h2>
+      <div class="guide-callout">
+        <p><strong>"Usado por (0)" não quer dizer morto.</strong> Scripts de build, convenções de framework e registros dinâmicos podem ativar arquivos sem imports.</p>
+      </div>
+      <ul>
+        <li>Imports dinâmicos via string (<code>importlib</code>, registro dinâmico ou caminhos montados em runtime) não aparecem no grafo estático.</li>
+        <li>O grafo inclui tipos e todas as variantes de imports condicionais; nem todas são executadas juntas.</li>
+        <li>O histórico guarda os 10 snapshots estruturais mais recentes.</li>
+      </ul>
+    </section>
+
+    <aside id="inspector">
+      <p class="empty">Clique em qualquer diretório ou arquivo na árvore ou no mapa mental para ver quem é quem, exports, imports e quem depende dele.</p>
+    </aside>
+  </main>
+
+  <script id="project-map-data" type="application/json">{{MAP_DATA}}</script>
+  <script>
+    const MAP = JSON.parse(document.getElementById('project-map-data').textContent);
+    document.title += ' · ' + MAP.meta.project;
+    const roles = {
+      module: 'Módulo', component: 'Componente', generated: 'Gerado / tipos',
+      'route-page': 'Página', test: 'Teste', config: 'Configuração', script: 'Script',
+      i18n: 'Idiomas', asset: 'Recurso', link: 'Link', docs: 'Conteúdo', styles: 'Estilos',
+      database: 'Banco', 'py-agent': 'Agente', 'py-service': 'Serviço', 'py-router': 'Router',
+      go: 'Go', python: 'Python', rust: 'Rust'
+    };
+    const dirs = new Map();
+    function directory(path) {
+      if (dirs.has(path)) return dirs.get(path);
+      const slash = path.lastIndexOf('/');
+      const dir = {path, name: path === '.' ? MAP.meta.project : path.slice(slash + 1),
+        type: 'dir', children: [], stats: {files: 0, lines: 0, bytes: 0, roles: {}}};
+      dirs.set(path, dir);
+      if (path !== '.') directory(slash < 0 ? '.' : path.slice(0, slash)).children.push(dir);
+      return dir;
+    }
+    MAP.tree = directory('.');
+    for (const f of Object.values(MAP.files)) {
+      f.roleLabel = roles[f.role] || f.role;
+      f.type = 'file';
+      const parts = f.path.split('/');
+      f.name = parts.pop();
+      directory(parts.join('/') || '.').children.push(f);
+      for (let i = 0; i <= parts.length; i++) {
+        const stats = dirs.get(parts.slice(0, i).join('/') || '.').stats;
+        stats.files++;
+        stats.lines += f.lines;
+        stats.bytes += f.bytes;
+        stats.roles[f.role] = (stats.roles[f.role] || 0) + 1;
+      }
+    }
+    for (const d of dirs.values()) {
+      d.children.sort((a,b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
+    }
+
+    const FILTERS = [
+      { id: 'all', label: 'Todos', match: () => true },
+      ...Object.entries(roles).filter(([key]) => MAP.tree.stats.roles[key])
+        .map(([id,label]) => ({id,label,match: f => f.role === id})),
+      { id: 'orphans', label: 'Sem dependentes internos', match: f => f.orphan },
+      { id: 'unknown', label: 'Não resolvidos', match: f => f.importsUnresolved?.length },
+      { id: 'partial', label: 'Parse parcial', match: f => f.signals.includes('parse parcial') },
+    ];
+
+    const BRANCH_COLORS = {
+      app: '#16a34a',
+      frontend: '#2563eb',
+      tests: '#0d9488',
+      scripts: '#64748b',
+      alembic: '#059669',
+      supabase: '#059669',
+      db: '#059669',
+      config: '#d97706',
+      documentation: '#64748b',
+      docs: '#64748b',
+    };
+    const PALETTE_CYCLE = ['#0284c7', '#7c3aed', '#0d9488', '#db2777', '#d97706', '#4f46e5'];
+
+    let activeTab = 'tree';
+    let activeFilter = 'all';
+    let searchTerm = '';
+    let selectedPath = null;
+    const expandedDirs = new Set(['.', 'packages', 'services']);
+
+    // Estado do Mapa Mental
+    let mmSubMode = 'directories';
+    const mmExpandedDirs = new Set(['.']);
+    let mmFocusPath = null;
+    const mmHistory = [];
+    let mmTransform = { x: 400, y: 260, k: 1 };
+    let mmPlacedNodes = [];
+    let mmSuppressClick = false;
+    let mmFitPending = false;
+
+    function syncHeaderHeight() {
+      const header = document.getElementById('app-header');
+      if (header) {
+        document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
+      }
+    }
+    syncHeaderHeight();
+    window.addEventListener('resize', () => {
+      syncHeaderHeight();
+      if (activeTab === 'mindmap') renderMindMap(false);
+    });
+
+    document.getElementById('project-title').textContent = 'Mapa de Diretórios · ' + MAP.meta.project;
+    document.getElementById('project-meta').textContent =
+      MAP.meta.totals.files + ' arquivos · ' +
+      MAP.meta.totals.lines.toLocaleString('pt-BR') + ' linhas · ' +
+      Object.keys(MAP.workspaces).length + ' pacotes · ' +
+      (MAP.meta.commit ? MAP.meta.commit + ' · ' : '') +
+      'gerado em ' + new Date(MAP.meta.generatedAt).toLocaleString('pt-BR');
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function roleBadge(file) {
+      if (file.role === 'route-page') return '<span class="badge b-route">página</span>';
+      if (file.role === 'route-api') return '<span class="badge b-route">API Next</span>';
+      if (file.role === 'route-layout' || file.role === 'route-boundary' || file.role === 'route-seo') {
+        return '<span class="badge b-route">' + escapeHtml(file.roleLabel) + '</span>';
+      }
+      if (file.role === 'action') return '<span class="badge b-accent">action</span>';
+      if (file.role === 'proxy') return '<span class="badge b-accent">proxy</span>';
+      if (file.role === 'py-app' || file.role === 'py-router') return '<span class="badge b-route">' + escapeHtml(file.roleLabel) + '</span>';
+      if (file.role === 'py-service' || file.role === 'py-job' || file.role === 'py-flow') return '<span class="badge b-service">' + escapeHtml(file.roleLabel) + '</span>';
+      if (file.role === 'py-agent' || file.role === 'py-agent-adk') return '<span class="badge b-signal">' + escapeHtml(file.roleLabel) + '</span>';
+      if (file.role === 'py-model' || file.role === 'py-schema' || file.role === 'database') return '<span class="badge b-client">' + escapeHtml(file.roleLabel) + '</span>';
+      if (file.directive === 'use client') return '<span class="badge b-client">client</span>';
+      if (file.role === 'component-server') return '<span class="badge b-server">server</span>';
+      return '<span class="badge b-server">' + escapeHtml(file.roleLabel) + '</span>';
+    }
+
+    function shortRoleTag(file) {
+      if (file.role === 'route-page') return 'page';
+      if (file.role === 'route-api') return 'next-api';
+      if (file.role === 'route-layout') return 'layout';
+      if (file.role === 'route-boundary') return 'boundary';
+      if (file.role === 'route-seo') return 'SEO';
+      if (file.role === 'action') return 'action';
+      if (file.role === 'proxy') return 'proxy';
+      if (file.role === 'py-app') return 'FastAPI';
+      if (file.role === 'py-router') return 'router';
+      if (file.role === 'py-service') return 'service';
+      if (file.role === 'py-agent-adk') return 'ADK';
+      if (file.role === 'py-agent') return 'agent';
+      if (file.role === 'py-model') return 'model';
+      if (file.role === 'py-schema') return 'schema';
+      if (file.role === 'py-job') return 'job';
+      if (file.role === 'py-flow') return 'flow';
+      if (file.role === 'py-core') return 'py-core';
+      if (file.directive === 'use client') return 'client';
+      if (file.role === 'component-server') return 'server';
+      if (file.role === 'hook') return 'hook';
+      if (file.role === 'lib') return 'lib';
+      if (file.role === 'test') return 'test';
+      if (file.role === 'script') return 'script';
+      if (file.role === 'docs') return 'docs';
+      if (file.role === 'database') return 'db';
+      if (file.role === 'styles') return 'css';
+      if (file.role === 'config') return 'config';
+      return file.role;
+    }
+
+    function roleColor(file) {
+      if (!file) return '#64748b';
+      if (file.role.startsWith('route-') || file.role === 'py-app' || file.role === 'py-router') return 'var(--green)';
+      if (file.role === 'py-agent' || file.role === 'py-agent-adk') return 'var(--purple)';
+      if (file.role === 'proxy' || file.role === 'action') return 'var(--accent)';
+      if (file.role === 'py-service' || file.role === 'py-job' || file.role === 'py-flow') return 'var(--amber)';
+      if (file.directive === 'use client' || file.role === 'py-model' || file.role === 'py-schema' || file.role === 'database') return 'var(--blue)';
+      if (file.role === 'component') return 'var(--purple)';
+      if (file.role === 'module' || file.role === 'go' || file.role === 'python') return 'var(--blue)';
+      return 'var(--ink-faint)';
+    }
+
+    function branchColorFor(topName, index) {
+      if (BRANCH_COLORS[topName]) return BRANCH_COLORS[topName];
+      return PALETTE_CYCLE[index % PALETTE_CYCLE.length];
+    }
+
+    function matchesSearch(file, q) {
+      if (!q) return true;
+      const haystack = [
+        file.path,
+        file.roleLabel,
+        MAP.workspaces[file.workspace]?.name || '',
+        ...file.importsUnresolved,
+        file.summary || '',
+        ...file.exports,
+        ...file.signals,
+        ...file.importsInternal,
+        ...file.importsExternal,
+      ].join(' ').toLowerCase();
+      return haystack.includes(q);
+    }
+
+    function filterTree(node, filterFn, q) {
+      if (node.type === 'file') {
+        const full = MAP.files[node.path];
+        return filterFn(full) && matchesSearch(full, q) ? node : null;
+      }
+      const kids = [];
+      for (const ch of node.children) {
+        const res = filterTree(ch, filterFn, q);
+        if (res) kids.push(res);
+      }
+      if (kids.length === 0 && node.path !== '.') return null;
+      return { ...node, children: kids };
+    }
+
+    function renderChips() {
+      const wrap = document.getElementById('filter-chips');
+      wrap.innerHTML = FILTERS.map((flt) => {
+        const count = Object.values(MAP.files).filter(flt.match).length;
+        return '<button type="button" class="chip ' + (activeFilter === flt.id ? 'active' : '') + '" data-filter="' + flt.id + '">' +
+          escapeHtml(flt.label) + ' (' + count + ')</button>';
+      }).join('');
+      wrap.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          renderChips();
+          renderActiveView(true);
+        });
+      });
+    }
+
+    function renderNode(node, forceExpand) {
+      const li = document.createElement('li');
+      const row = document.createElement('div');
+      row.className = 'node-row' + (selectedPath === node.path ? ' selected' : '');
+
+      if (node.type === 'dir') {
+        const isOpen = forceExpand || expandedDirs.has(node.path);
+        row.innerHTML =
+          '<span class="caret">' + (isOpen ? '▾' : '▸') + '</span>' +
+          '<span class="name dir-name">📁 ' + escapeHtml(node.name) + '</span>' +
+          '<span class="muted">' + node.stats.files + ' arq · ' + node.stats.lines.toLocaleString('pt-BR') + ' ln</span>';
+        row.addEventListener('click', () => {
+          if (expandedDirs.has(node.path)) expandedDirs.delete(node.path);
+          else expandedDirs.add(node.path);
+          selectedPath = node.path;
+          renderInspectorDir(node);
+          renderTree();
+        });
+        li.appendChild(row);
+
+        if (isOpen && node.children.length > 0) {
+          const ul = document.createElement('ul');
+          ul.className = 'tree' + (node.path === '.' ? ' root' : '');
+          for (const ch of node.children) ul.appendChild(renderNode(ch, forceExpand));
+          li.appendChild(ul);
+        }
+      } else {
+        const full = MAP.files[node.path];
+        row.innerHTML =
+          '<span class="caret">·</span>' +
+          '<span class="name">' + escapeHtml(node.name) + '</span>' +
+          roleBadge(full) +
+          (full.signals.includes('parse parcial') ? '<span class="badge b-gated">parse parcial</span>' : '') +
+          '<span class="muted">' + full.lines + ' ln · ↑' + full.importedBy.length + '</span>';
+        row.addEventListener('click', () => {
+          selectedPath = node.path;
+          renderInspectorFile(full);
+          renderTree();
+        });
+        li.appendChild(row);
+      }
+
+      return li;
+    }
+
+    function renderTree() {
+      const rootEl = document.getElementById('tree-root');
+      rootEl.innerHTML = '';
+      const flt = FILTERS.find((f) => f.id === activeFilter) ?? FILTERS[0];
+      const q = searchTerm.trim().toLowerCase();
+      const filtered = filterTree(MAP.tree, flt.match, q);
+      if (!filtered || filtered.children.length === 0) {
+        rootEl.innerHTML = '<li class="empty">Nenhum arquivo encontrado para esse filtro/busca.</li>';
+        return;
+      }
+      const forceExpand = Boolean(q) || activeFilter !== 'all';
+      rootEl.appendChild(renderNode(filtered, forceExpand));
+    }
+
+    function expandAncestors(targetSet, filePath) {
+      const parts = filePath.split('/');
+      let cur = '';
+      for (let i = 0; i < parts.length - 1; i++) {
+        cur = cur ? cur + '/' + parts[i] : parts[i];
+        targetSet.add(cur);
+      }
+      targetSet.add('.');
+    }
+
+    function jumpToFile(filePath, opts) {
+      const target = MAP.files[filePath];
+      if (!target) return;
+      expandAncestors(expandedDirs, filePath);
+      expandAncestors(mmExpandedDirs, filePath);
+      selectedPath = filePath;
+
+      if (opts && opts.openConnections) {
+        setConnectionFocus(filePath, true);
+        setActiveTab('mindmap', false);
+        mmSubMode = 'connections';
+        syncMindMapToolbar();
+        renderMindMap(true);
+      } else if (activeTab === 'mindmap' && mmSubMode === 'connections') {
+        setConnectionFocus(filePath, true);
+        renderMindMap(true);
+      } else {
+        if (activeTab === 'tree') {
+          activeFilter = 'all';
+          renderChips();
+        }
+        renderActiveView(Boolean(opts && opts.fit));
+      }
+
+      renderInspectorFile(target);
+    }
+
+    function renderPackages() {
+      const pane = document.getElementById('packages-pane');
+      const rows = Object.entries(MAP.workspaces)
+        .filter(([dir, w]) => (dir + ' ' + w.name).toLowerCase().includes(searchTerm.trim().toLowerCase()))
+        .map(([dir,w]) => '<tr><td><button type="button" data-package="' + escapeHtml(dir) + '">' +
+          escapeHtml(w.name) + '</button><br><span class="muted">' + escapeHtml(dir) + '</span></td>' +
+          '<td>' + w.files + '</td><td>' + (w.bytes / 1048576).toFixed(2) + '</td><td>' +
+          Object.keys(w.dependencies).length + '</td><td>' + w.usedBy.length + '</td><td>' +
+          w.references.length + '</td></tr>');
+      pane.innerHTML = '<h2>Pacotes locais</h2><p>Selecione um pacote para ver os vínculos diretos. As referências de caminho incluem scripts, infraestrutura e workflows.</p>' +
+        '<table><thead><tr><th>Pacote</th><th>Arquivos</th><th>MiB</th><th>Depende de</th><th>Usado por</th><th>Referências</th></tr></thead>' +
+        '<tbody>' + rows.join('') + '</tbody></table>' + (rows.length ? '' : '<p>Nenhum pacote encontrado.</p>');
+      pane.querySelectorAll('[data-package]').forEach(btn => {
+        btn.onclick = () => renderInspectorDir(dirs.get(btn.dataset.package));
+      });
+    }
+
+    function renderInspectorDir(dirNode) {
+      const aside = document.getElementById('inspector');
+      const roleItems = Object.entries(dirNode.stats.roles)
+        .sort((a, b) => b[1] - a[1])
+        .map(([role, cnt]) => '<span class="badge b-server">' + escapeHtml(role) + ': ' + cnt + '</span>')
+        .join('');
+      aside.innerHTML =
+        '<div class="detail-title">📁 ' + escapeHtml(dirNode.path) + '</div>' +
+        '<div class="meta-line">' + dirNode.stats.files + ' arquivos · ' + dirNode.stats.lines.toLocaleString('pt-BR') + ' linhas · ' + (dirNode.stats.bytes / 1024).toFixed(1) + ' KB</div>' +
+        '<div class="section"><h3>Composição por papel</h3><div class="pill-list">' + (roleItems || '<span class="empty">Vazio</span>') + '</div></div>';
+      const w = MAP.workspaces[dirNode.path];
+      if (!w) return;
+      const packageLink = (dir, kinds) => '<li><button class="file-jump" data-package="' + escapeHtml(dir) + '">' +
+        escapeHtml(dir) + '</button> <span class="muted">' + escapeHtml(kinds.join(', ')) + '</span></li>';
+      const section = (title, items) => '<div class="section"><h3>' + title + ' (' + items.length + ')</h3><ul class="link-list">' +
+        items.join('') + '</ul></div>';
+      aside.insertAdjacentHTML('beforeend',
+        '<button class="file-jump" id="open-package">Ver arquivos na árvore →</button>' +
+        section('Usado por', w.usedBy.map(dir => packageLink(dir, MAP.workspaces[dir].dependencies[dirNode.path]))) +
+        section('Depende de', Object.entries(w.dependencies).map(([dir,kinds]) => packageLink(dir,kinds))) +
+        section('Referências de caminho', w.references.map(p => '<li><button class="file-jump" data-ref="' +
+          escapeHtml(p) + '">' + escapeHtml(p) + '</button></li>')) +
+        '<p class="empty">runtime, dev, optional e peer vêm do manifesto. import, test e script indicam vínculos encontrados nos arquivos. build indica um caminho de compilação.</p>');
+      aside.querySelectorAll('[data-package]').forEach(btn => {
+        btn.onclick = () => renderInspectorDir(dirs.get(btn.dataset.package));
+      });
+      const openTree = () => {
+        searchTerm = document.getElementById('search-input').value = '';
+        activeFilter = 'all';
+        renderChips();
+        setActiveTab('tree', false);
+      };
+      aside.querySelector('#open-package').onclick = () => {
+        selectedPath = dirNode.path;
+        expandAncestors(expandedDirs, dirNode.path + '/package.json');
+        openTree();
+        document.querySelector('.node-row.selected')?.scrollIntoView({block:'center'});
+      };
+      aside.querySelectorAll('[data-ref]').forEach(btn => {
+        btn.onclick = () => { openTree(); jumpToFile(btn.dataset.ref); };
+      });
+    }
+
+    function renderInspectorFile(file) {
+      const aside = document.getElementById('inspector');
+
+      const jumpList = (items, emptyMsg) => {
+        if (!items.length) return '<p class="empty">' + emptyMsg + '</p>';
+        return '<ul class="link-list">' + items.map((p) =>
+          '<li><button type="button" class="file-jump" data-jump="' + escapeHtml(p) + '">→ ' + escapeHtml(p) + '</button></li>'
+        ).join('') + '</ul>';
+      };
+
+      const pills = (items, cls, emptyMsg) => {
+        if (!items.length) return '<p class="empty">' + emptyMsg + '</p>';
+        return '<div class="pill-list">' + items.map((x) => '<span class="badge ' + cls + '">' + escapeHtml(x) + '</span>').join('') + '</div>';
+      };
+
+      aside.innerHTML =
+        '<div class="detail-title">' + escapeHtml(file.path) + '</div>' +
+        '<div class="pill-list">' +
+          roleBadge(file) +
+          (file.directive ? '<span class="badge b-client">' + escapeHtml(file.directive) + '</span>' : '') +
+          (file.route ? '<span class="badge b-route">rota: ' + escapeHtml(file.route) + '</span>' : '') +
+          '<span class="badge b-server">' + file.lines + ' linhas</span>' +
+          '<span class="badge b-server">' + (file.bytes / 1024).toFixed(1) + ' KB</span>' +
+        '</div>' +
+        '<div class="inspector-actions">' +
+          '<button type="button" id="btn-inspect-conn">Focar em Conexões (Mapa Mental)</button>' +
+          (activeTab !== 'tree' ? '<button type="button" id="btn-inspect-tree">Revelar na Árvore</button>' : '') +
+        '</div>' +
+        (file.summary ? '<div class="detail-summary">' + escapeHtml(file.summary) + '</div>' : '') +
+        (file.workspace ? '<div class="section"><h3>Pacote</h3>' + escapeHtml(MAP.workspaces[file.workspace].name) + '</div>' : '') +
+        '<div class="section"><h3>Sinais detectados</h3>' + pills(file.signals, 'b-signal', 'Nenhum sinal especial') + '</div>' +
+        '<div class="section"><h3>Exports</h3>' + pills(file.exports, 'b-accent', 'Nenhum export identificado') + '</div>' +
+        '<div class="section"><h3>Usado por (' + file.importedBy.length + ')</h3>' + jumpList(file.importedBy, 'Nenhum arquivo interno importa este módulo') + '</div>' +
+        '<div class="section"><h3>Importa internamente (' + file.importsInternal.length + ')</h3>' + jumpList(file.importsInternal, 'Nenhum import interno') + '</div>' +
+        (file.importsUnresolved?.length ? '<div class="section"><h3>Imports internos não resolvidos (' + file.importsUnresolved.length + ')</h3>' + pills(file.importsUnresolved, 'b-gated', '') + '</div>' : '') +
+        '<div class="section"><h3>Pacotes externos (' + file.importsExternal.length + ')</h3>' + pills(file.importsExternal, 'b-server', 'Nenhum pacote externo') + '</div>';
+
+      aside.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => jumpToFile(btn.dataset.jump));
+      });
+      const connBtn = document.getElementById('btn-inspect-conn');
+      if (connBtn) {
+        connBtn.addEventListener('click', () => jumpToFile(file.path, { openConnections: true }));
+      }
+      const treeBtn = document.getElementById('btn-inspect-tree');
+      if (treeBtn) {
+        treeBtn.addEventListener('click', () => {
+          setActiveTab('tree', false);
+          jumpToFile(file.path);
+        });
+      }
+    }
+
+    // =========================================================================
+    // Mapa Mental (SVG interativo — Estrutura em Diretórios + Conexões)
+    // =========================================================================
+
+    function svgEl(tag, attrs, text) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      if (attrs) {
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v !== null && v !== undefined) el.setAttribute(k, String(v));
+        }
+      }
+      if (text !== undefined) el.textContent = String(text);
+      return el;
+    }
+
+    function truncLabel(str, maxLen) {
+      return str.length > maxLen ? str.slice(0, maxLen - 1) + '…' : str;
+    }
+
+    function populateHubSelect() {
+      const select = document.getElementById('mm-hub-select');
+      const ranked = Object.values(MAP.files)
+        .filter((f) => f.importedBy.length + f.importsInternal.length > 0 || f.role === 'py-app' || f.role === 'proxy')
+        .sort((a, b) => {
+          const scoreA = (a.role === 'py-app' || a.role === 'proxy' ? 100 : 0) + a.importedBy.length * 2 + a.importsInternal.length;
+          const scoreB = (b.role === 'py-app' || b.role === 'proxy' ? 100 : 0) + b.importedBy.length * 2 + b.importsInternal.length;
+          return scoreB - scoreA;
+        });
+
+      const pool = ranked.slice(0, 45);
+      if (mmFocusPath && MAP.files[mmFocusPath] && !pool.some((f) => f.path === mmFocusPath)) {
+        pool.unshift(MAP.files[mmFocusPath]);
+      }
+
+      select.innerHTML = pool.map((f) => {
+        const tag = f.importedBy.length + '↑ / ' + f.importsInternal.length + '↓';
+        return '<option value="' + escapeHtml(f.path) + '">' + escapeHtml(f.path) + ' (' + tag + ')</option>';
+      }).join('');
+
+      if (!mmFocusPath && pool.length > 0) {
+        mmFocusPath = pool[0].path;
+      }
+      if (mmFocusPath) select.value = mmFocusPath;
+    }
+
+    function pickDefaultFocusFile() {
+      if (selectedPath && MAP.files[selectedPath]) return selectedPath;
+      if (MAP.files['app/main.py']) return 'app/main.py';
+      if (MAP.files['frontend/proxy.ts']) return 'frontend/proxy.ts';
+      const sorted = Object.values(MAP.files).sort(
+        (a, b) => (b.importedBy.length + b.importsInternal.length) - (a.importedBy.length + a.importsInternal.length),
+      );
+      return sorted[0]?.path ?? null;
+    }
+
+    function setConnectionFocus(pathStr, pushHistory) {
+      if (!pathStr || !MAP.files[pathStr]) return;
+      if (pushHistory && mmFocusPath && mmFocusPath !== pathStr) {
+        mmHistory.push(mmFocusPath);
+        if (mmHistory.length > 30) mmHistory.shift();
+      }
+      mmFocusPath = pathStr;
+      selectedPath = pathStr;
+      populateHubSelect();
+      document.getElementById('mm-conn-back').disabled = mmHistory.length === 0;
+    }
+
+    function applyMmTransform() {
+      const vp = document.getElementById('mm-viewport');
+      if (vp) {
+        vp.setAttribute(
+          'transform',
+          'translate(' + mmTransform.x.toFixed(1) + ',' + mmTransform.y.toFixed(1) + ') scale(' + mmTransform.k.toFixed(4) + ')',
+        );
+      }
+      const resetBtn = document.getElementById('mm-zoom-reset');
+      if (resetBtn) {
+        resetBtn.textContent = Math.round(mmTransform.k * 100) + '%';
+      }
+    }
+
+    function fitMindMap() {
+      if (mmPlacedNodes.length === 0) return;
+      const svg = document.getElementById('mindmap-svg');
+      const rect = svg.getBoundingClientRect();
+      if (rect.width < 40 || rect.height < 40) {
+        if (!mmFitPending) {
+          mmFitPending = true;
+          requestAnimationFrame(() => {
+            mmFitPending = false;
+            fitMindMap();
+          });
+        }
+        return;
+      }
+
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const n of mmPlacedNodes) {
+        if (n.x < minX) minX = n.x;
+        if (n.x + n.w > maxX) maxX = n.x + n.w;
+        if (n.y < minY) minY = n.y;
+        if (n.y + n.h > maxY) maxY = n.y + n.h;
+      }
+      const padX = 56;
+      const padTop = 70;
+      const padBottom = 64;
+      const availW = Math.max(120, rect.width - padX * 2);
+      const availH = Math.max(120, rect.height - padTop - padBottom);
+      const boxW = Math.max(1, maxX - minX);
+      const boxH = Math.max(1, maxY - minY);
+      const k = Math.min(1.15, Math.max(0.22, Math.min(availW / boxW, availH / boxH)));
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      mmTransform = {
+        x: rect.width / 2 - cx * k,
+        y: padTop + availH / 2 - cy * k,
+        k,
+      };
+      applyMmTransform();
+    }
+
+    function zoomAt(factor, clientX, clientY) {
+      const svg = document.getElementById('mindmap-svg');
+      const rect = svg.getBoundingClientRect();
+      const sx = (clientX !== undefined ? clientX - rect.left : rect.width / 2);
+      const sy = (clientY !== undefined ? clientY - rect.top : rect.height / 2);
+      const nextK = Math.min(2.6, Math.max(0.18, mmTransform.k * factor));
+      const ratio = nextK / mmTransform.k;
+      mmTransform = {
+        x: sx - (sx - mmTransform.x) * ratio,
+        y: sy - (sy - mmTransform.y) * ratio,
+        k: nextK,
+      };
+      applyMmTransform();
+    }
+
+    function buildDirMindMap(vp, filtered, forceExpand) {
+      const V_GAP = 10;
+      const H_GAP = 54;
+
+      function nodeSize(node, depth) {
+        if (depth === 0) {
+          const label = truncLabel(node.name, 26);
+          const w = Math.min(280, Math.max(150, label.length * 8 + 54));
+          return { w, h: 40, label };
+        }
+        const label = truncLabel(node.name, 26);
+        if (node.type === 'dir') {
+          const sub = String(node.stats.files);
+          const w = Math.min(285, Math.max(115, label.length * 7.2 + sub.length * 6.5 + 52));
+          return { w, h: 30, label };
+        }
+        const full = MAP.files[node.path];
+        const tag = full ? shortRoleTag(full) : '';
+        const w = Math.min(340, Math.max(120, label.length * 6.9 + tag.length * 6.5 + 46));
+        return { w, h: 26, label };
+      }
+
+      function measureSubtree(node, depth) {
+        const size = nodeSize(node, depth);
+        const isDir = node.type === 'dir';
+        const isOpen = isDir && (depth === 0 || forceExpand || mmExpandedDirs.has(node.path));
+        const kids = isOpen ? node.children.map((ch) => measureSubtree(ch, depth + 1)) : [];
+        let childrenH = 0;
+        for (const k of kids) childrenH += k.subtreeH;
+        const ownH = size.h + V_GAP;
+        return {
+          node,
+          depth,
+          w: size.w,
+          h: size.h,
+          label: size.label,
+          isOpen,
+          kids,
+          subtreeH: Math.max(ownH, childrenH),
+          childrenH,
+        };
+      }
+
+      function estimateWeight(node) {
+        if (node.type === 'file') return 1;
+        if (forceExpand || mmExpandedDirs.has(node.path)) {
+          return node.children.reduce((acc, ch) => acc + estimateWeight(ch), 0) || 1;
+        }
+        return 1 + Math.min(3, Math.log2(1 + node.stats.files) * 0.4);
+      }
+
+      const rootKids = filtered.children;
+      const topRanked = rootKids.map((ch, idx) => ({
+        node: ch,
+        idx,
+        weight: estimateWeight(ch),
+        color: branchColorFor(ch.name, idx),
+      }));
+
+      const leftTop = [];
+      const rightTop = [];
+      let leftLoad = 0;
+      let rightLoad = 0;
+      const byHeavy = [...topRanked].sort((a, b) => b.weight - a.weight);
+      for (const item of byHeavy) {
+        if (rightLoad <= leftLoad) {
+          rightTop.push(item);
+          rightLoad += item.weight;
+        } else {
+          leftTop.push(item);
+          leftLoad += item.weight;
+        }
+      }
+      rightTop.sort((a, b) => a.idx - b.idx);
+      leftTop.sort((a, b) => a.idx - b.idx);
+
+      const rootSize = nodeSize(filtered, 0);
+      const placed = [];
+      const edges = [];
+
+      const rootBox = {
+        node: filtered,
+        x: -rootSize.w / 2,
+        y: -rootSize.h / 2,
+        w: rootSize.w,
+        h: rootSize.h,
+        label: rootSize.label,
+        depth: 0,
+        side: 'center',
+        color: 'var(--accent)',
+        isOpen: true,
+      };
+      placed.push(rootBox);
+
+      function placeBranchList(topItems, side) {
+        if (topItems.length === 0) return;
+        const dirSign = side === 'right' ? 1 : -1;
+        const measured = topItems.map((it) => ({
+          meta: it,
+          tree: measureSubtree(it.node, 1),
+        }));
+        const totalH = measured.reduce((s, m) => s + m.tree.subtreeH, 0);
+        let curY = -totalH / 2;
+        const startEdgeX = dirSign * (rootSize.w / 2 + H_GAP);
+
+        function placeMeasured(m, edgeX, centerY, color) {
+          const bx = dirSign > 0 ? edgeX : edgeX - m.w;
+          const by = centerY - m.h / 2;
+          const box = {
+            node: m.node,
+            x: bx,
+            y: by,
+            w: m.w,
+            h: m.h,
+            label: m.label,
+            depth: m.depth,
+            side,
+            color,
+            isOpen: m.isOpen,
+          };
+          placed.push(box);
+
+          if (m.kids.length > 0) {
+            let ky = centerY - m.childrenH / 2;
+            const nextEdgeX = dirSign > 0 ? bx + m.w + H_GAP : bx - H_GAP;
+            const parentPortX = dirSign > 0 ? bx + m.w : bx;
+            for (const kid of m.kids) {
+              const kidCenterY = ky + kid.subtreeH / 2;
+              const kidPortX = nextEdgeX;
+              edges.push({
+                x1: parentPortX,
+                y1: centerY,
+                x2: kidPortX,
+                y2: kidCenterY,
+                color,
+                depth: kid.depth,
+              });
+              placeMeasured(kid, nextEdgeX, kidCenterY, color);
+              ky += kid.subtreeH;
+            }
+          }
+          return box;
+        }
+
+        const rootPortX = dirSign > 0 ? rootSize.w / 2 : -rootSize.w / 2;
+        for (const item of measured) {
+          const cy = curY + item.tree.subtreeH / 2;
+          edges.push({
+            x1: rootPortX,
+            y1: 0,
+            x2: startEdgeX,
+            y2: cy,
+            color: item.meta.color,
+            depth: 1,
+          });
+          placeMeasured(item.tree, startEdgeX, cy, item.meta.color);
+          curY += item.tree.subtreeH;
+        }
+      }
+
+      placeBranchList(rightTop, 'right');
+      placeBranchList(leftTop, 'left');
+
+      const edgeGroup = svgEl('g', { class: 'mm-edges' });
+      for (const e of edges) {
+        const dx = (e.x2 - e.x1) * 0.52;
+        const d = 'M ' + e.x1.toFixed(1) + ' ' + e.y1.toFixed(1) +
+          ' C ' + (e.x1 + dx).toFixed(1) + ' ' + e.y1.toFixed(1) +
+          ', ' + (e.x2 - dx).toFixed(1) + ' ' + e.y2.toFixed(1) +
+          ', ' + e.x2.toFixed(1) + ' ' + e.y2.toFixed(1);
+        edgeGroup.appendChild(svgEl('path', {
+          d,
+          class: 'mm-edge',
+          stroke: e.color,
+          'stroke-width': e.depth === 1 ? 2.4 : e.depth === 2 ? 1.7 : 1.25,
+          'stroke-opacity': e.depth === 1 ? 0.85 : 0.6,
+        }));
+      }
+      vp.appendChild(edgeGroup);
+
+      const byPathBox = new Map(placed.map((b) => [b.node.path, b]));
+      const selFile = selectedPath ? MAP.files[selectedPath] : null;
+      const selBox = selectedPath ? byPathBox.get(selectedPath) : null;
+      if (selFile && selBox) {
+        const depGroup = svgEl('g', { class: 'mm-dep-edges' });
+        const drawArc = (fromBox, toBox, color) => {
+          const fx = fromBox.x + fromBox.w / 2;
+          const fy = fromBox.y + fromBox.h / 2;
+          const tx = toBox.x + toBox.w / 2;
+          const ty = toBox.y + toBox.h / 2;
+          const mx = (fx + tx) / 2;
+          const my = Math.min(fy, ty) - Math.min(110, Math.abs(fx - tx) * 0.22 + 24);
+          depGroup.appendChild(svgEl('path', {
+            d: 'M ' + fx.toFixed(1) + ' ' + fy.toFixed(1) + ' Q ' + mx.toFixed(1) + ' ' + my.toFixed(1) + ', ' + tx.toFixed(1) + ' ' + ty.toFixed(1),
+            class: 'mm-dep-edge',
+            stroke: color,
+            'stroke-width': 1.8,
+            'stroke-opacity': 0.85,
+          }));
+        };
+        for (const imp of selFile.importsInternal) {
+          const targetBox = byPathBox.get(imp);
+          if (targetBox) drawArc(selBox, targetBox, 'var(--blue)');
+        }
+        for (const caller of selFile.importedBy) {
+          const callerBox = byPathBox.get(caller);
+          if (callerBox) drawArc(callerBox, selBox, 'var(--amber)');
+        }
+        vp.appendChild(depGroup);
+      }
+
+      const nodesGroup = svgEl('g', { class: 'mm-nodes' });
+      for (const box of placed) {
+        const isSelected = selectedPath === box.node.path;
+        const g = svgEl('g', {
+          class: 'mm-node',
+          transform: 'translate(' + box.x.toFixed(1) + ',' + box.y.toFixed(1) + ')',
+        });
+        g.appendChild(svgEl('title', {}, box.node.path));
+
+        if (box.depth === 0) {
+          g.appendChild(svgEl('rect', {
+            class: 'mm-box',
+            width: box.w,
+            height: box.h,
+            rx: 10,
+            ry: 10,
+            fill: 'var(--ink)',
+            stroke: isSelected ? 'var(--accent)' : 'var(--ink)',
+            'stroke-width': 2,
+          }));
+          g.appendChild(svgEl('text', {
+            x: box.w / 2,
+            y: 17,
+            'text-anchor': 'middle',
+            fill: 'var(--surface)',
+            'font-family': 'var(--sans)',
+            'font-size': 13,
+            'font-weight': 700,
+          }, box.label));
+          g.appendChild(svgEl('text', {
+            x: box.w / 2,
+            y: 31,
+            'text-anchor': 'middle',
+            fill: 'var(--surface)',
+            opacity: 0.78,
+            'font-family': 'var(--mono)',
+            'font-size': 10,
+          }, box.node.stats.files + ' arq · ' + (box.node.stats.lines / 1000).toFixed(1) + 'k ln'));
+
+          g.addEventListener('click', (e) => {
+            if (mmSuppressClick) return;
+            e.stopPropagation();
+            selectedPath = box.node.path;
+            renderInspectorDir(box.node);
+            renderMindMap(false);
+          });
+        } else if (box.node.type === 'dir') {
+          g.appendChild(svgEl('rect', {
+            class: 'mm-box',
+            width: box.w,
+            height: box.h,
+            rx: 7,
+            ry: 7,
+            fill: isSelected ? 'var(--accent-bg)' : 'var(--surface)',
+            stroke: isSelected ? 'var(--accent)' : box.color,
+            'stroke-width': isSelected ? 2 : 1.6,
+          }));
+          g.appendChild(svgEl('rect', {
+            width: 4,
+            height: box.h,
+            rx: 2,
+            fill: box.color,
+          }));
+          g.appendChild(svgEl('text', {
+            x: 11,
+            y: box.h / 2 + 4,
+            fill: 'var(--ink)',
+            'font-family': 'var(--mono)',
+            'font-size': 11.5,
+            'font-weight': 700,
+          }, box.label));
+          g.appendChild(svgEl('text', {
+            x: box.w - 10,
+            y: box.h / 2 + 3.5,
+            'text-anchor': 'end',
+            fill: 'var(--ink-faint)',
+            'font-family': 'var(--mono)',
+            'font-size': 10,
+          }, box.node.stats.files + ' arq'));
+
+          g.addEventListener('click', (e) => {
+            if (mmSuppressClick) return;
+            e.stopPropagation();
+            selectedPath = box.node.path;
+            renderInspectorDir(box.node);
+            renderMindMap(false);
+          });
+          g.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            if (mmExpandedDirs.has(box.node.path)) mmExpandedDirs.delete(box.node.path);
+            else mmExpandedDirs.add(box.node.path);
+            renderMindMap(false);
+          });
+
+          if (!forceExpand && box.node.children.length > 0) {
+            const tx = box.side === 'right' ? box.w + 1 : -1;
+            const ty = box.h / 2;
+            const tg = svgEl('g', {
+              class: 'mm-toggle',
+              transform: 'translate(' + tx + ',' + ty + ')',
+            });
+            tg.appendChild(svgEl('circle', {
+              r: 9,
+              fill: box.isOpen ? 'var(--surface)' : box.color,
+              stroke: box.color,
+              'stroke-width': 1.5,
+            }));
+            const signText = box.isOpen ? '−' : (box.node.children.length > 9 ? '+' : '+' + box.node.children.length);
+            tg.appendChild(svgEl('text', {
+              x: 0,
+              y: 3.5,
+              'text-anchor': 'middle',
+              fill: box.isOpen ? box.color : '#ffffff',
+              'font-family': 'var(--mono)',
+              'font-size': 9.5,
+              'font-weight': 700,
+            }, signText));
+            tg.addEventListener('click', (e) => {
+              if (mmSuppressClick) return;
+              e.stopPropagation();
+              if (mmExpandedDirs.has(box.node.path)) mmExpandedDirs.delete(box.node.path);
+              else mmExpandedDirs.add(box.node.path);
+              selectedPath = box.node.path;
+              renderInspectorDir(box.node);
+              renderMindMap(false);
+            });
+            g.appendChild(tg);
+          }
+        } else {
+          const full = MAP.files[box.node.path];
+          const dotColor = roleColor(full);
+          const tag = full ? shortRoleTag(full) : '';
+          g.appendChild(svgEl('rect', {
+            class: 'mm-box',
+            width: box.w,
+            height: box.h,
+            rx: 6,
+            ry: 6,
+            fill: isSelected ? 'var(--accent-bg)' : 'var(--surface)',
+            stroke: isSelected ? 'var(--accent)' : 'var(--border)',
+            'stroke-width': isSelected ? 2 : 1.2,
+          }));
+          g.appendChild(svgEl('circle', {
+            cx: 10,
+            cy: box.h / 2,
+            r: 3.8,
+            fill: dotColor,
+          }));
+          g.appendChild(svgEl('text', {
+            x: 19,
+            y: box.h / 2 + 3.5,
+            fill: 'var(--ink)',
+            'font-family': 'var(--mono)',
+            'font-size': 11,
+            'font-weight': isSelected ? 700 : 500,
+          }, box.label));
+          if (tag) {
+            g.appendChild(svgEl('text', {
+              x: box.w - 8,
+              y: box.h / 2 + 3.5,
+              'text-anchor': 'end',
+              fill: dotColor,
+              'font-family': 'var(--mono)',
+              'font-size': 9.5,
+              'font-weight': 600,
+            }, tag));
+          }
+          g.addEventListener('click', (e) => {
+            if (mmSuppressClick) return;
+            e.stopPropagation();
+            selectedPath = box.node.path;
+            if (full) renderInspectorFile(full);
+            renderMindMap(false);
+          });
+          g.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            if (full) jumpToFile(full.path, { openConnections: true });
+          });
+        }
+
+        nodesGroup.appendChild(g);
+      }
+      vp.appendChild(nodesGroup);
+      mmPlacedNodes = placed;
+
+      document.getElementById('mm-hint').textContent =
+        placed.length + ' nós visíveis · Clique para inspecionar · Duplo clique em pasta para abrir ou em arquivo para ver conexões';
+    }
+
+    function buildConnMindMap(vp, filterFn, q) {
+      if (!mmFocusPath || !MAP.files[mmFocusPath]) {
+        mmFocusPath = pickDefaultFocusFile();
+      }
+      populateHubSelect();
+      const center = MAP.files[mmFocusPath];
+      if (!center) {
+        mmPlacedNodes = [];
+        return;
+      }
+
+      const callers = center.importedBy.map((p) => MAP.files[p]).filter(Boolean);
+      const internals = center.importsInternal.map((p) => MAP.files[p]).filter(Boolean);
+      const externals = center.importsExternal.slice(0, 12);
+
+      const centerW = Math.min(340, Math.max(210, center.path.length * 7.2 + 44));
+      const centerH = 74;
+      const colGap = 115;
+      const itemH = 34;
+      const itemGap = 10;
+
+      const leftW = callers.length
+        ? Math.min(310, Math.max(185, ...callers.map((f) => truncLabel(f.path, 34).length * 6.8 + 64)))
+        : 0;
+      const rightItemsCount = internals.length + externals.length + (internals.length && externals.length ? 1 : 0);
+      const rightW = rightItemsCount
+        ? Math.min(
+            310,
+            Math.max(
+              185,
+              ...internals.map((f) => truncLabel(f.path, 34).length * 6.8 + 64),
+              ...externals.map((pkg) => truncLabel(pkg, 30).length * 6.8 + 46),
+            ),
+          )
+        : 0;
+
+      const placed = [];
+      const edgeGroup = svgEl('g', { class: 'mm-edges' });
+
+      const centerBox = {
+        x: -centerW / 2,
+        y: -centerH / 2,
+        w: centerW,
+        h: centerH,
+      };
+      placed.push(centerBox);
+
+      if (callers.length > 0) {
+        const totalLeftH = callers.length * itemH + (callers.length - 1) * itemGap;
+        let ly = -totalLeftH / 2;
+        const lx = -centerW / 2 - colGap - leftW;
+
+        for (const f of callers) {
+          const cy = ly + itemH / 2;
+          const x1 = lx + leftW;
+          const x2 = centerBox.x - 4;
+          const dx = (x2 - x1) * 0.52;
+          edgeGroup.appendChild(svgEl('path', {
+            d: 'M ' + x1 + ' ' + cy + ' C ' + (x1 + dx) + ' ' + cy + ', ' + (x2 - dx) + ' 0, ' + x2 + ' 0',
+            class: 'mm-edge',
+            stroke: 'var(--amber)',
+            'stroke-width': 1.7,
+            'stroke-opacity': filterFn(f) && matchesSearch(f, q) ? 0.85 : 0.25,
+            'marker-end': 'url(#arrow-in)',
+          }));
+          placed.push({ x: lx, y: ly, w: leftW, h: itemH, file: f, side: 'left' });
+          ly += itemH + itemGap;
+        }
+      }
+
+      if (rightItemsCount > 0) {
+        const totalRightH = rightItemsCount * itemH + (rightItemsCount - 1) * itemGap;
+        let ry = -totalRightH / 2;
+        const rx = centerW / 2 + colGap;
+
+        for (const f of internals) {
+          const cy = ry + itemH / 2;
+          const x1 = centerBox.x + centerW;
+          const x2 = rx - 4;
+          const dx = (x2 - x1) * 0.52;
+          edgeGroup.appendChild(svgEl('path', {
+            d: 'M ' + x1 + ' 0 C ' + (x1 + dx) + ' 0, ' + (x2 - dx) + ' ' + cy + ', ' + x2 + ' ' + cy,
+            class: 'mm-edge',
+            stroke: 'var(--blue)',
+            'stroke-width': 1.7,
+            'stroke-opacity': filterFn(f) && matchesSearch(f, q) ? 0.85 : 0.25,
+            'marker-end': 'url(#arrow-out)',
+          }));
+          placed.push({ x: rx, y: ry, w: rightW, h: itemH, file: f, side: 'right' });
+          ry += itemH + itemGap;
+        }
+
+        if (internals.length > 0 && externals.length > 0) {
+          ry += itemH + itemGap;
+        }
+
+        for (const pkg of externals) {
+          const cy = ry + itemH / 2;
+          const x1 = centerBox.x + centerW;
+          const x2 = rx;
+          const dx = (x2 - x1) * 0.52;
+          edgeGroup.appendChild(svgEl('path', {
+            d: 'M ' + x1 + ' 0 C ' + (x1 + dx) + ' 0, ' + (x2 - dx) + ' ' + cy + ', ' + x2 + ' ' + cy,
+            class: 'mm-edge',
+            stroke: 'var(--ink-faint)',
+            'stroke-width': 1.2,
+            'stroke-dasharray': '4 3',
+            'stroke-opacity': 0.55,
+          }));
+          placed.push({ x: rx, y: ry, w: rightW, h: 28, pkg, side: 'right' });
+          ry += itemH + itemGap;
+        }
+      }
+
+      vp.appendChild(edgeGroup);
+
+      const nodesGroup = svgEl('g', { class: 'mm-nodes' });
+
+      if (callers.length > 0) {
+        nodesGroup.appendChild(svgEl('text', {
+          x: -centerW / 2 - colGap - leftW / 2,
+          y: Math.min(...placed.filter((p) => p.side === 'left').map((p) => p.y)) - 14,
+          'text-anchor': 'middle',
+          fill: 'var(--amber)',
+          'font-family': 'var(--mono)',
+          'font-size': 11,
+          'font-weight': 700,
+        }, 'USADO POR (' + callers.length + ')'));
+      }
+      if (internals.length > 0 || externals.length > 0) {
+        nodesGroup.appendChild(svgEl('text', {
+          x: centerW / 2 + colGap + rightW / 2,
+          y: Math.min(...placed.filter((p) => p.side === 'right').map((p) => p.y)) - 14,
+          'text-anchor': 'middle',
+          fill: 'var(--blue)',
+          'font-family': 'var(--mono)',
+          'font-size': 11,
+          'font-weight': 700,
+        }, 'IMPORTA (' + internals.length + ' int · ' + center.importsExternal.length + ' ext)'));
+      }
+
+      const cg = svgEl('g', {
+        class: 'mm-node',
+        transform: 'translate(' + centerBox.x + ',' + centerBox.y + ')',
+      });
+      cg.appendChild(svgEl('title', {}, center.path));
+      cg.appendChild(svgEl('rect', {
+        class: 'mm-box',
+        width: centerW,
+        height: centerH,
+        rx: 10,
+        ry: 10,
+        fill: 'var(--surface)',
+        stroke: 'var(--accent)',
+        'stroke-width': 2.4,
+      }));
+      cg.appendChild(svgEl('rect', {
+        width: 6,
+        height: centerH,
+        rx: 3,
+        fill: 'var(--accent)',
+      }));
+      cg.appendChild(svgEl('text', {
+        x: 16,
+        y: 25,
+        fill: 'var(--ink)',
+        'font-family': 'var(--mono)',
+        'font-size': 12.5,
+        'font-weight': 700,
+      }, truncLabel(center.path, 38)));
+      const subParts = [center.roleLabel];
+      if (center.directive) subParts.push(center.directive);
+      if (center.route) subParts.push(center.route);
+      cg.appendChild(svgEl('text', {
+        x: 16,
+        y: 44,
+        fill: roleColor(center),
+        'font-family': 'var(--mono)',
+        'font-size': 10.5,
+        'font-weight': 600,
+      }, truncLabel(subParts.join(' · '), 42)));
+      cg.appendChild(svgEl('text', {
+        x: 16,
+        y: 61,
+        fill: 'var(--ink-soft)',
+        'font-family': 'var(--mono)',
+        'font-size': 10,
+      }, center.lines + ' ln · ' + center.exports.length + ' exports · ↑' + callers.length + ' ↓' + internals.length));
+      cg.addEventListener('click', (e) => {
+        if (mmSuppressClick) return;
+        e.stopPropagation();
+        selectedPath = center.path;
+        renderInspectorFile(center);
+      });
+      nodesGroup.appendChild(cg);
+
+      for (const box of placed) {
+        if (box.file) {
+          const f = box.file;
+          const matches = filterFn(f) && matchesSearch(f, q);
+          const color = roleColor(f);
+          const g = svgEl('g', {
+            class: 'mm-node',
+            opacity: matches ? 1 : 0.35,
+            transform: 'translate(' + box.x + ',' + box.y + ')',
+          });
+          g.appendChild(svgEl('title', {}, f.path + ' — clique para centralizar'));
+          g.appendChild(svgEl('rect', {
+            class: 'mm-box',
+            width: box.w,
+            height: box.h,
+            rx: 7,
+            ry: 7,
+            fill: 'var(--surface)',
+            stroke: 'var(--border)',
+            'stroke-width': 1.4,
+          }));
+          g.appendChild(svgEl('circle', {
+            cx: 11,
+            cy: box.h / 2,
+            r: 4,
+            fill: color,
+          }));
+          g.appendChild(svgEl('text', {
+            x: 21,
+            y: box.h / 2 + 4,
+            fill: 'var(--ink)',
+            'font-family': 'var(--mono)',
+            'font-size': 11,
+            'font-weight': 600,
+          }, truncLabel(f.path, 33)));
+          g.appendChild(svgEl('text', {
+            x: box.w - 8,
+            y: box.h / 2 + 3.5,
+            'text-anchor': 'end',
+            fill: color,
+            'font-family': 'var(--mono)',
+            'font-size': 9.5,
+            'font-weight': 600,
+          }, shortRoleTag(f)));
+          g.addEventListener('click', (e) => {
+            if (mmSuppressClick) return;
+            e.stopPropagation();
+            setConnectionFocus(f.path, true);
+            renderInspectorFile(f);
+            renderMindMap(true);
+          });
+          nodesGroup.appendChild(g);
+        } else if (box.pkg) {
+          const g = svgEl('g', {
+            transform: 'translate(' + box.x + ',' + box.y + ')',
+          });
+          g.appendChild(svgEl('title', {}, 'Pacote externo: ' + box.pkg));
+          g.appendChild(svgEl('rect', {
+            width: box.w,
+            height: box.h,
+            rx: 14,
+            ry: 14,
+            fill: 'var(--panel)',
+            stroke: 'var(--border)',
+            'stroke-dasharray': '3 3',
+          }));
+          g.appendChild(svgEl('text', {
+            x: 12,
+            y: box.h / 2 + 3.5,
+            fill: 'var(--ink-soft)',
+            'font-family': 'var(--mono)',
+            'font-size': 10.5,
+          }, 'pkg: ' + truncLabel(box.pkg, 30)));
+          nodesGroup.appendChild(g);
+        }
+      }
+
+      vp.appendChild(nodesGroup);
+      mmPlacedNodes = placed;
+      document.getElementById('mm-hint').textContent =
+        center.path + ' · Clique em qualquer vizinho para navegar no grafo de dependências';
+    }
+
+    function renderMindMap(shouldFit) {
+      const vp = document.getElementById('mm-viewport');
+      vp.innerHTML = '';
+      const flt = FILTERS.find((f) => f.id === activeFilter) ?? FILTERS[0];
+      const q = searchTerm.trim().toLowerCase();
+
+      if (mmSubMode === 'connections') {
+        buildConnMindMap(vp, flt.match, q);
+      } else {
+        const filtered = filterTree(MAP.tree, flt.match, q);
+        if (!filtered || filtered.children.length === 0) {
+          vp.appendChild(svgEl('text', {
+            x: 0,
+            y: 0,
+            'text-anchor': 'middle',
+            fill: 'var(--ink-faint)',
+            'font-family': 'var(--sans)',
+            'font-size': 13,
+          }, 'Nenhum arquivo encontrado para esse filtro/busca.'));
+          mmPlacedNodes = [{ x: -120, y: -20, w: 240, h: 40 }];
+        } else {
+          const forceExpand = Boolean(q) || activeFilter !== 'all';
+          buildDirMindMap(vp, filtered, forceExpand);
+        }
+      }
+
+      if (shouldFit) fitMindMap();
+      else applyMmTransform();
+    }
+
+    function syncMindMapToolbar() {
+      const dirsBtn = document.getElementById('mm-mode-dirs');
+      const connBtn = document.getElementById('mm-mode-conn');
+      const dirActions = document.getElementById('mm-dir-actions');
+      const connActions = document.getElementById('mm-conn-actions');
+      dirsBtn.classList.toggle('active', mmSubMode === 'directories');
+      connBtn.classList.toggle('active', mmSubMode === 'connections');
+      dirActions.classList.toggle('hidden', mmSubMode !== 'directories');
+      connActions.classList.toggle('hidden', mmSubMode !== 'connections');
+      document.getElementById('mm-conn-back').disabled = mmHistory.length === 0;
+    }
+
+    // =========================================================================
+    // Histórico / Diff de Snapshots
+    // =========================================================================
+
+    const HISTORY_SNAPSHOTS = Array.isArray(MAP.history?.snapshots) ? MAP.history.snapshots : [];
+    let histIdxA = HISTORY_SNAPSHOTS.length >= 2 ? HISTORY_SNAPSHOTS.length - 2 : 0;
+    let histIdxB = Math.max(0, HISTORY_SNAPSHOTS.length - 1);
+
+    function listDiff(prevArr, nextArr) {
+      const a = new Set(prevArr || []);
+      const b = new Set(nextArr || []);
+      return {
+        added: [...b].filter((x) => !a.has(x)),
+        removed: [...a].filter((x) => !b.has(x)),
+      };
+    }
+
+    function computeSnapshotDiff(snapA, snapB) {
+      const filesA = snapA?.files || {};
+      const filesB = snapB?.files || {};
+      const allPaths = [...new Set([...Object.keys(filesA), ...Object.keys(filesB)])].sort();
+
+      const added = [];
+      const removed = [];
+      const roleChanged = [];
+      const modified = [];
+
+      for (const p of allPaths) {
+        const a = filesA[p];
+        const b = filesB[p];
+        if (!a && b) {
+          added.push({ path: p, snap: b });
+        } else if (a && !b) {
+          removed.push({ path: p, snap: a });
+        } else if (a && b) {
+          const roleDiff = a.role !== b.role || (a.directive || null) !== (b.directive || null) || (a.route || null) !== (b.route || null);
+          const lineDelta = (b.lines || 0) - (a.lines || 0);
+          const exDiff = listDiff(a.exports, b.exports);
+          const impDiff = listDiff(a.importsInternal, b.importsInternal);
+          const sigDiff = listDiff(a.signals, b.signals);
+          const hasStructuralMod = lineDelta !== 0 ||
+            exDiff.added.length > 0 || exDiff.removed.length > 0 ||
+            impDiff.added.length > 0 || impDiff.removed.length > 0 ||
+            sigDiff.added.length > 0 || sigDiff.removed.length > 0;
+
+          if (roleDiff) {
+            roleChanged.push({ path: p, a, b, lineDelta, exDiff, impDiff, sigDiff });
+          } else if (hasStructuralMod) {
+            modified.push({ path: p, a, b, lineDelta, exDiff, impDiff, sigDiff });
+          }
+        }
+      }
+
+      return { added, removed, roleChanged, modified };
+    }
+
+    function matchesHistoryFilter(entryPath, snapFile, flt, q) {
+      const live = MAP.files[entryPath];
+      if (live) {
+        return flt.match(live) && matchesSearch(live, q);
+      }
+      if (activeFilter !== 'all') {
+        const fake = {
+          role: snapFile.role || 'other',
+          directive: snapFile.directive || null,
+          signals: snapFile.signals || [],
+          importedBy: [],
+        };
+        if (!flt.match(fake)) return false;
+      }
+      if (!q) return true;
+      const hay = [
+        entryPath,
+        snapFile.role || '',
+        snapFile.route || '',
+        ...(snapFile.exports || []),
+        ...(snapFile.importsInternal || []),
+        ...(snapFile.signals || []),
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    }
+
+    function renderInspectorRemovedFile(filePath, snapFile) {
+      const aside = document.getElementById('inspector');
+      aside.innerHTML =
+        '<div class="detail-title">' + escapeHtml(filePath) + '</div>' +
+        '<div class="pill-list">' +
+          '<span class="badge b-gated">removido no estado atual</span>' +
+          '<span class="badge b-server">' + escapeHtml(snapFile.role || 'other') + '</span>' +
+          (snapFile.directive ? '<span class="badge b-client">' + escapeHtml(snapFile.directive) + '</span>' : '') +
+          '<span class="badge b-server">' + (snapFile.lines || 0) + ' linhas no snapshot</span>' +
+        '</div>' +
+        '<div class="section"><h3>Exports no snapshot</h3>' +
+          ((snapFile.exports || []).length
+            ? '<div class="pill-list">' + snapFile.exports.map((x) => '<span class="badge b-accent">' + escapeHtml(x) + '</span>').join('') + '</div>'
+            : '<p class="empty">Nenhum export registrado</p>') +
+        '</div>';
+    }
+
+    function formatSigned(n, suffix) {
+      if (n > 0) return '+' + n + (suffix || '');
+      return String(n) + (suffix || '');
+    }
+
+    function snapshotOptionLabel(snap, idx) {
+      const dt = new Date(snap.timestamp).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+      const gitTag = snap.commit ? ' · ' + snap.commit : '';
+      const noteTag = snap.note ? ' · ' + snap.note : '';
+      return '#' + (idx + 1) + ' (' + dt + gitTag + noteTag + ')';
+    }
+
+    function renderHistory() {
+      const pane = document.getElementById('history-pane');
+      const histBtn = document.getElementById('tab-btn-history');
+      if (histBtn) {
+        histBtn.textContent = 'Histórico / Diff (' + HISTORY_SNAPSHOTS.length + ')';
+      }
+
+      if (!MAP.history) {
+        pane.innerHTML = '<div class="hist-banner">Histórico desativado nesta execução (<code>--no-history</code>).</div>';
+        return;
+      }
+
+      if (HISTORY_SNAPSHOTS.length === 0) {
+        pane.innerHTML = '<div class="hist-banner">Nenhum snapshot registrado ainda.</div>';
+        return;
+      }
+
+      histIdxA = Math.max(0, Math.min(histIdxA, HISTORY_SNAPSHOTS.length - 1));
+      histIdxB = Math.max(0, Math.min(histIdxB, HISTORY_SNAPSHOTS.length - 1));
+      const snapA = HISTORY_SNAPSHOTS[histIdxA];
+      const snapB = HISTORY_SNAPSHOTS[histIdxB];
+
+      const flt = FILTERS.find((f) => f.id === activeFilter) ?? FILTERS[0];
+      const q = searchTerm.trim().toLowerCase();
+      const rawDiff = computeSnapshotDiff(snapA, snapB);
+      const diff = {
+        added: rawDiff.added.filter((x) => matchesHistoryFilter(x.path, x.snap, flt, q)),
+        removed: rawDiff.removed.filter((x) => matchesHistoryFilter(x.path, x.snap, flt, q)),
+        roleChanged: rawDiff.roleChanged.filter((x) => matchesHistoryFilter(x.path, x.b, flt, q)),
+        modified: rawDiff.modified.filter((x) => matchesHistoryFilter(x.path, x.b, flt, q)),
+      };
+
+      const filesDelta = (snapB.totals?.files || 0) - (snapA.totals?.files || 0);
+      const linesDelta = (snapB.totals?.lines || 0) - (snapA.totals?.lines || 0);
+
+      const optionsA = HISTORY_SNAPSHOTS.map((s, i) =>
+        '<option value="' + i + '"' + (i === histIdxA ? ' selected' : '') + '>' + escapeHtml(snapshotOptionLabel(s, i)) + '</option>'
+      ).join('');
+      const optionsB = HISTORY_SNAPSHOTS.map((s, i) =>
+        '<option value="' + i + '"' + (i === histIdxB ? ' selected' : '') + '>' + escapeHtml(snapshotOptionLabel(s, i)) + '</option>'
+      ).join('');
+
+      const timelineHtml = [...HISTORY_SNAPSHOTS].reverse().map((s, revIdx) => {
+        const idx = HISTORY_SNAPSHOTS.length - 1 - revIdx;
+        const dt = new Date(s.timestamp).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+        const cls = (idx === histIdxA ? ' is-a' : '') + (idx === histIdxB ? ' is-b' : '');
+        const gitLine = s.commit
+          ? escapeHtml(s.commit)
+          : 'sem info git';
+        return '<div class="hist-item' + cls + '">' +
+          '<div class="hist-item-top"><span>#' + (idx + 1) + ' · ' + escapeHtml(s.hash.slice(0, 8)) + '</span><span>' + (s.totals?.files || 0) + ' arq</span></div>' +
+          '<div class="hist-item-meta">' + escapeHtml(dt) + ' · ' + (s.totals?.lines || 0).toLocaleString('pt-BR') + ' ln</div>' +
+          '<div class="hist-item-meta">' + gitLine + '</div>' +
+          (s.note ? '<div class="hist-item-meta">📝 ' + escapeHtml(s.note) + '</div>' : '') +
+          '<div class="hist-item-btns">' +
+            '<button type="button" data-set-a="' + idx + '">' + (idx === histIdxA ? '✓ Base (A)' : 'Definir A') + '</button>' +
+            '<button type="button" data-set-b="' + idx + '">' + (idx === histIdxB ? '✓ Alvo (B)' : 'Definir B') + '</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      const renderDeltaTags = (item) => {
+        const pills = [];
+        if (item.lineDelta) {
+          pills.push('<span class="badge ' + (item.lineDelta > 0 ? 'diff-add' : 'diff-del') + '">' + formatSigned(item.lineDelta, ' ln') + '</span>');
+        }
+        for (const x of item.exDiff.added) pills.push('<span class="badge diff-add">+exp ' + escapeHtml(x) + '</span>');
+        for (const x of item.exDiff.removed) pills.push('<span class="badge diff-del">-exp ' + escapeHtml(x) + '</span>');
+        for (const x of item.impDiff.added) pills.push('<span class="badge diff-add">+imp ' + escapeHtml(x) + '</span>');
+        for (const x of item.impDiff.removed) pills.push('<span class="badge diff-del">-imp ' + escapeHtml(x) + '</span>');
+        for (const x of item.sigDiff.added) pills.push('<span class="badge b-signal">+' + escapeHtml(x) + '</span>');
+        for (const x of item.sigDiff.removed) pills.push('<span class="badge diff-del">-' + escapeHtml(x) + '</span>');
+        return pills.join('');
+      };
+
+      let groupsHtml = '';
+      if (HISTORY_SNAPSHOTS.length === 1) {
+        groupsHtml += '<div class="hist-banner"><strong>Primeiro mapa gravado.</strong> Rode <code>project-map scan</code> após mudanças estruturais para comparar.</div>';
+      } else if (histIdxA === histIdxB) {
+        groupsHtml += '<div class="hist-banner">Snapshot A e B apontam para o mesmo estado. Escolha dois pontos diferentes na barra ou na timeline à esquerda.</div>';
+      }
+
+      if (diff.added.length > 0) {
+        groupsHtml += '<div class="diff-group"><h3>+ Arquivos adicionados (' + diff.added.length + ')</h3>' +
+          diff.added.map((it) =>
+            '<div class="diff-row" data-hist-path="' + escapeHtml(it.path) + '">' +
+              '<div class="diff-row-head"><span class="badge diff-add">+ novo</span><span>' + escapeHtml(it.path) + '</span><span class="badge b-server">' + escapeHtml(it.snap.role) + '</span><span class="muted">' + (it.snap.lines || 0) + ' ln</span></div>' +
+            '</div>'
+          ).join('') + '</div>';
+      }
+
+      if (diff.removed.length > 0) {
+        groupsHtml += '<div class="diff-group"><h3>− Arquivos removidos (' + diff.removed.length + ')</h3>' +
+          diff.removed.map((it) =>
+            '<div class="diff-row" data-hist-removed="' + escapeHtml(it.path) + '">' +
+              '<div class="diff-row-head"><span class="badge diff-del">− removido</span><span>' + escapeHtml(it.path) + '</span><span class="badge b-server">' + escapeHtml(it.snap.role) + '</span><span class="muted">' + (it.snap.lines || 0) + ' ln</span></div>' +
+            '</div>'
+          ).join('') + '</div>';
+      }
+
+      if (diff.roleChanged.length > 0) {
+        groupsHtml += '<div class="diff-group"><h3>⇄ Mudanças de papel / fronteira / rota (' + diff.roleChanged.length + ')</h3>' +
+          diff.roleChanged.map((it) =>
+            '<div class="diff-row" data-hist-path="' + escapeHtml(it.path) + '">' +
+              '<div class="diff-row-head"><span class="badge diff-role">⇄ papel</span><span>' + escapeHtml(it.path) + '</span></div>' +
+              '<div class="diff-row-details">' +
+                (it.a.role !== it.b.role ? '<span class="badge diff-role">' + escapeHtml(it.a.role) + ' → ' + escapeHtml(it.b.role) + '</span>' : '') +
+                ((it.a.directive || null) !== (it.b.directive || null) ? '<span class="badge b-client">diretiva: ' + escapeHtml(it.a.directive || 'server') + ' → ' + escapeHtml(it.b.directive || 'server') + '</span>' : '') +
+                ((it.a.route || null) !== (it.b.route || null) ? '<span class="badge b-route">rota: ' + escapeHtml(it.a.route || '-') + ' → ' + escapeHtml(it.b.route || '-') + '</span>' : '') +
+                renderDeltaTags(it) +
+              '</div>' +
+            '</div>'
+          ).join('') + '</div>';
+      }
+
+      if (diff.modified.length > 0) {
+        groupsHtml += '<div class="diff-group"><h3>~ Alterações estruturais (' + diff.modified.length + ')</h3>' +
+          diff.modified.map((it) =>
+            '<div class="diff-row" data-hist-path="' + escapeHtml(it.path) + '">' +
+              '<div class="diff-row-head"><span class="badge diff-mod">~ alterado</span><span>' + escapeHtml(it.path) + '</span><span class="badge b-server">' + escapeHtml(it.b.role) + '</span></div>' +
+              '<div class="diff-row-details">' + renderDeltaTags(it) + '</div>' +
+            '</div>'
+          ).join('') + '</div>';
+      }
+
+      if (HISTORY_SNAPSHOTS.length > 1 && histIdxA !== histIdxB &&
+        diff.added.length === 0 && diff.removed.length === 0 &&
+        diff.roleChanged.length === 0 && diff.modified.length === 0) {
+        groupsHtml += '<div class="hist-banner">Nenhuma diferença encontrada para o filtro/busca atual entre A e B.</div>';
+      }
+
+      const statusNote = MAP.history.status === 'created'
+        ? 'novo snapshot gravado agora'
+        : MAP.history.status === 'noted'
+          ? 'nota atualizada no último snapshot'
+          : 'sem mudanças estruturais nesta execução';
+
+      pane.innerHTML =
+        '<div class="hist-toolbar">' +
+          '<div class="hist-pair"><span>Base (A):</span><select class="mm-select" id="hist-select-a">' + optionsA + '</select></div>' +
+          '<div class="hist-pair"><span>Alvo (B):</span><select class="mm-select" id="hist-select-b">' + optionsB + '</select></div>' +
+          '<button type="button" id="hist-prev-curr"' + (HISTORY_SNAPSHOTS.length < 2 ? ' disabled' : '') + '>Penúltimo × Atual</button>' +
+          '<button type="button" id="hist-first-curr"' + (HISTORY_SNAPSHOTS.length < 2 ? ' disabled' : '') + '>1º × Atual</button>' +
+          '<span class="muted">armazenados: ' + HISTORY_SNAPSHOTS.length + ' · ' + escapeHtml(statusNote) + '</span>' +
+        '</div>' +
+        '<div class="hist-kpis">' +
+          '<div class="hist-kpi"><div class="hist-kpi-label">Arquivos (A → B)</div><div class="hist-kpi-val">' + (snapA.totals?.files || 0) + ' → ' + (snapB.totals?.files || 0) + '</div><div class="hist-kpi-sub">delta ' + formatSigned(filesDelta, ' arq') + '</div></div>' +
+          '<div class="hist-kpi"><div class="hist-kpi-label">Linhas (A → B)</div><div class="hist-kpi-val">' + (snapB.totals?.lines || 0).toLocaleString('pt-BR') + '</div><div class="hist-kpi-sub">delta ' + formatSigned(linesDelta, ' ln') + '</div></div>' +
+          '<div class="hist-kpi"><div class="hist-kpi-label">Criados / Removidos</div><div class="hist-kpi-val">+' + diff.added.length + ' / −' + diff.removed.length + '</div><div class="hist-kpi-sub">no diff filtrado</div></div>' +
+          '<div class="hist-kpi"><div class="hist-kpi-label">Papel / Estrutura</div><div class="hist-kpi-val">' + diff.roleChanged.length + ' ⇄ · ' + diff.modified.length + ' ~</div><div class="hist-kpi-sub">mudanças detectadas</div></div>' +
+        '</div>' +
+        '<div class="hist-grid">' +
+          '<div class="hist-timeline">' + timelineHtml + '</div>' +
+          '<div class="hist-diff">' + groupsHtml + '</div>' +
+        '</div>';
+
+      document.getElementById('hist-select-a').addEventListener('change', (e) => {
+        histIdxA = Number(e.target.value);
+        renderHistory();
+      });
+      document.getElementById('hist-select-b').addEventListener('change', (e) => {
+        histIdxB = Number(e.target.value);
+        renderHistory();
+      });
+      document.getElementById('hist-prev-curr').addEventListener('click', () => {
+        histIdxA = Math.max(0, HISTORY_SNAPSHOTS.length - 2);
+        histIdxB = HISTORY_SNAPSHOTS.length - 1;
+        renderHistory();
+      });
+      document.getElementById('hist-first-curr').addEventListener('click', () => {
+        histIdxA = 0;
+        histIdxB = HISTORY_SNAPSHOTS.length - 1;
+        renderHistory();
+      });
+      pane.querySelectorAll('[data-set-a]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          histIdxA = Number(btn.dataset.setA);
+          renderHistory();
+        });
+      });
+      pane.querySelectorAll('[data-set-b]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          histIdxB = Number(btn.dataset.setB);
+          renderHistory();
+        });
+      });
+      pane.querySelectorAll('[data-hist-path]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const file = MAP.files[row.dataset.histPath];
+          if (file) {
+            selectedPath = file.path;
+            renderInspectorFile(file);
+          } else {
+            const snapFile = snapB.files?.[row.dataset.histPath];
+            if (snapFile) renderInspectorRemovedFile(row.dataset.histPath, snapFile);
+          }
+        });
+      });
+      pane.querySelectorAll('[data-hist-removed]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const snapFile = snapA.files?.[row.dataset.histRemoved];
+          if (snapFile) renderInspectorRemovedFile(row.dataset.histRemoved, snapFile);
+        });
+      });
+    }
+
+    function renderActiveView(shouldFitMindMap) {
+      if (activeTab === 'packages') {
+        renderPackages();
+      } else if (activeTab === 'tree') {
+        renderTree();
+      } else if (activeTab === 'mindmap') {
+        renderMindMap(Boolean(shouldFitMindMap));
+      } else if (activeTab === 'history') {
+        renderHistory();
+      }
+    }
+
+    function setActiveTab(tab, shouldFit) {
+      activeTab = ['packages', 'mindmap', 'history', 'guide'].includes(tab) ? tab : 'tree';
+      document.body.classList.toggle('tab-packages', activeTab === 'packages');
+      document.getElementById('packages-pane').classList.toggle('hidden', activeTab !== 'packages');
+      document.body.classList.toggle('tab-mindmap', activeTab === 'mindmap');
+      document.body.classList.toggle('tab-guide', activeTab === 'guide');
+      document.getElementById('tree-pane').classList.toggle('hidden', activeTab !== 'tree');
+      document.getElementById('mindmap-pane').classList.toggle('hidden', activeTab !== 'mindmap');
+      document.getElementById('history-pane').classList.toggle('hidden', activeTab !== 'history');
+      document.getElementById('guide-pane').classList.toggle('hidden', activeTab !== 'guide');
+      document.getElementById('tree-controls').classList.toggle('hidden', activeTab !== 'tree');
+
+      for (const id of ['packages', 'tree', 'mindmap', 'history', 'guide']) {
+        const btn = document.getElementById('tab-btn-' + id);
+        if (btn) {
+          btn.classList.toggle('active', activeTab === id);
+          btn.setAttribute('aria-selected', String(activeTab === id));
+        }
+      }
+
+      if (location.hash !== '#' + activeTab) {
+        try { history.replaceState(null, '', '#' + activeTab); } catch { /* ignore on file:// */ }
+      }
+
+      syncHeaderHeight();
+      syncMindMapToolbar();
+      renderActiveView(shouldFit !== false);
+    }
+
+    (function setupPanZoom() {
+      const svg = document.getElementById('mindmap-svg');
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let originX = 0;
+      let originY = 0;
+
+      svg.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        dragging = true;
+        mmSuppressClick = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        originX = mmTransform.x;
+        originY = mmTransform.y;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!mmSuppressClick && Math.hypot(dx, dy) > 5) {
+          mmSuppressClick = true;
+          svg.classList.add('dragging');
+        }
+        if (mmSuppressClick) {
+          mmTransform.x = originX + dx;
+          mmTransform.y = originY + dy;
+          applyMmTransform();
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false;
+        svg.classList.remove('dragging');
+        if (mmSuppressClick) {
+          setTimeout(() => { mmSuppressClick = false; }, 0);
+        }
+      });
+
+      svg.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        zoomAt(factor, e.clientX, e.clientY);
+      }, { passive: false });
+    })();
+
+    document.getElementById('tab-btn-packages').addEventListener('click', () => setActiveTab('packages', false));
+    document.getElementById('tab-btn-tree').addEventListener('click', () => setActiveTab('tree', false));
+    document.getElementById('tab-btn-mindmap').addEventListener('click', () => setActiveTab('mindmap', true));
+    document.getElementById('tab-btn-history').addEventListener('click', () => setActiveTab('history', false));
+    document.getElementById('tab-btn-guide').addEventListener('click', () => setActiveTab('guide', false));
+
+    document.getElementById('mm-mode-dirs').addEventListener('click', () => {
+      mmSubMode = 'directories';
+      syncMindMapToolbar();
+      renderMindMap(true);
+    });
+    document.getElementById('mm-mode-conn').addEventListener('click', () => {
+      mmSubMode = 'connections';
+      if (!mmFocusPath || (selectedPath && MAP.files[selectedPath] && selectedPath !== mmFocusPath)) {
+        const next = pickDefaultFocusFile();
+        if (next) setConnectionFocus(next, false);
+      }
+      syncMindMapToolbar();
+      renderMindMap(true);
+      if (mmFocusPath && MAP.files[mmFocusPath]) renderInspectorFile(MAP.files[mmFocusPath]);
+    });
+
+    document.getElementById('mm-hub-select').addEventListener('change', (e) => {
+      setConnectionFocus(e.target.value, true);
+      if (mmFocusPath && MAP.files[mmFocusPath]) renderInspectorFile(MAP.files[mmFocusPath]);
+      renderMindMap(true);
+    });
+
+    document.getElementById('mm-conn-back').addEventListener('click', () => {
+      const prev = mmHistory.pop();
+      if (prev && MAP.files[prev]) {
+        mmFocusPath = prev;
+        selectedPath = prev;
+        populateHubSelect();
+        document.getElementById('mm-conn-back').disabled = mmHistory.length === 0;
+        renderInspectorFile(MAP.files[prev]);
+        renderMindMap(true);
+      }
+    });
+
+    function expandAllDirs(targetSet) {
+      function addAll(node) {
+        if (node.type === 'dir') {
+          targetSet.add(node.path);
+          for (const ch of node.children) addAll(ch);
+        }
+      }
+      addAll(MAP.tree);
+    }
+
+    document.getElementById('mm-depth2').addEventListener('click', () => {
+      mmExpandedDirs.clear();
+      mmExpandedDirs.add('.');
+      for (const ch of MAP.tree.children) {
+        if (ch.type === 'dir' && !ch.collapsedDefault) mmExpandedDirs.add(ch.path);
+      }
+      renderMindMap(true);
+    });
+    document.getElementById('mm-expand-all').addEventListener('click', () => {
+      expandAllDirs(mmExpandedDirs);
+      renderMindMap(true);
+    });
+    document.getElementById('mm-collapse-root').addEventListener('click', () => {
+      mmExpandedDirs.clear();
+      mmExpandedDirs.add('.');
+      renderMindMap(true);
+    });
+
+    document.getElementById('mm-zoom-in').addEventListener('click', () => zoomAt(1.2));
+    document.getElementById('mm-zoom-out').addEventListener('click', () => zoomAt(0.83));
+    document.getElementById('mm-zoom-reset').addEventListener('click', () => {
+      const svg = document.getElementById('mindmap-svg');
+      const rect = svg.getBoundingClientRect();
+      mmTransform = { x: rect.width / 2, y: rect.height / 2, k: 1 };
+      applyMmTransform();
+    });
+    document.getElementById('mm-fit').addEventListener('click', () => fitMindMap());
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchTerm = e.target.value;
+      renderActiveView(true);
+    });
+
+    document.getElementById('btn-expand').addEventListener('click', () => {
+      expandAllDirs(expandedDirs);
+      renderActiveView(true);
+    });
+
+    document.getElementById('btn-collapse').addEventListener('click', () => {
+      expandedDirs.clear();
+      expandedDirs.add('.');
+      renderActiveView(true);
+    });
+
+    const histBtnInit = document.getElementById('tab-btn-history');
+    if (histBtnInit) {
+      histBtnInit.textContent = 'Histórico / Diff (' + HISTORY_SNAPSHOTS.length + ')';
+    }
+    renderChips();
+    if (location.hash === '#packages' || (!location.hash && Object.keys(MAP.workspaces).length > 1)) {
+      setActiveTab('packages', false);
+    } else if (location.hash === '#mindmap') {
+      setActiveTab('mindmap', true);
+    } else if (location.hash === '#history') {
+      setActiveTab('history', false);
+    } else if (location.hash === '#guide') {
+      setActiveTab('guide', false);
+    } else {
+      renderTree();
+    }
+  </script>
+</body>
+</html>
