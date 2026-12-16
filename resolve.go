@@ -14,7 +14,6 @@ type manifest struct {
 	Name                 string
 	Workspaces           json.RawMessage
 	Exports              any
-	Bin                  any
 	Imports              map[string]any
 	Main, Module, Types  string
 	Dependencies         map[string]string
@@ -32,7 +31,6 @@ type resolver struct {
 	goModules map[string]string
 	goFiles   map[string][]string
 	producers map[string]string
-	web       map[string]*webApp
 }
 
 func (r *resolver) initWorkspaces() error {
@@ -80,15 +78,8 @@ func (r *resolver) initWorkspaces() error {
 				}
 			}
 		}
-	}
-	// Private apps, unnamed manifests and the monorepo root can have entries too.
-	for dir, m := range r.packages {
-		entries := append(targets(m.Exports), m.Main, m.Module, m.Types)
-		entries = append(entries, targets(m.Bin)...)
-		if m.Exports == nil && m.Main == "" && m.Module == "" {
-			entries = append(entries, "index")
-		}
-		for _, target := range entries {
+		// Public entry points may have no consumer inside this checkout.
+		for _, target := range append(targets(m.Exports), m.Main, m.Module, m.Types, "index") {
 			if target == "" {
 				continue
 			}
@@ -96,11 +87,11 @@ func (r *resolver) initWorkspaces() error {
 			if strings.Contains(pattern, "*") {
 				for name, f := range r.Files {
 					if _, ok := match(pattern, name); ok {
-						f.entry("package.json")
+						f.Signals = append(f.Signals, "entrada")
 					}
 				}
 			} else if f := r.Files[r.lookup(pattern)]; f != nil {
-				f.entry("package.json")
+				f.Signals = append(f.Signals, "entrada")
 			}
 		}
 	}

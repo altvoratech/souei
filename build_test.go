@@ -83,11 +83,30 @@ func TestStaticPathsOnly(t *testing.T) {
 	}
 }
 
-func TestReanalysisKeepsVisit(t *testing.T) {
+func TestScansNeverReplacePreviousVisits(t *testing.T) {
 	h := history{}
-	h.recordScan(snapshot{stamp: stamp{ContentHash: "same", Hash: "old", Note: "initial"}})
-	h.recordScan(snapshot{stamp: stamp{ContentHash: "same", Hash: "new"}})
-	if len(h.Journal) != 1 || len(h.Snapshots) != 1 || h.Journal[0].Hash != "new" || h.Snapshots[0].Note != "initial" || h.Status != "reanalyzed" {
-		t.Fatalf("unexpected history %+v", h)
+	s := snapshot{stamp: stamp{ContentHash: "same", Commit: "abc", Hash: "old", Note: "initial"}, Analyzer: 1}
+	h.recordScan(s)
+	s.Hash, s.Note = "new", ""
+	h.recordScan(s)
+	s.Analyzer = 2
+	h.recordScan(s)
+	s.Note = "review"
+	h.recordScan(s)
+	h.recordScan(s)
+	s.Note = ""
+	h.recordScan(s)
+	if len(h.Snapshots) != 4 || len(h.Journal) != 4 || h.Status != "unchanged" {
+		t.Fatalf("expected four distinct snapshots: %+v", h)
+	}
+	for i, want := range []struct {
+		hash, note string
+		analyzer   int
+	}{{"old", "initial", 1}, {"new", "", 1}, {"new", "", 2}, {"new", "review", 2}} {
+		got := h.Snapshots[i]
+		if got.ID != i+1 || got.Hash != want.hash || got.Note != want.note || got.Analyzer != want.analyzer ||
+			got.ReturnTo != 0 || got.stamp != h.Journal[i] {
+			t.Fatalf("snapshot #%d changed: %+v", i+1, got)
+		}
 	}
 }

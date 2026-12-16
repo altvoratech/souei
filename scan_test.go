@@ -25,6 +25,25 @@ func fixture(t *testing.T, files map[string]string) string {
 	return root
 }
 
+func TestAgentDirectoriesExcluded(t *testing.T) {
+	root := fixture(t, map[string]string{
+		".agents/package.json":          `{"name":"tools"}`,
+		".claude/skills/tool.ts":        `import "../../agents/app"`,
+		"web/.agents/skills/tool.ts":    `import "../../../agents/app"`,
+		"web/.claude/package.json":      `{"name":"tools"}`,
+		"agents/app.ts":                 `export const app = true`,
+		"web/.claude-example/config.ts": "",
+	})
+	p, err := scan(root, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Files) != 2 || len(p.Workspaces) != 0 || p.Files["web/.claude-example/config.ts"] == nil ||
+		p.Files["agents/app.ts"] == nil || len(p.Files["agents/app.ts"].UsedBy) != 0 {
+		t.Fatalf("unexpected inventory: files=%v workspaces=%v", p.Files, p.Workspaces)
+	}
+}
+
 func TestWorkspaceBoundaries(t *testing.T) {
 	root := fixture(t, map[string]string{
 		"package.json":              `{"workspaces":{"packages":["pkgs/*"]}}`,
@@ -121,6 +140,38 @@ func TestHistoryAndHTML(t *testing.T) {
 	}
 }
 
+func TestAppendPreservesPriorAnalyzerData(t *testing.T) {
+	root := fixture(t, map[string]string{"a.ts": "export const a = 1"})
+	out := t.TempDir()
+	name := filepath.Join(out, "history.json")
+	old := `{"snapshots":[{"id":1,"hash":"old","analyzer":2,"files":{"a.ts":{"role":"module","route":"/","directive":"use client","orphan":true,"reach":"unknown"}}}],"journal":[{"id":1,"hash":"old"}]}`
+	if err := os.WriteFile(name, []byte(old), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"scan", "--out", out, root}); err != nil {
+		t.Fatal(err)
+	}
+	var h history
+	if err := read(name, &h); err != nil {
+		t.Fatal(err)
+	}
+	f := h.Snapshots[0].Files["a.ts"]
+	if len(h.Snapshots) != 2 || f.Route != "/" || f.Directive != "use client" || !f.Orphan || f.Reach != "unknown" {
+		t.Fatalf("lost historical metadata: %+v", h.Snapshots)
+	}
+}
+
+func TestReimportKeepsOriginalJournalEntry(t *testing.T) {
+	h := history{Commits: []snapshot{{stamp: stamp{Commit: "abc", ContentHash: "same", Hash: "old"}}}}
+	h.recordCommits()
+	h.Commits[0].Hash = "new"
+	h.recordCommits()
+	h.recordCommits()
+	if len(h.Journal) != 2 || h.Journal[0].Hash != "old" || h.Journal[1].Hash != "new" || h.Commits[0].ID != 2 {
+		t.Fatalf("unexpected imported history: %+v", h)
+	}
+}
+
 func TestLineEndingsKeepRawIdentity(t *testing.T) {
 	root := fixture(t, map[string]string{"demo.cmd": "first\nsecond\n"})
 	out := t.TempDir()
@@ -148,9 +199,11 @@ func TestLineEndingsKeepRawIdentity(t *testing.T) {
 
 func TestCommitHistory(t *testing.T) {
 	root := fixture(t, map[string]string{
-		"src/a.ts": `export { b } from "./b.js"`,
-		"src/b.ts": `export const b = 1`,
-		".env":     "private",
+		"src/a.ts":                `export { b } from "./b.js"`,
+		"src/b.ts":                `export const b = 1`,
+		".env":                    "private",
+		".claude/skills/guide.md": "instructions",
+		"src/.agents/tool.ts":     `import "../a"`,
 	})
 	out := t.TempDir()
 	gitRun := func(args ...string) string {
@@ -196,6 +249,16 @@ func TestCommitHistory(t *testing.T) {
 		t.Fatalf("unexpected commit selection: %+v", h.Commits)
 	}
 	a, b, c := h.Commits[0], h.Commits[1], h.Commits[2]
+	if len(a.Files) != 2 || len(h.Snapshots[0].Files) != 3 {
+		t.Fatal("agent directories must be excluded from Git commits and local scans")
+	}
+	a.Files[".claude/legacy.md"] = structure{Role: "docs"}
+	if err := h.importCommits(root, out, 3, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.Commits[0].Files) != 2 {
+		t.Fatal("reused a cached commit containing agent files")
+	}
 	if !slices.Equal(a.Files["src/a.ts"].Imports, []string{"src/b.ts"}) || len(b.Files["src/a.ts"].Imports) != 0 {
 		t.Fatal("historical imports must resolve against their own tree")
 	}
@@ -246,14 +309,17 @@ func TestReturnAfterEviction(t *testing.T) {
 	if err := read(filepath.Join(out, "history.json"), &h); err != nil {
 		t.Fatal(err)
 	}
-	if len(h.Journal) != 13 || len(h.Snapshots) != 10 {
+	if len(h.Journal) != 14 || len(h.Snapshots) != 10 {
 		t.Fatalf("entries=%d snapshots=%d", len(h.Journal), len(h.Snapshots))
 	}
-	first, second, last := h.Journal[0], h.Journal[1], h.Journal[12]
+	first, second, last, annotated := h.Journal[0], h.Journal[1], h.Journal[12], h.Journal[13]
 	if first.Hash != second.Hash || first.ContentHash == second.ContentHash || len(first.ContentHash) != 64 {
 		t.Fatal("content and structural fingerprints must be independent")
 	}
-	if last.ContentHash != first.ContentHash || last.ReturnTo != first.ID || last.ID == first.ID || last.Note != "back" {
+	if last.ContentHash != first.ContentHash || last.ReturnTo != first.ID || last.ID == first.ID || last.Note != "" {
 		t.Fatalf("missing return: %+v", last)
+	}
+	if annotated.Note != "back" || annotated.ReturnTo != 0 || annotated.ContentHash != last.ContentHash {
+		t.Fatalf("unexpected annotated snapshot: %+v", annotated)
 	}
 }

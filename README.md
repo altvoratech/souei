@@ -2,7 +2,7 @@
 
 CLI local em Go. O visualizador offline foi adaptado do `project-map.mjs` do Editorial Manager. O analisador não executa o código do projeto, não inicia servidor e não chama modelos.
 
-[Histórico de mudanças](CHANGELOG.md)
+[Histórico de mudanças](CHANGELOG.md) · [Plano de suporte a pacotes Go](#plano-de-suporte-a-pacotes-go)
 
 ## Instalação para o usuário
 
@@ -10,6 +10,8 @@ Requer Go 1.24+ e compilador C para compilar as gramáticas do Tree-sitter (CGO)
 
 ```sh
 cd ~/projetos/project-map
+go test -p 2 ./...
+go vet ./...
 mkdir -p "$HOME/.local/bin"
 go build -p 2 -o "$HOME/.local/bin/project-map" .
 ```
@@ -43,38 +45,13 @@ project-map history
 project-map diff
 ```
 
+### O que conta como pacote local?
+
+Hoje, a aba **Pacotes** e o contador da CLI mostram pacotes JS/TS com `name` em `package.json`. Se a raiz declara `workspaces`, os padrões ali definidos selecionam as pastas. Uma pasta por si só não cria um pacote.
+
+**Em um projeto só de Go, `0 pacotes` é esperado nesta versão.** O scanner lê `go.mod` para resolver imports locais entre arquivos, mas ainda não lista os pacotes Go nessa aba. Por exemplo, o próprio Project Map tem um pacote Go (`main`, caminho `project-map`).
+
 `inspect`, `deps` e `impact` aceitam o nome de um pacote local, sua pasta ou o caminho de um arquivo relativo à raiz mapeada. `--all` segue vínculos transitivos. Os resultados de pacotes distinguem dependências declaradas (`runtime`, `dev`, `peer`, `optional`), imports observados (`import`, `script`, `test`) e caminhos de build. Referências textuais de scripts, infraestrutura e workflows aparecem separadamente.
-
-### Descoberta de entradas e alcance
-
-O scan identifica entradas declaradas em `package.json` (`exports`, `main`,
-`module`, `types`, `bin` e scripts diretos de Node, Bun ou tsx). Na ausência
-de `exports`, `main` e `module`, considera também `index` na raiz do pacote.
-Next.js e Astro são identificados pelas dependências ou por arquivos de
-configuração. Cada manifesto inicia um escopo. Workspaces declarados sem
-framework local podem herdar dependências de Next ou Astro da raiz.
-
-O analisador lê opções literais `pageExtensions` (Next) e `srcDir` (Astro)
-em objetos de configuração simples. Não executa a configuração. Registra
-diretivas de módulo e reconhece instâncias de `FastAPI` e `APIRouter` pelos
-imports, inclusive com aliases. O sinal `via import: …` indica uma dependência
-direta de um arquivo que importa a tecnologia, não uso direto dela.
-
-O campo `reach` no `inspect` e os filtros no HTML distinguem:
-
-- **Entrada** (`entry`): ponto de partida conhecido, inclusive `func main` do
-  pacote `main` em Go e aplicações FastAPI.
-- **Alcançável** (`reachable`): existe um caminho a partir de alguma entrada.
-  Inclui vínculos de build, tipos e os demais arquivos do mesmo pacote Go.
-- **Fora do alcance das entradas conhecidas** (`unreachable`): módulo web
-  candidato em um escopo com entradas, sem caminho encontrado no grafo.
-- **Alcance indeterminado** (`unknown`): faltam evidências, por exemplo num
-  pacote sem entradas conhecidas. O campo é omitido nos itens não avaliados.
-
-`orphans` continua respondendo outra pergunta: quais candidatos, excluídas
-as entradas, não têm consumidores internos? **Isolados** também não têm
-dependências detectadas. Um ciclo desconectado pode ficar fora do alcance e
-ainda ter consumidores. Nenhuma dessas classificações comprova código morto.
 
 ### Rastrear uma dependência
 
@@ -109,7 +86,7 @@ A aba **Histórico / Diff** mantém os mapas detalhados dos últimos 10 scans di
 
 Escolha A e B na linha do tempo. O gráfico **Onde o projeto mudou** agrupa os arquivos por pacote do mapa atual ou, fora de pacotes, pela primeira pasta. A busca e os filtros afetam o gráfico. Clique numa barra para restringir a lista àquela área; clique de novo para desfazer. Os totais de arquivos e linhas do projeto continuam globais.
 
-Ao atualizar o analisador, um scan do mesmo conteúdo no mesmo commit pode atualizar os vínculos do último mapa sem criar uma nova passagem. `--commits N` reanalisa commits guardados por uma versão anterior do analisador. Comparações com mapas históricos antigos podem mostrar diferenças de detecção.
+Os snapshots locais gravados são imutáveis. Uma mudança na estrutura detectada, na versão do analisador ou uma nova `--note` cria outra passagem, mesmo com o mesmo conteúdo e commit. `--commits N` reanalisa commits guardados por uma versão anterior do analisador. Comparações com mapas históricos antigos podem mostrar diferenças de detecção.
 
 O registro depende da preservação de `history.json`. Ele não salva o código-fonte, não restaura arquivos e não detecta estados que nunca foram analisados.
 
@@ -123,7 +100,7 @@ xdg-open project-map/out/project-map.html
 
 `--commits N` seleciona de 1 a 10 commits locais a partir de `HEAD`, seguindo o primeiro pai em merges. O analisador lê os arquivos diretamente do Git, sem checkout. O scan local inclui edições ainda não commitadas. Em **Histórico / Diff**, escolha a base (A) e o alvo (B) entre os commits importados e os scans locais. Dois commits podem ter a mesma estrutura.
 
-Os commits ficam em `history.json` separados dos scans e das notas. Um `scan` normal mantém a seleção importada. Repita `--commits N` para atualizá-la: só os commits que ainda não estão na seleção salva precisam ser analisados. A primeira importação pode levar o tempo de vários scans.
+Os commits ficam em `history.json` separados dos scans e das notas. Um `scan` normal mantém a seleção importada. Repita `--commits N` para atualizá-la: o scanner reaproveita os mapas compatíveis e reanalisa os que ainda incluem `.agents/` ou `.claude/`. A primeira importação pode levar o tempo de vários scans.
 
 `diff --git` compara os dois commits mais recentes da seleção salva. `diff` compara os dois últimos scans locais distintos ou, se só houver um scan, usa como base o commit importado mais recente com conteúdo ou estrutura diferente.
 
@@ -131,10 +108,28 @@ Em textos UTF-8 analisados, **conteúdo: só LF/CRLF** indica que os bytes coinc
 
 ## Cobertura e limites
 
-- Git: arquivos rastreados e novos não ignorados; sem Git, percorre o diretório com exclusões de build e caches. Omite `.env*`, `sessions/` na raiz e a saída do mapa. Binários e arquivos acima de 4 MiB entram no inventário sem análise do conteúdo.
+- Git: arquivos rastreados e novos não ignorados; sem Git, percorre o diretório com exclusões de build e caches. Omite `.agents/` e `.claude/` em qualquer nível, `.env*`, `sessions/` na raiz e a saída do mapa. A mesma regra vale para commits importados. Binários e arquivos acima de 4 MiB entram no inventário sem análise do conteúdo.
 - TS/JS: imports, reexports, `require` e `import()` literais. Workspaces de `package.json`, `exports`, `imports`, aliases `paths` no `tsconfig.json` mais próximo e substituição de `.js` por fontes TypeScript. As variantes condicionais e imports de tipos entram juntos. Não simula o bundler nem resolve herança de `tsconfig`.
 - Recursos JS/TS: reconhece leituras diretas de `Bun.file(...).text()` e similares, `fs.readFile[Sync]`, listas literais com `.map()` e `Bun.build({entrypoints: [...]})`. Resolve `path.join` e `path.resolve` a partir de `import.meta.dir`, `import.meta.dirname` e `__dirname`, inclusive via `const` simples. Se um import relativo ausente corresponder à saída de um único arquivo com `Bun.write` ou `fs.writeFile[Sync]`, liga o consumidor ao possível gerador (incluindo diretório padrão com `??`). Escritores ambíguos ficam sem resolução. Valores de runtime, aliases de funções e caminhos relativos ao diretório de execução podem passar despercebidos.
 - Astro: frontmatter e scripts. MDX: imports em uma linha fora de cercas de código. Python: módulos locais, relativos e estrutura `src/`. Go: imports locais por `go.mod` e padrões simples de `go:embed`. Outras linguagens entram no inventário.
 - **Sem dependentes** é uma pista, não uma autorização de remoção. `orphans` mostra candidatos entre módulos JS/TS, componentes e Python. Entradas implícitas, caminhos calculados e convenções de framework podem passar despercebidos. O filtro **Parse parcial** aponta arquivos onde o parser recuperou apenas parte da estrutura.
 
 Verificação dentro de `project-map/`: `go test -p 2 ./...` e `go vet ./...`.
+
+## Plano de suporte a pacotes Go
+
+**Planejado.** A primeira etapa é mostrar os pacotes Go e suas dependências na aba **Pacotes** e nas consultas `inspect`, `deps` e `impact`.
+
+1. **Registrar a referência antes de alterar o scanner.** Comparar scans do mesmo conteúdo em saídas separadas. Guardar os nomes dos pacotes JS/TS, seus arquivos, vínculos e resultados das consultas, além dos totais.
+2. **Descobrir pacotes Go.** Combinar o `go.mod` mais próximo, o diretório relativo ao módulo e a declaração `package`. Por exemplo, `package auth` em `internal/auth/` no módulo `example.org/app` terá caminho `example.org/app/internal/auth`. Distinguir executáveis, bibliotecas e testes, inclusive testes externos (`auth_test`).
+3. **Integrar os resultados.** Usar os imports locais já resolvidos para ligar pacotes. Identificar a linguagem no registro e no inspetor, permitir filtrar por Go ou JS/TS e tratar pacotes que compartilham uma pasta. A finalização do grafo em `scan.go` hoje presume que todo pacote tem `package.json`; essa etapa precisa aceitar pacotes Go.
+4. **Validar antes de publicar.** Cobrir módulos aninhados, projetos mistos, exclusões de `.agents/` e `.claude/`, mapas antigos e snapshots imutáveis. Verificar `trace`, `deps` e `impact` por arquivo e confirmar que os vínculos e a composição dos pacotes JS/TS permanecem iguais.
+
+| Projeto de referência | Resultado esperado para o conteúdo analisado em 16/12/2026 |
+|---|---|
+| Project Map | Reconhecer 1 pacote Go na raiz: `project-map` (`main`) |
+| Ciel Agent | Preservar 40 pacotes JS/TS |
+| Oh My Pi | Preservar 17 pacotes JS/TS |
+| Editorial Manager | Preservar 3 pacotes JS/TS |
+
+Uma etapa posterior poderá usar `go/types` para resolver chamadas entre funções de arquivos do mesmo pacote. Compartilhar um pacote, por si só, não comprova uma chamada. O suporte a pacotes Python e Rust fica para etapas independentes.

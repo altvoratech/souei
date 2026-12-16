@@ -1,11 +1,15 @@
 # Histórico do Project Map
 
-## Descoberta de entradas e alcance
+## 2026-12-16 — Restauração do analisador e preservação do histórico
 
-- Detecção por pacote de Next.js e Astro, diretivas de módulo, entradas de
-  manifestos, aplicações FastAPI e executáveis Go.
-- Filtros de alcance e isolamento, com estados preservados nos snapshots e
-  comparações. `orphans` permanece uma consulta de consumidores diretos.
+- Restaurados o analisador e o visualizador validados no Oh My Pi, com
+  rastreamento de dependências, vínculos de build e histórico Git.
+- Scans locais e commits importados ignoram `.agents/` e `.claude/` em qualquer nível.
+- Mudanças de análise e novas notas criam snapshots separados. Repetir uma
+  análise idêntica sem nota nova mantém o registro anterior. Os campos de
+  alcance e rota dos mapas antigos são preservados.
+- O [README](README.md#plano-de-suporte-a-pacotes-go) explica o contador de
+  pacotes JS/TS e registra o plano de suporte a pacotes Go.
 
 ## 2026-12-16 — Rastreamento e recursos de build
 
@@ -17,8 +21,7 @@
   As barras filtram a lista de mudanças entre as versões escolhidas.
 - O diff identifica mudanças de conteúdo restritas a LF/CRLF sem perder a
   impressão original dos arquivos.
-- Reanalisar o mesmo conteúdo e commit após a atualização preserva a passagem
-  local. `--commits` renova mapas em cache de analisadores anteriores.
+- `--commits` renova mapas em cache de analisadores anteriores.
 
 ## 2026-12-16 — Primeira versão independente em Go
 

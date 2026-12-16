@@ -32,18 +32,20 @@ func (h *history) indexLegacy() {
 }
 
 func (h *history) recordCommits() {
-	known := map[string]int{}
+	known := map[stamp]int{}
 	for _, entry := range h.Journal {
 		if entry.Imported {
-			known[entry.Commit] = entry.ID
+			id := entry.ID
+			entry.ID = 0
+			known[entry] = id
 		}
 	}
 	for i := range h.Commits {
 		s := &h.Commits[i]
 		s.Imported = true
-		if id := known[s.Commit]; id != 0 {
+		s.ID = 0
+		if id := known[s.stamp]; id != 0 {
 			s.ID = id
-			h.Journal[id-1] = s.stamp
 			continue
 		}
 		s.ID = len(h.Journal) + 1
@@ -53,37 +55,15 @@ func (h *history) recordCommits() {
 
 func (h *history) recordScan(s snapshot) {
 	if n := len(h.Snapshots); n > 0 {
-		last := &h.Snapshots[n-1]
-		if s.ContentHash != "" && s.ContentHash == last.ContentHash && s.Commit == last.Commit {
+		last := h.Snapshots[n-1]
+		sameCheckout := s.ContentHash != "" && s.ContentHash == last.ContentHash && s.Commit == last.Commit
+		if sameCheckout && s.Hash == last.Hash && s.Analyzer == last.Analyzer && (s.Note == "" || s.Note == last.Note) {
 			h.Status = "unchanged"
-			// New resolver rules can discover edges without any project edits.
-			if s.Hash != last.Hash || last.Analyzer != s.Analyzer {
-				last.Analyzer = s.Analyzer
-				last.Hash, last.Files, last.Totals = s.Hash, s.Files, s.Totals
-				h.Journal[last.ID-1].Hash = s.Hash
-				h.Status = "reanalyzed"
-			}
-			if s.Note != "" && s.Note != last.Note {
-				last.Note = s.Note
-				h.Journal[last.ID-1].Note = s.Note
-				h.Status = "noted"
-			}
 			return
 		}
-		for _, prev := range slices.Backward(h.Journal) {
-			if prev.ContentHash != s.ContentHash {
-				continue
-			}
-			if s.ContentHash == last.ContentHash && (prev.Imported || prev.Commit != s.Commit) {
-				continue
-			}
-			if !prev.Imported {
-				s.ReturnTo = prev.ID
-				break
-			}
-			if s.ReturnTo == 0 || prev.Commit == s.Commit {
-				s.ReturnTo = prev.ID
-			}
+		// A new analysis or note is a new visit, not a return to old content.
+		if !sameCheckout {
+			s.ReturnTo = h.returnTo(s, last)
 		}
 	}
 	h.Status = "created"
@@ -93,6 +73,25 @@ func (h *history) recordScan(s snapshot) {
 	if len(h.Snapshots) > 10 {
 		h.Snapshots = h.Snapshots[len(h.Snapshots)-10:]
 	}
+}
+
+func (h *history) returnTo(s, last snapshot) int {
+	id := 0
+	for _, prev := range slices.Backward(h.Journal) {
+		if prev.ContentHash != s.ContentHash {
+			continue
+		}
+		if s.ContentHash == last.ContentHash && (prev.Imported || prev.Commit != s.Commit) {
+			continue
+		}
+		if !prev.Imported {
+			return prev.ID
+		}
+		if id == 0 || prev.Commit == s.Commit {
+			id = prev.ID
+		}
+	}
+	return id
 }
 
 func showHistory(name string) error {

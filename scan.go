@@ -49,8 +49,6 @@ type file struct {
 	Bytes      int64       `json:"bytes"`
 	Workspace  string      `json:"workspace,omitempty"`
 	Role       string      `json:"role"`
-	Route      string      `json:"route,omitempty"`
-	Directive  string      `json:"directive,omitempty"`
 	Lines      int         `json:"lines"`
 	Exports    []string    `json:"exports"`
 	Imports    []string    `json:"importsInternal"`
@@ -60,7 +58,6 @@ type file struct {
 	Build      []buildEdge `json:"buildEdges,omitempty"`
 	Signals    []string    `json:"signals"`
 	Orphan     bool        `json:"orphan,omitempty"`
-	Reach      string      `json:"reach,omitempty"`
 	digest     string
 	lfDigest   string
 }
@@ -82,6 +79,19 @@ func sorted(items []string) []string {
 	return slices.Compact(items)
 }
 
+func agentDir(name string) bool {
+	return name == ".agents" || name == ".claude"
+}
+
+func agentPath(name string) bool {
+	for part := range strings.SplitSeq(name, "/") {
+		if agentDir(part) {
+			return true
+		}
+	}
+	return false
+}
+
 // Git includes edits and untracked work, respects project-specific ignores and
 // avoids traversing the working copies under node_modules.
 func inventory(root string) ([]string, error) {
@@ -98,6 +108,9 @@ func inventory(root string) ([]string, error) {
 			return err
 		}
 		if d.IsDir() {
+			if agentDir(d.Name()) {
+				return fs.SkipDir
+			}
 			switch d.Name() {
 			case ".git", "node_modules", "dist", "build", "out", ".turbo", ".next", ".astro", ".wrangler", ".venv", "__pycache__", "target", "coverage":
 				return fs.SkipDir
@@ -114,20 +127,26 @@ func role(name string) string {
 	base := path.Base(name)
 	p := "/" + name
 	switch {
-	case base == "package.json" || base == "go.mod" || strings.HasPrefix(base, "tsconfig") || strings.Contains(base, ".config.") || strings.HasPrefix(base, ".dependency-cruiser."):
+	case base == "package.json" || base == "go.mod" || strings.HasPrefix(base, "tsconfig") || strings.Contains(base, ".config."):
 		return "config"
-	case strings.HasPrefix(name, ".agents/"), strings.HasPrefix(name, ".claude/"), strings.HasPrefix(name, ".husky/"):
-		return "tooling"
-	case strings.Contains(p, "/test/"), strings.Contains(p, "/tests/"), strings.Contains(p, "/__tests__/"), strings.Contains(p, "/e2e/"),
+	case strings.Contains(p, "/test/"), strings.Contains(p, "/tests/"), strings.Contains(p, "/e2e/"),
 		strings.Contains(p, "/component-tests/"), strings.Contains(p, "/test-browser/"),
 		strings.Contains(base, ".test."), strings.Contains(base, ".spec."), strings.HasSuffix(base, "_test.go"), strings.HasPrefix(base, "test_"):
 		return "test"
 	case strings.HasPrefix(name, ".github/") || strings.Contains(p, "/script/") || strings.Contains(p, "/scripts/"):
 		return "script"
-	case strings.Contains(p, "/generated/") || strings.HasSuffix(name, ".d.ts"):
-		return "generated"
 	case strings.Contains(p, "/i18n/"):
 		return "i18n"
+	case strings.Contains(p, "/generated/") || strings.HasSuffix(name, ".d.ts"):
+		return "generated"
+	case strings.Contains(p, "/pages/") || base == "page.tsx" || base == "route.ts":
+		return "route-page"
+	case strings.Contains(p, "/agents/"):
+		return "py-agent"
+	case strings.Contains(p, "/routers/"):
+		return "py-router"
+	case strings.Contains(p, "/services/") && strings.HasSuffix(name, ".py"):
+		return "py-service"
 	}
 	switch path.Ext(name) {
 	case ".ts", ".js", ".cts", ".cjs", ".mts", ".mjs":
@@ -156,7 +175,7 @@ func role(name string) string {
 }
 
 func excluded(root, out, name string) bool {
-	return name == "" || strings.HasPrefix(filepath.Join(root, name), out+string(filepath.Separator)) ||
+	return name == "" || agentPath(name) || strings.HasPrefix(filepath.Join(root, name), out+string(filepath.Separator)) ||
 		strings.HasPrefix(name, "sessions/") || strings.HasPrefix(path.Base(name), ".env")
 }
 
@@ -226,7 +245,6 @@ func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byt
 	p := &project{Meta: meta, Files: files, Workspaces: map[string]*workspace{}}
 	r := resolver{
 		project: p, packages: map[string]manifest{}, dirs: map[string]string{}, producers: map[string]string{},
-		web:     map[string]*webApp{},
 		aliases: map[string]map[string][]string{}, goModules: map[string]string{}, goFiles: map[string][]string{},
 	}
 	names := slices.Sorted(maps.Keys(files))
@@ -237,17 +255,6 @@ func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byt
 			r.goFiles[dir] = append(r.goFiles[dir], name)
 		}
 		base := path.Base(name)
-		if f.Role == "config" {
-			switch configKind(base) {
-			case "next":
-				r.webRoot(dir).next = true
-			case "astro":
-				r.webRoot(dir).astro = true
-			}
-		}
-		if base == "package.json" {
-			r.webRoot(dir) // Even an unreadable nested manifest is a package boundary.
-		}
 		if f.Role == "link" || f.Bytes > parseLimit || (base != "package.json" && base != "tsconfig.json" && base != "go.mod") {
 			continue
 		}
@@ -294,7 +301,6 @@ func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byt
 	if err := r.initWorkspaces(); err != nil {
 		return nil, err
 	}
-	r.discoverApps()
 	parsers, err := newParsers()
 	if err != nil {
 		return nil, err
@@ -349,7 +355,6 @@ func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byt
 	p.Meta.ContentHash = fmt.Sprintf("%x", content.Sum(nil))
 	status.update("Ligando dependências", 0, 0)
 	r.linkGenerated()
-	r.analyzeGraph()
 	for _, f := range p.Files {
 		f.UsedBy = sorted(f.UsedBy)
 		f.Imports = sorted(f.Imports)
@@ -357,6 +362,7 @@ func analyze(meta metadata, files map[string]*file, readFile func(string) ([]byt
 		f.Unresolved = sorted(f.Unresolved)
 		f.Exports = sorted(f.Exports)
 		f.Signals = sorted(f.Signals)
+		f.Orphan = len(f.UsedBy) == 0 && (f.Role == "module" || f.Role == "component" || f.Role == "python") && !slices.Contains(f.Signals, "entrada") && !strings.HasPrefix(path.Base(f.Path), "__")
 		p.Meta.Totals.Files++
 		p.Meta.Totals.Bytes += f.Bytes
 		p.Meta.Totals.Lines += f.Lines

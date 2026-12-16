@@ -1,3 +1,5 @@
 /project-map
 /project-map.exe
 /out/
+/digest/digest-*.html
+/sessions/session-*.html

@@ -348,6 +348,7 @@ func write(name string, b []byte) error {
 	return os.Rename(tmp.Name(), name)
 }
 
+// Keep route, directive, orphan and reach from maps produced by newer analyzers.
 type structure struct {
 	Role      string   `json:"role"`
 	Route     string   `json:"route,omitempty"`
@@ -374,7 +375,7 @@ type history struct {
 	Status    string     `json:"status"`
 }
 
-const analyzerVersion = 2
+const analyzerVersion = 1
 
 func (p *project) structure() (snapshot, error) {
 	s := snapshot{
@@ -383,8 +384,7 @@ func (p *project) structure() (snapshot, error) {
 		Totals:   p.Meta.Totals, Files: map[string]structure{},
 	}
 	for k, f := range p.Files {
-		s.Files[k] = structure{Role: f.Role, Route: f.Route, Directive: f.Directive, Orphan: f.Orphan, Reach: f.Reach,
-			Lines: f.Lines, Exports: f.Exports, Imports: f.Imports, Signals: f.Signals}
+		s.Files[k] = structure{Role: f.Role, Lines: f.Lines, Exports: f.Exports, Imports: f.Imports, Signals: f.Signals}
 	}
 	data, err := json.Marshal(s.Files)
 	if err != nil {

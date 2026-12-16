@@ -28,6 +28,10 @@ func (h *history) importCommits(root, out string, count int, status *progress) e
 	slices.Reverse(entries)
 	cached := map[string]snapshot{}
 	for _, s := range h.Commits {
+		// Early v1 maps included agent directories. Reimport those trees.
+		if containsAgentFiles(s) {
+			continue
+		}
 		cached[s.Commit] = s
 	}
 	commits := make([]snapshot, 0, len(entries))
@@ -50,6 +54,15 @@ func (h *history) importCommits(root, out string, count int, status *progress) e
 	}
 	h.Commits = commits
 	return nil
+}
+
+func containsAgentFiles(s snapshot) bool {
+	for name := range s.Files {
+		if agentPath(name) {
+			return true
+		}
+	}
+	return false
 }
 
 // Read the original blobs, including symlink targets, without a checkout.

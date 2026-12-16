@@ -837,20 +837,10 @@
     const roles = {
       module: 'Módulo', component: 'Componente', generated: 'Gerado / tipos',
       'route-page': 'Página', test: 'Teste', config: 'Configuração', script: 'Script',
-      'route-api': 'Endpoint', 'route-layout': 'Layout', 'route-boundary': 'Fronteira de rota',
-      'route-seo': 'Metadados de rota', proxy: 'Proxy', tooling: 'Ferramentas', 'py-app': 'Aplicação FastAPI',
       i18n: 'Idiomas', asset: 'Recurso', link: 'Link', docs: 'Conteúdo', styles: 'Estilos',
       database: 'Banco', 'py-agent': 'Agente', 'py-service': 'Serviço', 'py-router': 'Router',
       go: 'Go', python: 'Python', rust: 'Rust'
     };
-    const reachLabels = {
-      entry: 'Entrada', reachable: 'Alcançável', unreachable: 'Fora do alcance das entradas conhecidas',
-      unknown: 'Alcance indeterminado'
-    };
-    function reachBadge(file) {
-      const label = reachLabels[file.reach];
-      return label ? '<span class="badge b-signal">' + escapeHtml(label) + '</span>' : '';
-    }
     const dirs = new Map();
     function directory(path) {
       if (dirs.has(path)) return dirs.get(path);
@@ -885,8 +875,6 @@
       ...Object.entries(roles).filter(([key]) => MAP.tree.stats.roles[key])
         .map(([id,label]) => ({id,label,match: f => f.role === id})),
       { id: 'orphans', label: 'Sem dependentes internos', match: f => f.orphan },
-      { id: 'isolated', label: 'Isolados', match: f => f.signals.includes('isolado') },
-      ...Object.entries(reachLabels).map(([key,label]) => ({id:'reach-'+key,label,match:f => f.reach === key})),
       { id: 'unknown', label: 'Não resolvidos', match: f => f.importsUnresolved?.length },
       { id: 'build', label: 'Leitura / build', match: f => f.buildEdges?.length },
       { id: 'partial', label: 'Parse parcial', match: f => f.signals.includes('parse parcial') },
@@ -952,7 +940,7 @@
 
     function roleBadge(file) {
       if (file.role === 'route-page') return '<span class="badge b-route">página</span>';
-      if (file.role === 'route-api') return '<span class="badge b-route">endpoint</span>';
+      if (file.role === 'route-api') return '<span class="badge b-route">API Next</span>';
       if (file.role === 'route-layout' || file.role === 'route-boundary' || file.role === 'route-seo') {
         return '<span class="badge b-route">' + escapeHtml(file.roleLabel) + '</span>';
       }
@@ -969,7 +957,7 @@
 
     function shortRoleTag(file) {
       if (file.role === 'route-page') return 'page';
-      if (file.role === 'route-api') return 'endpoint';
+      if (file.role === 'route-api') return 'next-api';
       if (file.role === 'route-layout') return 'layout';
       if (file.role === 'route-boundary') return 'boundary';
       if (file.role === 'route-seo') return 'SEO';
@@ -1020,7 +1008,6 @@
       const haystack = [
         file.path,
         file.roleLabel,
-        file.route || '', file.directive || '', reachLabels[file.reach] || '',
         MAP.workspaces[file.workspace]?.name || '',
         ...file.importsUnresolved,
         ...(file.buildEdges || []).map(edge => edge.output || ''),
@@ -1335,7 +1322,6 @@
         '<div class="detail-title">' + escapeHtml(file.path) + '</div>' +
         '<div class="pill-list">' +
           roleBadge(file) +
-          reachBadge(file) +
           (file.directive ? '<span class="badge b-client">' + escapeHtml(file.directive) + '</span>' : '') +
           (file.route ? '<span class="badge b-route">rota: ' + escapeHtml(file.route) + '</span>' : '') +
           '<span class="badge b-server">' + file.lines + ' linhas</span>' +
@@ -2311,7 +2297,7 @@
           const exDiff = listDiff(a.exports, b.exports);
           const impDiff = listDiff(a.importsInternal, b.importsInternal);
           const sigDiff = listDiff(a.signals, b.signals);
-          const hasStructuralMod = lineDelta !== 0 || a.reach !== b.reach || !!a.orphan !== !!b.orphan ||
+          const hasStructuralMod = lineDelta !== 0 ||
             exDiff.added.length > 0 || exDiff.removed.length > 0 ||
             impDiff.added.length > 0 || impDiff.removed.length > 0 ||
             sigDiff.added.length > 0 || sigDiff.removed.length > 0;
@@ -2336,8 +2322,6 @@
         const fake = {
           role: snapFile.role || 'other',
           directive: snapFile.directive || null,
-          reach: snapFile.reach,
-          orphan: snapFile.orphan,
           signals: snapFile.signals || [],
           importedBy: [],
         };
@@ -2348,7 +2332,6 @@
         entryPath,
         snapFile.role || '',
         snapFile.route || '',
-        snapFile.directive || '', reachLabels[snapFile.reach] || '',
         ...(snapFile.exports || []),
         ...(snapFile.importsInternal || []),
         ...(snapFile.signals || []),
@@ -2363,8 +2346,6 @@
         '<div class="pill-list">' +
           '<span class="badge b-gated">' + escapeHtml(versionLabel(idx)) + '</span>' +
           '<span class="badge b-server">' + escapeHtml(snapFile.role || 'other') + '</span>' +
-          reachBadge(snapFile) +
-          (snapFile.route ? '<span class="badge b-route">rota: ' + escapeHtml(snapFile.route) + '</span>' : '') +
           (snapFile.directive ? '<span class="badge b-client">' + escapeHtml(snapFile.directive) + '</span>' : '') +
           '<span class="badge b-server">' + (snapFile.lines || 0) + ' linhas no snapshot</span>' +
         '</div>' +
@@ -2509,12 +2490,6 @@
 
       const renderDeltaTags = (item) => {
         const pills = [];
-        if (item.a.reach !== item.b.reach) {
-          pills.push('<span class="badge b-signal">' + escapeHtml(reachLabels[item.a.reach] || '—') + ' → ' + escapeHtml(reachLabels[item.b.reach] || '—') + '</span>');
-        }
-        if (!!item.a.orphan !== !!item.b.orphan) {
-          pills.push('<span class="badge b-signal">' + (item.b.orphan ? 'Entrou em' : 'Saiu de') + ' “Sem dependentes internos”</span>');
-        }
         if (item.a.digest && item.b.digest && item.a.digest !== item.b.digest) {
           const eol = (item.a.lfDigest || item.a.digest) === (item.b.lfDigest || item.b.digest);
           pills.push(eol ? '<span class="badge b-service">conteúdo: só LF/CRLF</span>' : '<span class="badge diff-mod">conteúdo alterado</span>');

@@ -53,7 +53,7 @@ Em project-map/out/ dentro do projeto analisado, você encontra:
   project-map.json   Dados usados por inspect, deps, impact, trace e orphans.
   history.json       Registro de passagens e até 10 mapas de cada origem.
 
-  --note "texto"   Anota a versão atual. Se nada mudou, atualiza a última nota.
+  --note "texto"   Uma nota diferente cria outro snapshot, mesmo sem edições.
   --commits N      Reconstrói os últimos 1 a 10 commits, incluindo HEAD.
                    Segue o primeiro pai dos merges. Cada versão nova exige
                    uma análise. Repita a opção para atualizar a seleção.
