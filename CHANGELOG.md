@@ -1,5 +1,27 @@
 # Histórico do Project Map
 
+## 2026-12-17 — Compactação do histórico por deltas e redução dos JSONs
+
+- `project-map.json` agora armazena apenas o grafo atual (`meta`, `files`,
+  `workspaces`), sem duplicar `history.json`, e omite `"path"` redundante e
+  arrays vazios por arquivo. O comando `project-map inspect` continua exibindo
+  o JSON completo com `path` e arrays vazios `[]`.
+- `history.json` (e o histórico embutido em `project-map.html`) passa a gravar
+  o snapshot mais recente completo e compactar scans anteriores e commits
+  importados como **deltas reversos** sem perdas (`delta` e `absent`), com
+  recompactação automática de arquivos legados no próximo `scan` (inclusive sem
+  alterações locais) e hidratação transparente no `viewer.html`.
+- Correções de integridade no histórico: `nextID()` monotônico no `journal`
+  (mantido sem limite de entradas), guarda para `contentHash` vazio em
+  `returnTo()`, comparação estrutural via `slices.Equal` em vez de
+  `reflect.DeepEqual` e persistência da migração de históricos legados sem
+  `journal`.
+- Exclusão universal de `.git/`, `.agents/`, `.claude/`, `node_modules/`,
+  `.venv/`, `__pycache__/`, `.turbo/`, `.next/`, `.astro/`, `.wrangler/` e
+  `project-map/out/` em scans locais e commits importados (invalidando caches
+  antigos em `--commits`), além de criação automática de `.gitignore` em
+  qualquer pasta `--out` dentro da raiz analisada.
+
 ## 2026-12-16 — Restauração do analisador e preservação do histórico
 
 - Restaurados o analisador e o visualizador validados no Oh My Pi, com

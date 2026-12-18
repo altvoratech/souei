@@ -28,8 +28,8 @@ func (h *history) importCommits(root, out string, count int, status *progress) e
 	slices.Reverse(entries)
 	cached := map[string]snapshot{}
 	for _, s := range h.Commits {
-		// Early v1 maps included agent directories. Reimport those trees.
-		if containsAgentFiles(s) {
+		// Early v1 maps included agent or cache directories. Reimport those trees.
+		if containsExcludedFiles(root, out, s) {
 			continue
 		}
 		cached[s.Commit] = s
@@ -56,9 +56,9 @@ func (h *history) importCommits(root, out string, count int, status *progress) e
 	return nil
 }
 
-func containsAgentFiles(s snapshot) bool {
+func containsExcludedFiles(root, out string, s snapshot) bool {
 	for name := range s.Files {
-		if agentPath(name) {
+		if excluded(root, out, name) {
 			return true
 		}
 	}

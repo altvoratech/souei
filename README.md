@@ -72,7 +72,7 @@ project-map scan --out /tmp/mapa-editorial ~/Documentos/editorial-manager
 project-map inspect --out /tmp/mapa-editorial backend/src/editorial_backend/posts/service.py
 ```
 
-Por padrão, `<raiz>/project-map/out/` recebe `project-map.html`, `project-map.json` e `history.json`. O comando cria um `.gitignore` nessa pasta para excluir os relatórios do Git, se ainda não houver um ali.
+Por padrão, `<raiz>/project-map/out/` recebe `project-map.html`, `project-map.json` e `history.json`. O comando cria um `.gitignore` para excluir os relatórios do Git em qualquer pasta de saída dentro de `<raiz>` (padrão ou `--out`), se ainda não houver um ali. `project-map.json` guarda apenas o mapa atual (em formato compacto), sem duplicar `history.json`.
 
 Use `--no-history` para uma consulta avulsa. Reserve uma saída por projeto.
 
@@ -82,7 +82,7 @@ Use `--no-history` para uma consulta avulsa. Reserve uma saída por projeto.
 
 Rode `scan` antes e depois de uma mudança. Se os scans mostrarem **A → B → A**, o terceiro ganha um novo número e aponta o retorno a A. Isso funciona com edição manual, `git restore`, `checkout` e também sem Git. Um novo commit com conteúdo idêntico registra a mudança de commit. Repetir o mesmo scan não duplica o registro.
 
-A aba **Histórico / Diff** mantém os mapas detalhados dos últimos 10 scans distintos e de até 10 commits importados. O **Registro de passagens** mantém identificadores, hashes, datas e notas mesmo após a saída desses mapas da seleção. Registros antigos sem hash de conteúdo continuam disponíveis para comparação estrutural.
+A aba **Histórico / Diff** mantém os mapas detalhados dos últimos 10 scans distintos e de até 10 commits importados. Em `history.json` (e no payload offline de `project-map.html`), apenas o estado mais recente é gravado completo; scans anteriores e commits importados são compactados como deltas reversos sem perdas e reidratados automaticamente na leitura (arquivos `history.json` antigos são recompactados no próximo `scan`). O **Registro de passagens** mantém identificadores, hashes, datas e notas mesmo após a saída desses mapas da seleção. Registros antigos sem hash de conteúdo continuam disponíveis para comparação estrutural.
 
 Escolha A e B na linha do tempo. O gráfico **Onde o projeto mudou** agrupa os arquivos por pacote do mapa atual ou, fora de pacotes, pela primeira pasta. A busca e os filtros afetam o gráfico. Clique numa barra para restringir a lista àquela área; clique de novo para desfazer. Os totais de arquivos e linhas do projeto continuam globais.
 
@@ -100,7 +100,7 @@ xdg-open project-map/out/project-map.html
 
 `--commits N` seleciona de 1 a 10 commits locais a partir de `HEAD`, seguindo o primeiro pai em merges. O analisador lê os arquivos diretamente do Git, sem checkout. O scan local inclui edições ainda não commitadas. Em **Histórico / Diff**, escolha a base (A) e o alvo (B) entre os commits importados e os scans locais. Dois commits podem ter a mesma estrutura.
 
-Os commits ficam em `history.json` separados dos scans e das notas. Um `scan` normal mantém a seleção importada. Repita `--commits N` para atualizá-la: o scanner reaproveita os mapas compatíveis e reanalisa os que ainda incluem `.agents/` ou `.claude/`. A primeira importação pode levar o tempo de vários scans.
+Os commits ficam em `history.json` separados dos scans e das notas. Um `scan` normal mantém a seleção importada. Repita `--commits N` para atualizá-la: o scanner reaproveita os mapas compatíveis e reanalisa os que ainda incluem diretórios excluídos (como `.agents/`, `.claude/`, `node_modules/` ou `.venv/`). A primeira importação pode levar o tempo de vários scans.
 
 `diff --git` compara os dois commits mais recentes da seleção salva. `diff` compara os dois últimos scans locais distintos ou, se só houver um scan, usa como base o commit importado mais recente com conteúdo ou estrutura diferente.
 
@@ -108,7 +108,7 @@ Em textos UTF-8 analisados, **conteúdo: só LF/CRLF** indica que os bytes coinc
 
 ## Cobertura e limites
 
-- Git: arquivos rastreados e novos não ignorados; sem Git, percorre o diretório com exclusões de build e caches. Omite `.agents/` e `.claude/` em qualquer nível, `.env*`, `sessions/` na raiz e a saída do mapa. A mesma regra vale para commits importados. Binários e arquivos acima de 4 MiB entram no inventário sem análise do conteúdo.
+- Git: arquivos rastreados e novos não ignorados; sem Git, percorre o diretório com exclusões de build e caches. Omite `.git/`, `.agents/`, `.claude/`, `node_modules/`, `.venv/`, `__pycache__/`, `.turbo/`, `.next/`, `.astro/` e `.wrangler/` em qualquer nível, `.env*`, `sessions/` na raiz, `project-map/out/` e a pasta `--out` do mapa. A mesma regra vale para commits importados. Binários e arquivos acima de 4 MiB entram no inventário sem análise do conteúdo.
 - TS/JS: imports, reexports, `require` e `import()` literais. Workspaces de `package.json`, `exports`, `imports`, aliases `paths` no `tsconfig.json` mais próximo e substituição de `.js` por fontes TypeScript. As variantes condicionais e imports de tipos entram juntos. Não simula o bundler nem resolve herança de `tsconfig`.
 - Recursos JS/TS: reconhece leituras diretas de `Bun.file(...).text()` e similares, `fs.readFile[Sync]`, listas literais com `.map()` e `Bun.build({entrypoints: [...]})`. Resolve `path.join` e `path.resolve` a partir de `import.meta.dir`, `import.meta.dirname` e `__dirname`, inclusive via `const` simples. Se um import relativo ausente corresponder à saída de um único arquivo com `Bun.write` ou `fs.writeFile[Sync]`, liga o consumidor ao possível gerador (incluindo diretório padrão com `??`). Escritores ambíguos ficam sem resolução. Valores de runtime, aliases de funções e caminhos relativos ao diretório de execução podem passar despercebidos.
 - Astro: frontmatter e scripts. MDX: imports em uma linha fora de cercas de código. Python: módulos locais, relativos e estrutura `src/`. Go: imports locais por `go.mod` e padrões simples de `go:embed`. Outras linguagens entram no inventário.

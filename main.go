@@ -11,7 +11,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -105,8 +104,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	defaultOutput := *out == ""
-	if defaultOutput {
+	if *out == "" {
 		*out = filepath.Join(dir, "project-map", "out")
 	}
 	dest, err := filepath.Abs(*out)
@@ -131,7 +129,7 @@ func run(args []string) error {
 		if err := os.MkdirAll(dest, 0755); err != nil {
 			return err
 		}
-		if defaultOutput {
+		if strings.HasPrefix(dest, dir+string(filepath.Separator)) {
 			// Ignore only our own generated files, without changing the project's rules.
 			ignore, err := os.OpenFile(filepath.Join(dest, ".gitignore"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
 			if err == nil {
@@ -145,15 +143,25 @@ func run(args []string) error {
 		if err := p.snapshot(historyPath, *note, *noHistory, commits, status); err != nil {
 			return err
 		}
-		data, err := json.Marshal(p)
+		savedHistory := p.History
+		p.History = nil
+		mapData, err := json.Marshal(p)
+		p.History = savedHistory
 		if err != nil {
 			return err
 		}
-		if err := write(jsonPath, data); err != nil {
+		if err := write(jsonPath, mapData); err != nil {
 			return err
 		}
+		htmlData := mapData
+		if p.History != nil {
+			htmlData, err = json.Marshal(p)
+			if err != nil {
+				return err
+			}
+		}
 		htmlPath := filepath.Join(dest, "project-map.html")
-		if err := write(htmlPath, bytes.Replace(viewer, []byte("{{MAP_DATA}}"), data, 1)); err != nil {
+		if err := write(htmlPath, bytes.Replace(viewer, []byte("{{MAP_DATA}}"), htmlData, 1)); err != nil {
 			return err
 		}
 		status.stop()
@@ -239,7 +247,36 @@ func run(args []string) error {
 		if w != nil {
 			return enc.Encode(w)
 		}
-		return enc.Encode(f)
+		type inspectFile struct {
+			Path       string      `json:"path"`
+			Bytes      int64       `json:"bytes"`
+			Workspace  string      `json:"workspace,omitempty"`
+			Role       string      `json:"role"`
+			Lines      int         `json:"lines"`
+			Exports    []string    `json:"exports"`
+			Imports    []string    `json:"importsInternal"`
+			External   []string    `json:"importsExternal"`
+			Unresolved []string    `json:"importsUnresolved"`
+			UsedBy     []string    `json:"importedBy"`
+			Build      []buildEdge `json:"buildEdges,omitempty"`
+			Signals    []string    `json:"signals"`
+			Orphan     bool        `json:"orphan,omitempty"`
+		}
+		return enc.Encode(inspectFile{
+			Path:       f.Path,
+			Bytes:      f.Bytes,
+			Workspace:  f.Workspace,
+			Role:       f.Role,
+			Lines:      f.Lines,
+			Exports:    f.Exports,
+			Imports:    f.Imports,
+			External:   f.External,
+			Unresolved: f.Unresolved,
+			UsedBy:     f.UsedBy,
+			Build:      f.Build,
+			Signals:    f.Signals,
+			Orphan:     f.Orphan,
+		})
 	}
 	for _, name := range p.relations(target, cmd == "impact", *all) {
 		if w == nil {
@@ -366,16 +403,24 @@ type snapshot struct {
 	stamp
 	Analyzer int                  `json:"analyzer,omitempty"`
 	Totals   totals               `json:"totals"`
-	Files    map[string]structure `json:"files"`
+	Files    map[string]structure `json:"files,omitempty"`
 }
 type history struct {
 	Snapshots []snapshot `json:"snapshots"`
 	Commits   []snapshot `json:"commits,omitempty"`
 	Journal   []stamp    `json:"journal,omitempty"`
 	Status    string     `json:"status"`
+	needsSave bool
 }
 
 const analyzerVersion = 1
+
+func nonEmpty(items []string) []string {
+	if len(items) == 0 {
+		return nil
+	}
+	return items
+}
 
 func (p *project) structure() (snapshot, error) {
 	s := snapshot{
@@ -384,7 +429,7 @@ func (p *project) structure() (snapshot, error) {
 		Totals:   p.Meta.Totals, Files: map[string]structure{},
 	}
 	for k, f := range p.Files {
-		s.Files[k] = structure{Role: f.Role, Lines: f.Lines, Exports: f.Exports, Imports: f.Imports, Signals: f.Signals}
+		s.Files[k] = structure{Role: f.Role, Lines: f.Lines, Exports: nonEmpty(f.Exports), Imports: nonEmpty(f.Imports), Signals: nonEmpty(f.Signals)}
 	}
 	data, err := json.Marshal(s.Files)
 	if err != nil {
@@ -426,14 +471,18 @@ func (p *project) snapshot(name, note string, disabled bool, commits int, status
 	}
 	status.update("Gravando mapa", 0, 0)
 	p.History = h
-	if h.Status == "unchanged" && commits == 0 {
+	if h.Status == "unchanged" && commits == 0 && !h.needsSave {
 		return nil
 	}
 	data, err := json.Marshal(h)
 	if err != nil {
 		return err
 	}
-	return write(name, data)
+	if err := write(name, data); err != nil {
+		return err
+	}
+	h.needsSave = false
+	return nil
 }
 
 func (s structure) normalizedDigest() string {
@@ -485,7 +534,7 @@ func diff(name string, gitDiff bool) error {
 			fmt.Println("-", file)
 		case eol:
 			fmt.Println("~", file, "[conteúdo: só LF/CRLF]")
-		case !reflect.DeepEqual(before, after):
+		case !before.equal(after):
 			fmt.Println("~", file)
 		}
 	}

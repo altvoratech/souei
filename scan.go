@@ -45,21 +45,83 @@ type totals struct {
 }
 
 type file struct {
-	Path       string      `json:"path"`
+	Path       string      `json:"path,omitempty"`
 	Bytes      int64       `json:"bytes"`
 	Workspace  string      `json:"workspace,omitempty"`
 	Role       string      `json:"role"`
 	Lines      int         `json:"lines"`
-	Exports    []string    `json:"exports"`
-	Imports    []string    `json:"importsInternal"`
-	External   []string    `json:"importsExternal"`
-	Unresolved []string    `json:"importsUnresolved"`
-	UsedBy     []string    `json:"importedBy"`
+	Exports    []string    `json:"exports,omitempty"`
+	Imports    []string    `json:"importsInternal,omitempty"`
+	External   []string    `json:"importsExternal,omitempty"`
+	Unresolved []string    `json:"importsUnresolved,omitempty"`
+	UsedBy     []string    `json:"importedBy,omitempty"`
 	Build      []buildEdge `json:"buildEdges,omitempty"`
-	Signals    []string    `json:"signals"`
+	Signals    []string    `json:"signals,omitempty"`
 	Orphan     bool        `json:"orphan,omitempty"`
 	digest     string
 	lfDigest   string
+}
+
+func nonNilStrings(items []string) []string {
+	if items == nil {
+		return []string{}
+	}
+	return items
+}
+
+func (p project) MarshalJSON() ([]byte, error) {
+	files := make(map[string]file, len(p.Files))
+	for name, f := range p.Files {
+		if f == nil {
+			continue
+		}
+		cp := *f
+		cp.Path = ""
+		files[name] = cp
+	}
+	return json.Marshal(struct {
+		Meta       metadata              `json:"meta"`
+		Files      map[string]file       `json:"files"`
+		Workspaces map[string]*workspace `json:"workspaces"`
+		History    *history              `json:"history,omitempty"`
+	}{
+		Meta:       p.Meta,
+		Files:      files,
+		Workspaces: p.Workspaces,
+		History:    p.History,
+	})
+}
+
+func (p *project) UnmarshalJSON(b []byte) error {
+	type alias project
+	var raw alias
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	*p = project(raw)
+	for name, f := range p.Files {
+		if f == nil {
+			continue
+		}
+		f.Path = name
+		f.Exports = nonNilStrings(f.Exports)
+		f.Imports = nonNilStrings(f.Imports)
+		f.External = nonNilStrings(f.External)
+		f.Unresolved = nonNilStrings(f.Unresolved)
+		f.UsedBy = nonNilStrings(f.UsedBy)
+		f.Signals = nonNilStrings(f.Signals)
+	}
+	for _, w := range p.Workspaces {
+		if w == nil {
+			continue
+		}
+		if w.Deps == nil {
+			w.Deps = map[string][]string{}
+		}
+		w.UsedBy = nonNilStrings(w.UsedBy)
+		w.References = nonNilStrings(w.References)
+	}
+	return nil
 }
 
 type workspace struct {
@@ -79,13 +141,17 @@ func sorted(items []string) []string {
 	return slices.Compact(items)
 }
 
-func agentDir(name string) bool {
-	return name == ".agents" || name == ".claude"
+func ignoredDir(name string) bool {
+	switch name {
+	case ".git", ".agents", ".claude", "node_modules", ".venv", "__pycache__", ".turbo", ".next", ".astro", ".wrangler":
+		return true
+	}
+	return false
 }
 
-func agentPath(name string) bool {
+func ignoredPath(name string) bool {
 	for part := range strings.SplitSeq(name, "/") {
-		if agentDir(part) {
+		if ignoredDir(part) {
 			return true
 		}
 	}
@@ -108,11 +174,11 @@ func inventory(root string) ([]string, error) {
 			return err
 		}
 		if d.IsDir() {
-			if agentDir(d.Name()) {
+			if ignoredDir(d.Name()) {
 				return fs.SkipDir
 			}
 			switch d.Name() {
-			case ".git", "node_modules", "dist", "build", "out", ".turbo", ".next", ".astro", ".wrangler", ".venv", "__pycache__", "target", "coverage":
+			case "dist", "build", "out", "target", "coverage":
 				return fs.SkipDir
 			}
 		} else {
@@ -175,7 +241,9 @@ func role(name string) string {
 }
 
 func excluded(root, out, name string) bool {
-	return name == "" || agentPath(name) || strings.HasPrefix(filepath.Join(root, name), out+string(filepath.Separator)) ||
+	return name == "" || ignoredPath(name) ||
+		strings.HasPrefix(name, "project-map/out/") ||
+		(out != "" && strings.HasPrefix(filepath.Join(root, name), out+string(filepath.Separator))) ||
 		strings.HasPrefix(name, "sessions/") || strings.HasPrefix(path.Base(name), ".env")
 }
 

@@ -833,6 +833,40 @@
   <script id="project-map-data" type="application/json">{{MAP_DATA}}</script>
   <script>
     const MAP = JSON.parse(document.getElementById('project-map-data').textContent);
+    // hydrate-start
+    for (const [path, f] of Object.entries(MAP.files || {})) {
+      f.path ||= path;
+      f.exports ||= [];
+      f.importsInternal ||= [];
+      f.importsExternal ||= [];
+      f.importsUnresolved ||= [];
+      f.importedBy ||= [];
+      f.signals ||= [];
+    }
+    if (MAP.history) {
+      const decodeSnap = (snap, base) => {
+        if (!snap.delta) {
+          snap.files ||= {};
+          return;
+        }
+        const next = Object.assign({}, base);
+        for (const p of snap.absent || []) delete next[p];
+        Object.assign(next, snap.files);
+        snap.files = next;
+        delete snap.delta;
+        delete snap.absent;
+      };
+      const snaps = MAP.history.snapshots || [];
+      for (let i = snaps.length - 1; i >= 0; i--) {
+        decodeSnap(snaps[i], snaps[i + 1]?.files);
+      }
+      const commits = MAP.history.commits || [];
+      const anchor = snaps.at(-1)?.files;
+      for (let i = commits.length - 1; i >= 0; i--) {
+        decodeSnap(commits[i], i + 1 < commits.length ? commits[i + 1].files : anchor);
+      }
+    }
+    // hydrate-end
     document.title += ' · ' + MAP.meta.project;
     const roles = {
       module: 'Módulo', component: 'Componente', generated: 'Gerado / tipos',
