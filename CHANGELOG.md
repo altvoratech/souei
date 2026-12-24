@@ -2,9 +2,9 @@
 
 Mudanças que afetam quem usa o Souei. O formato segue o [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e as versões, o [versionamento semântico](https://semver.org/lang/pt-BR/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-24
 
-Primeira versão numerada, `0.1.0`. O Project Map passa a se chamar **Souei**.
+Primeira versão numerada. O Project Map passa a se chamar **Souei**.
 
 ### Breaking Changes
 
@@ -68,4 +68,4 @@ Primeira versão independente. O projeto nasceu no Editorial Manager e ganhou o 
 - O diff separa mudanças só de fim de linha (LF/CRLF) das mudanças de conteúdo.
 - Ajuda em português por comando e progresso no terminal. `NO_COLOR=1` desativa as cores.
 
-[Unreleased]: https://github.com/altvoratech/souei/commits/main
+[0.1.0]: https://github.com/altvoratech/souei/tree/v0.1.0

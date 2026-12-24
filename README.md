@@ -47,9 +47,6 @@ Lê imports de JavaScript, TypeScript, Astro, MDX, Python e Go. Os demais arquiv
 
 ## Instalação
 
-> [!NOTE]
-> O pacote npm ainda não foi publicado. Até lá, [compile do código-fonte](#compilar).
-
 Como dependência de desenvolvimento do projeto:
 
 ```sh
