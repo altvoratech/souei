@@ -1,146 +1,70 @@
-# Histórico do Souei
+# Changelog do Souei
 
-## 0.1.0
+Mudanças que afetam quem usa o Souei. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões, o [versionamento semântico](https://semver.org/lang/pt-BR/).
 
-- O Project Map passa a se chamar **Souei**, e o comando, `souei`. Os mapas continuam em `project-map/out/`, com os mesmos nomes de arquivo.
-- Instalação por projeto com `npm install --save-dev @altvoratech/souei`, com binários para Linux, macOS e Windows.
-- Licença MIT e `souei --version`.
+## [Não publicado]
 
-## 2026-12-24 — Código organizado por responsabilidade
+Primeira versão numerada, `0.1.0`. O Project Map passa a se chamar **Souei**.
 
-- O código passa a ficar em `cmd/project-map` e `internal/`, com um pacote por responsabilidade. O comando de build mudou para `go build -o DESTINO ./cmd/project-map`.
-- `ui` com um comando inexistente informa que ele não existe, em vez de "alvo não encontrado".
+### Mudanças incompatíveis
 
-## 2026-12-24 — Condições de CSS e de retorno antecipado
+- O comando `project-map` agora é `souei`. A pasta `project-map/out/` e os nomes dos relatórios continuam iguais.
+- `scan` e `ui scan` analisam sempre o projeto inteiro e salvam na raiz do repositório Git, mesmo quando executados em uma subpasta. Antes, criavam um `project-map/out/` ali. Com `--out`, a análise continua restrita ao diretório indicado.
+- O mapa de interface mudou de formato. Rode `souei ui scan .` para gerar o novo, que substitui `ui/manifest.json` por `ui/index.json`, um JSON por arquivo em `ui/components/` e `ui/styles.json`.
+- `ui components` e `indexes --components` listam só linhas e dependências. A árvore completa está em `ui read` e `ui inspect`.
 
-- O CSS deixa de ser lido por regex. As regras mantêm a ordem e o `@media`, `@supports` ou `@layer` em que estão, com suporte a aninhamento, comentários, strings e diretivas do Tailwind. A prévia não aplica mais regras condicionais como se valessem sempre.
-- `if (...) return` e `switch` aparecem como condições na árvore, nos blocos, em `ui read` e em `ui tree`. O que vem depois do retorno é marcado como "senão".
-- O mapa salvo passa à versão 3. Rode `ui scan` de novo.
+### Adicionado
 
-## 2026-12-24 — Mapa de interface dividido e navegável
+- **Mapa de interfaces React e Next.js.** `souei ui scan .` gera uma página com rotas, componentes, blocos, estilos, recursos e diagnósticos. A página expande componentes no lugar, encaixa cada rota nos layouts e tem busca, filtros e inspetor.
+- `ui search` e `ui read` localizam e abrem componentes no terminal, com limite de bytes na saída.
+- `ui contract` e `ui check` verificam se uma interface mantém a estrutura combinada. Com `--visual`, `ui check` compara a renderização das duas versões no Chromium.
+- `export` recria o HTML a partir do mapa salvo, sem nova análise.
+- `if (...) return` e `switch` aparecem como condições na estrutura; o que vem depois do retorno é marcado como "senão".
+- Pacote npm `@altvoratech/souei`, com binários para Linux, macOS e Windows.
+- `souei --version` e licença MIT.
 
-- `ui scan` troca o `ui/manifest.json` único por `ui/index.json`, um JSON por arquivo-fonte em `ui/components/` e `ui/styles.json`, sem campos repetidos. O próximo `ui scan` remove o arquivo antigo.
-- Novos comandos `ui search` e `ui read`, com limite de bytes na saída.
-- O HTML expande os componentes no lugar, encaixa a página nos layouts e ganha busca, filtros, inspetor e visão em blocos. Os diagnósticos separam problemas de limites da análise.
-- `ui components` e `indexes --components` listam linhas e dependências. A árvore completa fica em `ui read` e `ui inspect`.
+### Alterado
 
-## 2026-12-24 — Mapas sempre na raiz do projeto
+- As consultas, `--target` e `--reference` encontram o mapa na raiz do projeto, de qualquer subpasta.
+- O CSS é lido por um parser próprio, que preserva a ordem das regras e os blocos `@media`, `@supports` e `@layer`, com aninhamento e diretivas do Tailwind.
 
-- `scan` e `ui scan` executados numa subpasta, ou com uma subpasta como alvo, analisam o projeto inteiro e salvam em `project-map/out/` na raiz do repositório Git. Antes, criavam um `project-map/out/` na subpasta.
-- As consultas, `--target` e `--reference` localizam o mapa pela mesma regra. Sem Git, a raiz continua sendo o diretório indicado.
-- Com `--out`, o scan continua analisando exatamente o diretório indicado.
+### Corrigido
 
-## 2026-12-24 — Consultas do mapa salvo e exportação de interfaces
+- A prévia de interface aplicava regras condicionais de CSS como se valessem sempre.
+- `ui` com um comando inexistente dizia "alvo não encontrado". Agora informa que o comando não existe.
 
-- `scan` continua gerando HTML, JSON e histórico. O novo `export` recria o HTML a partir do mapa salvo.
-- `ui scan` gera o HTML da interface e o mapa. Com `--all`, inclui índices, validação e previews. Consultas usam o mapa salvo; `--input` seleciona outro JSON e `--refresh` solicita atualização.
-- Adicionados índices seletivos, validação, exportação HTML independente, previews e comparação com captura real.
+---
 
-## 2026-12-24 — Interfaces JSX/TSX e comparação visual
+As entradas abaixo são de quando o projeto se chamava Project Map. Não havia versões numeradas, e os comandos aparecem com o nome da época.
 
-- Adicionado `project-map ui` para consultar rotas, componentes, regiões, estilos e recursos, gerar contexto e verificar contratos estáticos.
-- Captura opcional com Chromium e comparação de estrutura, caixas, estilos e pixels por resolução.
-- O visualizador offline abre o manifesto de interface e exibe duas capturas lado a lado. O scan comum não abre navegador.
+## 2026-12-17
 
-## 2026-12-17 — Compactação do histórico por deltas e redução dos JSONs
+### Alterado
 
-- `project-map.json` agora armazena apenas o grafo atual (`meta`, `files`,
-  `workspaces`), sem duplicar `history.json`, e omite `"path"` redundante e
-  arrays vazios por arquivo. O comando `project-map inspect` continua exibindo
-  o JSON completo com `path` e arrays vazios `[]`.
-- `history.json` (e o histórico embutido em `project-map.html`) passa a gravar
-  o snapshot mais recente completo e compactar scans anteriores e commits
-  importados como **deltas reversos** sem perdas (`delta` e `absent`), com
-  recompactação automática de arquivos legados no próximo `scan` (inclusive sem
-  alterações locais) e hidratação transparente no `viewer.html`.
-- Correções de integridade no histórico: `nextID()` monotônico no `journal`
-  (mantido sem limite de entradas), guarda para `contentHash` vazio em
-  `returnTo()`, comparação estrutural via `slices.Equal` em vez de
-  `reflect.DeepEqual` e persistência da migração de históricos legados sem
-  `journal`.
-- Exclusão universal de `.git/`, `.agents/`, `.claude/`, `node_modules/`,
-  `.venv/`, `__pycache__/`, `.turbo/`, `.next/`, `.astro/`, `.wrangler/` e
-  `project-map/out/` em scans locais e commits importados (invalidando caches
-  antigos em `--commits`), além de criação automática de `.gitignore` em
-  qualquer pasta `--out` dentro da raiz analisada.
+- `project-map.json` guarda só o mapa atual, sem repetir o histórico nem gravar listas vazias. `inspect` continua mostrando o JSON completo.
+- `history.json` guarda a versão mais recente inteira e as anteriores como diferenças. Históricos antigos são convertidos no próximo `scan`.
+- Scans e commits importados ignoram também `.venv/`, `__pycache__/`, `.turbo/`, `.next/`, `.astro/` e `.wrangler/`.
+- Qualquer pasta indicada em `--out` dentro do projeto recebe um `.gitignore`.
 
-## 2026-12-16 — Restauração do analisador e preservação do histórico
+### Corrigido
 
-- Restaurados o analisador e o visualizador validados no Oh My Pi, com
-  rastreamento de dependências, vínculos de build e histórico Git.
-- Scans locais e commits importados ignoram `.agents/` e `.claude/` em qualquer nível.
-- Mudanças de análise e novas notas criam snapshots separados. Repetir uma
-  análise idêntica sem nota nova mantém o registro anterior. Os campos de
-  alcance e rota dos mapas antigos são preservados.
-- O [README](README.md#plano-de-suporte-a-pacotes-go) explica o contador de
-  pacotes JS/TS e registra o plano de suporte a pacotes Go.
+- A numeração das passagens não se repete mais depois que os mapas antigos expiram.
 
-## 2026-12-16 — Rastreamento e recursos de build
+## 2026-12-16
 
-- `project-map trace <origem> <destino>` e aba **Rastrear** para investigar um
-  caminho mínimo entre arquivos e abrir cada etapa no inspetor.
-- Leituras locais, entradas de build e geradores inferidos em JS/TS passam a
-  participar do grafo. `inspect` identifica os vínculos em `buildEdges`.
-- Linha do tempo horizontal e gráfico por área em **Histórico / Diff**.
-  As barras filtram a lista de mudanças entre as versões escolhidas.
-- O diff identifica mudanças de conteúdo restritas a LF/CRLF sem perder a
-  impressão original dos arquivos.
-- `--commits` renova mapas em cache de analisadores anteriores.
+Primeira versão independente. O projeto nasceu no Editorial Manager e ganhou o motor em Go durante a análise do Ciel Agent.
 
-## 2026-12-16 — Primeira versão independente em Go
+### Adicionado
 
-O Project Map nasceu no Editorial Manager, ganhou um motor em Go durante a
-análise do Ciel Agent e passou a ter repositório e binário próprios. O
-[README](README.md) descreve a instalação e os comandos.
+- `scan` gera JSON e HTML offline a partir do inventário do Git, ou do diretório quando não há repositório.
+- Leitura de imports em TypeScript, JavaScript, Python, Go, Astro e MDX, com workspaces, aliases do `tsconfig.json`, `exports`, `imports` condicionais e imports dinâmicos literais.
+- Leituras de arquivos e entradas de build em JS/TS entram no mapa como vínculos.
+- `inspect`, `deps`, `impact` e `orphans` consultam o último mapa. `--all` segue os vínculos indiretos.
+- `trace` e a aba **Rastrear** mostram um caminho mínimo entre dois arquivos.
+- Página com pacotes, árvore, mapa mental de diretórios e conexões, busca, filtros e inspetor.
+- `scan --commits N` lê de 1 a 10 commits sem checkout. `diff --git` compara os dois últimos.
+- `history` e a aba **Histórico / Diff** registram cada estado analisado, com notas, e apontam quando o projeto volta a um estado anterior.
+- O diff separa mudanças só de fim de linha (LF/CRLF) das mudanças de conteúdo.
+- Ajuda em português por comando e progresso no terminal. `NO_COLOR=1` desativa as cores.
 
-### Mapeamento e visualização
-
-- `project-map scan .` gera JSON e HTML offline em `project-map/out/` na raiz
-  analisada. A pasta padrão recebe regras locais para ignorar os relatórios no
-  Git. `--out` permite escolher outro destino.
-- O scanner usa o inventário do Git quando disponível e também funciona fora
-  de repositórios. Analisa TS/JS e Python com Tree-sitter, Go com o parser
-  nativo e imports em Astro e MDX. Outros arquivos entram no inventário.
-- Resolução de workspaces, aliases de `tsconfig.json`, `exports`, `imports`
-  condicionais, imports dinâmicos literais e referências a fontes TypeScript
-  escritas com extensão `.js`.
-- O visualizador do Editorial Manager foi adaptado com árvore, mapa mental de
-  diretórios e conexões, busca, filtros, inspetor, histórico e guia de uso.
-  A nova aba **Pacotes** distingue dependências declaradas, imports observados,
-  caminhos de build e referências em scripts e workflows.
-- `inspect`, `deps`, `impact` e `orphans` consultam o último mapa. `--all`
-  segue vínculos indiretos em `deps` e `impact`. A ausência de consumidores
-  detectados é uma pista para revisão, não uma prova de código morto.
-- Ajuda geral e por comando em português. O progresso no terminal mostra
-  etapa, arquivos, tempo e projeto. `NO_COLOR=1` desativa as cores.
-
-### Histórico e auditoria de alterações
-
-- `--commits N` reconstrói de 1 a 10 commits locais a partir de `HEAD`,
-  seguindo o primeiro pai dos merges. Lê os objetos do Git sem checkout e
-  reaproveita os commits da seleção anterior. Scans comuns mantêm a seleção.
-- `history.json` mantém até 10 scans locais detalhados e até 10 commits
-  importados. `--note` anota o scan e `--no-history` gera um mapa avulso.
-- O hash estrutural foi preservado. A impressão SHA-256 de conteúdo detecta
-  mudanças mesmo quando o número de linhas e os imports continuam iguais.
-  Scans antigos sem essa impressão permitem comparação estrutural.
-- `project-map history` e o **Registro de passagens** preservam as identidades
-  dos estados observados depois que os mapas detalhados expiram. Em A → B → A,
-  a última passagem aponta o retorno a A. O registro não guarda o código.
-- `diff` compara o scan atual com a versão anterior diferente. `diff --git`
-  compara os dois últimos commits importados.
-- **Histórico / Diff** permite escolher base e alvo, comparar **HEAD × Atual**
-  e listar arquivos adicionados, removidos, alterados e mudanças de papel.
-  A tela informa quantas mudanças os filtros ocultaram e permite mostrar todas.
-
-### Validação inicial
-
-- Testes Go e `go vet`. Cobertura de resolução, ciclos, histórico, checkout,
-  hashes, retornos após expiração e incorporação segura do JSON no HTML.
-- Ciel Agent: 40 workspaces e os quatro consumidores do exportador HTML.
-  O mapa identificou o vínculo de build entre CLI e Web e o workflow de Posts.
-- Editorial Manager e Trad: varredura fora do projeto de origem do binário.
-  Editorial Guardian: comparação de cinco commits com o scan local.
-- Kroma: comparação no navegador entre `ca92197` e o scan local, com
-  13 arquivos adicionados, 2 removidos e 15 alterados. O filtro de componentes
-  mostrou 7 das 30 mudanças e a ação de limpar filtros recuperou a lista completa.
+[Não publicado]: https://github.com/altvoratech/souei/commits/main

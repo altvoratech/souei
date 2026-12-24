@@ -49,7 +49,11 @@ for (const target of found) {
 }
 const dir = join(stage, "souei");
 cpSync(join(root, "npm/souei"), dir, { recursive: true });
-copyFileSync(join(root, "README.md"), join(dir, "README.md"));
+// Relative links only work inside the repository.
+const readme = readFileSync(join(root, "README.md"), "utf8")
+  .replace(/((?:src|srcset)=")(docs\/)/g, `$1https://raw.githubusercontent.com/altvoratech/souei/main/$2`)
+  .replace(/(href="|\]\()(docs\/|CHANGELOG\.md|LICENSE)/g, `$1${homepage.replace(/#.*/, "")}/blob/main/$2`);
+writeFileSync(join(dir, "README.md"), readme);
 finish(dir, { ...main, engines, optionalDependencies: Object.fromEntries(found.map((t) => [`${main.name}-${t}`, version])) });
 rmSync(stage, { recursive: true });
 for (const name of readdirSync(destination)) console.log(join(destination, name));

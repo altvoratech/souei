@@ -1,8 +1,63 @@
-# Souei
+# Regras do Souei
 
-- scan e mapeamento inteligente de projetos em go
+O Souei é uma CLI em Go que mapeia dependências e interfaces React/Next.js de um projeto e gera HTML offline e JSON. Repositório: `altvoratech/souei`, branch `main`.
 
-- DOCUMENTAÇÃO GO: https://go.dev/doc/
-- NO RECALL-MCP: https://genkit.dev/llms-go.txt
+## Antes de compilar
 
-- **SEMPRE IMPLEMENTE** A BATERIA DE TESTES QUE O GO FORNECE ANTES DE COMPILAR.
+**SEMPRE rode a bateria de testes do Go antes de compilar:**
+
+```sh
+go vet ./...
+go test ./...
+go build -o "$HOME/.local/bin/souei" ./cmd/souei
+```
+
+- Mudou as páginas HTML ou a captura? Rode também `UI_BROWSER=1 go test ./...`, que usa o Chromium.
+- Mudou algo em `npm/`? Os testes estão em `npm/smoke.mjs`; o CI os executa nos seis alvos.
+- O build exige CGO, por causa do Tree-sitter.
+
+## Onde fica cada coisa
+
+| Mudança | Lugar |
+|---|---|
+| Comando, opção ou ajuda | `internal/cli` |
+| Inventário, imports e commits | `internal/scan` |
+| Modelo do mapa, `deps`, `impact`, `trace` | `internal/project` |
+| Versões e diff | `internal/history` |
+| Leitura de JSX, rotas e estilos | `internal/ui/extract` |
+| Demais recursos de `ui` | `internal/ui/<pacote>` |
+| Páginas HTML | `internal/web` |
+| Pacotes npm | `npm` |
+
+A [arquitetura](docs/arquitetura.md) explica as dependências entre os pacotes. `scan`, `project` e `history` não importam nada de `internal/ui`.
+
+## O que não pode mudar sem combinar
+
+- `scan` e `ui scan` **sempre** geram HTML e salvam em `project-map/out/`, na raiz do repositório Git.
+- A pasta `project-map/out/` e os nomes dos relatórios continuam os antigos, para não quebrar mapas existentes.
+- O Souei não executa o código analisado, não usa a rede e não chama modelos.
+- Mapas e históricos já salvos continuam legíveis. Se o formato precisar mudar, o próximo `scan` converte ou o comando diz o que rodar.
+
+## Código
+
+- Um pacote por responsabilidade, com nome do que ele faz. Nada de `utils` ou `common`.
+- Prefira o parser ao regex para ler código, CSS ou JSX.
+- Uma inferência aparece como inferência na saída. O que a análise não resolve vira diagnóstico, nunca palpite.
+- Teste novo cobre um caso de borda ou um erro que alguém perceberia, não a implementação.
+
+## Documentação
+
+- Escreva em português, para quem usa. Detalhes internos ficam em `docs/arquitetura.md`.
+- Mudança visível entra no `CHANGELOG.md`, em **[Não publicado]**, sob Mudanças incompatíveis, Adicionado, Alterado, Corrigido ou Removido.
+- O README só apresenta. Comandos vão em `docs/uso.md` e `docs/interfaces.md`.
+
+## Commits e versões
+
+- Mensagens no padrão `feat(ui): ...`, em português. Marque quebras com `!`.
+- Nunca grave credenciais nem mapas de projetos privados. As imagens de `docs/imagens` usam só o próprio Souei e um projeto de exemplo.
+- Publicar no npm exige confirmação do dono: a tag `v*` dispara o workflow `release.yml`.
+
+## Referências
+
+- Documentação do Go: https://go.dev/doc/
+- No recall (MCP): https://genkit.dev/llms-go.txt
