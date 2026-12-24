@@ -24,6 +24,10 @@ jobs:
       - name: Format
         if: runner.os == 'Linux'
         run: test -z "$(gofmt -l cmd internal)"
+      # Ubuntu blocks the user namespaces that Chrome's sandbox needs.
+      - name: Allow the Chrome sandbox
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: go vet ./...
       - run: go test ./...
         env:
