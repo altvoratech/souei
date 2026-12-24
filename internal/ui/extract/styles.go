@@ -3,8 +3,8 @@ package extract
 import (
 	"strings"
 
-	"project-map/internal/ui/graph"
-	"project-map/internal/ui/tailwind"
+	"github.com/altvoratech/souei/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/tailwind"
 )
 
 func styles(n *graph.Node) {

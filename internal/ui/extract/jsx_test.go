@@ -6,9 +6,9 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tree_sitter_typescript "github.com/tree-sitter/tree-sitter-typescript/bindings/go"
 
-	"project-map/internal/ui/css"
-	"project-map/internal/ui/graph"
-	"project-map/internal/ui/tailwind"
+	"github.com/altvoratech/souei/internal/ui/css"
+	"github.com/altvoratech/souei/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/tailwind"
 )
 
 func newTSX(t testing.TB) *tree_sitter.Parser {

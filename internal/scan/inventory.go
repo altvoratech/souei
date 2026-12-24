@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"project-map/internal/set"
+	"github.com/altvoratech/souei/internal/set"
 )
 
 func ignoredDir(name string) bool {

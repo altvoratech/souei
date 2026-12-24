@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 type element struct {

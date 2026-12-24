@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"project-map/internal/ui/css"
-	"project-map/internal/ui/graph"
-	"project-map/internal/ui/tailwind"
+	"github.com/altvoratech/souei/internal/ui/css"
+	"github.com/altvoratech/souei/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/tailwind"
 )
 
 var minWidth = regexp.MustCompile(`^@media (?:(?:only )?screen and )?\( ?(?:min-width ?: ?|width ?>= ?)([\d.]+)(px|rem|em) ?\)$`)

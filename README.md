@@ -1,22 +1,37 @@
-# Project Map
+# Souei
 
-CLI local em Go. O visualizador offline foi adaptado do `project-map.mjs` do Editorial Manager. O analisador estático não executa o código do projeto, não inicia servidor e não chama modelos.
+Reconhece o terreno e volta com o relatório: o Souei lê um projeto, liga arquivos, pacotes e componentes de interface e entrega **páginas HTML offline** e JSON para consulta.
 
-[Histórico de mudanças](CHANGELOG.md) · [Plano de suporte a pacotes Go](#plano-de-suporte-a-pacotes-go)
+- Não executa o código analisado, não inicia servidor, não usa a rede e não chama modelos.
+- Mapeia imports de JS/TS, Astro, MDX, Python e Go. Outras linguagens entram no inventário.
+- Mapeia interfaces React e Next.js: rotas, componentes, estilos e recursos.
+- Compara scans e commits.
 
-## Instalação para o usuário
+[Histórico de mudanças](CHANGELOG.md) · [Licença MIT](LICENSE)
 
-Requer Go 1.24+ e compilador C para compilar as gramáticas do Tree-sitter (CGO). Depois do build, basta o binário e, em repositórios, o Git.
+## Instalação
+
+Como dependência de desenvolvimento do projeto:
 
 ```sh
-cd ~/projetos/project-map
-go test -p 2 ./...
-go vet ./...
-mkdir -p "$HOME/.local/bin"
-go build -p 2 -o "$HOME/.local/bin/project-map" ./cmd/project-map
+npm install --save-dev @altvoratech/souei
+npx souei scan .
+npx souei ui scan .
 ```
 
-Com `~/.local/bin` no `PATH`, execute `project-map` em qualquer diretório. Para atualizar o binário, repita o build.
+O npm baixa só o binário do seu sistema: Linux, macOS ou Windows, em x64 ou arm64. Os mapas ficam em `project-map/out/`, na raiz do projeto, e já nascem ignorados pelo Git depois do primeiro `scan`.
+
+Os exemplos abaixo usam `souei` direto. Num projeto com npm, use `npx souei` ou um script do `package.json`.
+
+### Compilar
+
+Requer Go 1.24+ e um compilador C, por causa das gramáticas do Tree-sitter.
+
+```sh
+git clone https://github.com/altvoratech/souei && cd souei
+go test ./...
+go build -o "$HOME/.local/bin/souei" ./cmd/souei
+```
 
 ## Organização do código
 
@@ -24,7 +39,7 @@ Cada diretório é um pacote Go com uma responsabilidade. As dependências vão 
 
 | Pasta | Responsabilidade |
 |---|---|
-| `cmd/project-map` | Ponto de entrada |
+| `cmd/souei` | Ponto de entrada |
 | `internal/cli` | Lê os comandos e liga os pacotes |
 | `internal/scan` | Inventário, análise de imports e leitura de commits |
 | `internal/project` | Modelo do mapa, consultas de dependência e validação |
@@ -36,6 +51,7 @@ Cada diretório é um pacote Go com uma responsabilidade. As dependências vão 
 | `internal/ui/store` | Índice e partes em JSON |
 | `internal/ui/query`, `contract`, `preview`, `capture`, `page` | Consultas, contratos, prévias, Chromium e dados da página |
 | `internal/files`, `set`, `diag`, `progress` | Apoio |
+| `npm` | Pacotes para o npm |
 
 `scan`, `project` e `history` não conhecem a interface. `ui/extract` participa da análise como visitante (`scan.Visitor`), por isso cada arquivo é lido uma só vez. As páginas em `internal/web` recebem apenas JSON, no lugar de `{{MAP_DATA}}`.
 
@@ -44,18 +60,18 @@ Cada diretório é um pacote Go com uma responsabilidade. As dependências vão 
 As consultas `ui` leem o último mapa salvo. Para atualizar, execute `ui scan` ou use `--refresh`. O Tree-sitter identifica JSX/TSX, instâncias, props, condições e rotas do App Router. Regiões e composição são inferências, não medições. Cada regra de CSS guarda a posição e as condições ao redor, como `@media` e `@supports`. As classes originais ficam nas props; o extrator cobre um subconjunto de Tailwind e CSS, sem simular a cascata. Expressões dinâmicas, componentes indiretos e layouts dependentes de dados podem ficar sem resolução.
 
 ```sh
-project-map ui scan .
-project-map ui routes
-project-map ui search "botão salvar"
-project-map ui read HomeContent
-project-map ui tree /
-project-map ui inspect / --region hero
-project-map ui styles / --region hero
-project-map ui assets /
-project-map ui context / --region hero --format markdown --budget 16000
-project-map ui contract / --region hero --out home.ui.json
-project-map ui check --contract home.ui.json --target .
-project-map ui diff --reference ../original --target . --route /
+souei ui scan .
+souei ui routes
+souei ui search "botão salvar"
+souei ui read HomeContent
+souei ui tree /
+souei ui inspect / --region hero
+souei ui styles / --region hero
+souei ui assets /
+souei ui context / --region hero --format markdown --budget 16000
+souei ui contract / --region hero --out home.ui.json
+souei ui check --contract home.ui.json --target .
+souei ui diff --reference ../original --target . --route /
 ```
 
 ### Arquivos gerados
@@ -66,18 +82,18 @@ project-map ui diff --reference ../original --target . --route /
 - `--root DIR` localiza código e recursos. Mapas no formato antigo (`ui/manifest.json`) exigem um novo `ui scan`, que remove esse arquivo. O orçamento do contexto é em caracteres (0 desativa). Revise os dados antes de compartilhar.
 
 ```sh
-project-map ui indexes --routes --components
-project-map ui tokens
-project-map ui assets / --region hero
-project-map ui validate --strict
-project-map ui validate --format html
-project-map ui export
+souei ui indexes --routes --components
+souei ui tokens
+souei ui assets / --region hero
+souei ui validate --strict
+souei ui validate --format html
+souei ui export
 xdg-open project-map/out/project-map-ui.html
-project-map ui export --route / --region hero --portable --include-source --out hero.html
-project-map ui export --stdout > interface.html
-project-map ui preview / --mode wireframe
-project-map ui preview / --mode reconstructed --embed-assets
-project-map ui export --reference ../original --target . --route /
+souei ui export --route / --region hero --portable --include-source --out hero.html
+souei ui export --stdout > interface.html
+souei ui preview / --mode wireframe
+souei ui preview / --mode reconstructed --embed-assets
+souei ui export --reference ../original --target . --route /
 ```
 
 O HTML dedicado abre cada rota com os componentes expandidos no lugar, dentro dos layouts. **Estrutura** mostra a árvore e **Blocos**, um esboço das caixas. A busca procura em nomes, textos, classes e arquivos. **Diagnósticos** separa problemas de limites da análise estática. Um `if (...) return` ou `switch` aparece como condição, e o que vem depois do retorno, como "senão". A prévia reconstruída é uma aproximação: não executa React, presume o ramo verdadeiro de condições desconhecidas (e falso no retorno antecipado) e resolve parte do CSS. Regras em `@media` entram nela só quando a condição é a largura mínima de um breakpoint padrão do Tailwind. `--portable` incorpora recursos locais suportados sem baixar fontes externas. Para incluir capturas, use `--include-snapshots --snapshots DIR --views 390x844`. Os índices ficam em `ui/indexes/`; as prévias em `ui/previews/`. A validação sinaliza HTMLs padrão desatualizados sem regenerá-los.
@@ -89,50 +105,50 @@ O contrato v1 verifica requisitos da referência, incluindo classes, camadas e t
 `ui capture` e `ui verify` precisam de Chrome/Chromium. A captura executa a página sem iniciar a aplicação. A verificação serve a prévia em um servidor temporário local com scripts da página bloqueados. Use aplicações confiáveis já em execução, no mesmo estado, com dados e fontes estáveis.
 
 ```sh
-project-map ui capture --url http://localhost:3000 --route / --views 390x844,1366x768 --out referencia
-project-map ui capture --url http://localhost:3001 --route / --views 390x844,1366x768 --out destino
-project-map ui check --visual --reference referencia --target destino --views 390x844,1366x768
-project-map ui export --visual --reference referencia --target destino --views 390x844,1366x768
-project-map ui preview / --mode captured --snapshots referencia --views 390x844 --out real.html
-project-map ui verify --reference referencia --preview project-map/out/ui/previews/home.html --views 390x844
+souei ui capture --url http://localhost:3000 --route / --views 390x844,1366x768 --out referencia
+souei ui capture --url http://localhost:3001 --route / --views 390x844,1366x768 --out destino
+souei ui check --visual --reference referencia --target destino --views 390x844,1366x768
+souei ui export --visual --reference referencia --target destino --views 390x844,1366x768
+souei ui preview / --mode captured --snapshots referencia --views 390x844 --out real.html
+souei ui verify --reference referencia --preview project-map/out/ui/previews/home.html --views 390x844
 ```
 
 Cada resolução gera PNG e JSON com a imagem, caixas e estilos computados. A comparação é estrita: até um pixel diferente reprova. Sem `--views`, os perfis são 390x844, 768x1024, 1366x768, 1440x900 e 1920x1080. Se houver divergências, a CLI retorna código não zero. Para incluir os testes de navegador: `UI_BROWSER=1 go test ./...`.
 
 ## Uso
 
-Use `project-map --help` para ver o guia rápido. Cada comando tem exemplos próprios: `project-map help scan` e `project-map scan --help` mostram a mesma ajuda.
+Use `souei --help` para ver o guia rápido. Cada comando tem exemplos próprios: `souei help scan` e `souei scan --help` mostram a mesma ajuda.
 
 Em qualquer pasta do projeto que quer analisar:
 
 ```sh
-project-map scan .
+souei scan .
 xdg-open project-map/out/project-map.html
 ```
 
 `scan` e `ui scan` sempre analisam o projeto inteiro e salvam em `project-map/out/` na raiz do repositório Git mais próximo, mesmo se executados numa subpasta ou se receberem uma como alvo. As consultas localizam o mapa pela mesma regra. Sem Git, a raiz é o diretório indicado. O `xdg-open` acima considera que você está na raiz.
 
-Durante o scan, a animação mostra a etapa, o contador de arquivos, o tempo e o projeto. Use `NO_COLOR=1 project-map scan .` para desligar as cores. A animação só aparece se `stderr` for um terminal interativo.
+Durante o scan, a animação mostra a etapa, o contador de arquivos, o tempo e o projeto. Use `NO_COLOR=1 souei scan .` para desligar as cores. A animação só aparece se `stderr` for um terminal interativo.
 
 As consultas usam o **último scan**. Rode `scan` de novo após alterar o projeto. Exemplos no Ciel Agent:
 
 ```sh
-project-map scan --note "antes da limpeza" .
-project-map inspect packages/client/src/session-html.ts
-project-map impact packages/posts
-project-map impact --all @opencode/client
-project-map deps packages/cli
-project-map trace packages/client/src/session-html.ts packages/client/src/session-html/viewer.html
-project-map orphans
-project-map history
-project-map diff
+souei scan --note "antes da limpeza" .
+souei inspect packages/client/src/session-html.ts
+souei impact packages/posts
+souei impact --all @opencode/client
+souei deps packages/cli
+souei trace packages/client/src/session-html.ts packages/client/src/session-html/viewer.html
+souei orphans
+souei history
+souei diff
 ```
 
 ### O que conta como pacote local?
 
 Hoje, a aba **Pacotes** e o contador da CLI mostram pacotes JS/TS com `name` em `package.json`. Se a raiz declara `workspaces`, os padrões ali definidos selecionam as pastas. Uma pasta por si só não cria um pacote.
 
-**Em um projeto só de Go, `0 pacotes` é esperado nesta versão.** O scanner lê `go.mod` para resolver imports locais entre arquivos, mas ainda não lista os pacotes Go nessa aba. Por exemplo, o próprio Project Map tem um pacote Go (`main`, caminho `project-map`).
+**Em um projeto só de Go, `0 pacotes` é esperado nesta versão.** O scanner lê `go.mod` para resolver imports locais entre arquivos, mas ainda não lista os pacotes Go nessa aba. Por exemplo, o próprio Souei tem um pacote Go (`main`, caminho `souei`).
 
 `inspect`, `deps` e `impact` aceitam o nome de um pacote local, sua pasta ou o caminho de um arquivo relativo à raiz mapeada. `--all` segue vínculos transitivos. Os resultados de pacotes distinguem dependências declaradas (`runtime`, `dev`, `peer`, `optional`), imports observados (`import`, `script`, `test`) e caminhos de build. Referências textuais de scripts, infraestrutura e workflows aparecem separadamente.
 
@@ -141,7 +157,7 @@ Hoje, a aba **Pacotes** e o contador da CLI mostram pacotes JS/TS com `name` em 
 `trace` mostra um caminho mínimo entre **dois arquivos**, na direção consumidor → dependência. Por exemplo, no Oh My Pi:
 
 ```sh
-project-map trace packages/coding-agent/src/export/html/index.ts packages/stats/src/client/traces/TraceView.tsx
+souei trace packages/coding-agent/src/export/html/index.ts packages/stats/src/client/traces/TraceView.tsx
 ```
 
 O caminho passa pelo gerador de `viewer.generated.json`, pela entrada do build e pelos componentes compartilhados da interface. Na aba **Rastrear**, digite parte de cada caminho, selecione uma sugestão e clique em **Rastrear caminho**. Cada etapa abre o inspetor. Também é possível escolher os extremos pelo inspetor ou começar pela lista de leituras e vínculos de build.
@@ -151,8 +167,8 @@ O resultado é estático: inclui tipos e alternativas de build, sem afirmar que 
 Para analisar outro projeto sem gravar nele, ou mapear só uma subpasta, use `--out`: o scan analisa exatamente o diretório indicado. Nas consultas do núcleo, passe a mesma pasta `--out`:
 
 ```sh
-project-map scan --out /tmp/mapa-editorial ~/Documentos/editorial-manager
-project-map inspect --out /tmp/mapa-editorial backend/src/editorial_backend/posts/service.py
+souei scan --out /tmp/mapa-app ~/projetos/app
+souei inspect --out /tmp/mapa-app backend/src/editorial_backend/posts/service.py
 ```
 
 Por padrão, `<raiz>/project-map/out/` recebe `project-map.html`, `project-map.json` e `history.json`. O comando cria um `.gitignore` para excluir os relatórios do Git em qualquer pasta de saída dentro de `<raiz>` (padrão ou `--out`), se ainda não houver um ali. `project-map.json` guarda apenas o mapa atual (em formato compacto), sem duplicar `history.json`.
@@ -161,7 +177,7 @@ Use `--no-history` para uma consulta avulsa. Reserve uma saída por projeto.
 
 ## Registro de passagens
 
-`project-map history` lista as passagens registradas em `history.json`. O **hash estrutural** considera caminhos, papéis, linhas, exports, vínculos internos e sinais. A **impressão SHA-256 de conteúdo** considera os caminhos relativos ordenados, o tipo de entrada (arquivo ou link) e os bytes de cada arquivo mapeado, inclusive binários e arquivos grandes. Para links, conta o destino escrito no link. Data, pasta raiz e Git não entram na impressão.
+`souei history` lista as passagens registradas em `history.json`. O **hash estrutural** considera caminhos, papéis, linhas, exports, vínculos internos e sinais. A **impressão SHA-256 de conteúdo** considera os caminhos relativos ordenados, o tipo de entrada (arquivo ou link) e os bytes de cada arquivo mapeado, inclusive binários e arquivos grandes. Para links, conta o destino escrito no link. Data, pasta raiz e Git não entram na impressão.
 
 Rode `scan` antes e depois de uma mudança. Se os scans mostrarem **A → B → A**, o terceiro ganha um novo número e aponta o retorno a A. Isso funciona com edição manual, `git restore`, `checkout` e também sem Git. Um novo commit com conteúdo idêntico registra a mudança de commit. Repetir o mesmo scan não duplica o registro.
 
@@ -176,8 +192,8 @@ O registro depende da preservação de `history.json`. Ele não salva o código-
 ## Comparar commits anteriores ao primeiro scan
 
 ```sh
-project-map scan --commits 5 .
-project-map diff --git
+souei scan --commits 5 .
+souei diff --git
 xdg-open project-map/out/project-map.html
 ```
 
@@ -197,7 +213,7 @@ Em textos UTF-8 analisados, **conteúdo: só LF/CRLF** indica que os bytes coinc
 - Astro: frontmatter e scripts. MDX: imports em uma linha fora de cercas de código. Python: módulos locais, relativos e estrutura `src/`. Go: imports locais por `go.mod` e padrões simples de `go:embed`. Outras linguagens entram no inventário.
 - **Sem dependentes** é uma pista, não uma autorização de remoção. `orphans` mostra candidatos entre módulos JS/TS, componentes e Python. Entradas implícitas, caminhos calculados e convenções de framework podem passar despercebidos. O filtro **Parse parcial** aponta arquivos onde o parser recuperou apenas parte da estrutura.
 
-Verificação dentro de `project-map/`: `go test -p 2 ./...` e `go vet ./...`.
+Verificação: `go test ./...` e `go vet ./...`.
 
 ## Plano de suporte a pacotes Go
 
@@ -210,7 +226,7 @@ Verificação dentro de `project-map/`: `go test -p 2 ./...` e `go vet ./...`.
 
 | Projeto de referência | Resultado esperado para o conteúdo analisado em 16/12/2026 |
 |---|---|
-| Project Map | Reconhecer 1 pacote Go na raiz: `project-map` (`main`) |
+| Souei | Reconhecer 1 pacote Go na raiz: `souei` (`main`) |
 | Ciel Agent | Preservar 40 pacotes JS/TS |
 | Oh My Pi | Preservar 17 pacotes JS/TS |
 | Editorial Manager | Preservar 3 pacotes JS/TS |

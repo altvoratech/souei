@@ -4,7 +4,7 @@ import (
 	"maps"
 	"strings"
 
-	"project-map/internal/ui/css"
+	"github.com/altvoratech/souei/internal/ui/css"
 )
 
 // Tokens keeps only custom properties and font families, with their conditions.

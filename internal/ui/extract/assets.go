@@ -4,8 +4,8 @@ import (
 	"path"
 	"strings"
 
-	"project-map/internal/project"
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/project"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 func (x *extractor) asset(p *project.Project, file, src string) {

@@ -4,7 +4,7 @@ import (
 	"maps"
 	"slices"
 
-	"project-map/internal/diag"
+	"github.com/altvoratech/souei/internal/diag"
 )
 
 // Validate reports broken references and unresolved imports.

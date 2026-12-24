@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 // Contract lists the required structure, styles and tokens of a route or region.

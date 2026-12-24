@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"project-map/internal/ui/capture"
-	"project-map/internal/ui/contract"
-	"project-map/internal/ui/graph"
-	"project-map/internal/ui/store"
+	"github.com/altvoratech/souei/internal/ui/capture"
+	"github.com/altvoratech/souei/internal/ui/contract"
+	"github.com/altvoratech/souei/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/store"
 )
 
 // Compare prepares a page with two projects side by side or, with visual, two captures.

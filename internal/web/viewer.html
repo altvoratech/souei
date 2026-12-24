@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- Visualizador adaptado do Project Map do Editorial Manager. -->
+<!-- Visualizador adaptado do Souei do Editorial Manager. -->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Project Map</title>
+  <title>Souei</title>
   <style>
     :root {
       --bg: #faf9f5;
@@ -795,15 +795,15 @@
       <h2>Comandos</h2>
       <table>
         <tr><th>Comando</th><th>O que faz</th></tr>
-        <tr><td><code>project-map scan --note "antes da limpeza" .</code></td><td>Gera JSON, HTML e um snapshot se o conteúdo, a estrutura ou o commit mudou.</td></tr>
-        <tr><td><code>project-map history</code></td><td>Mostra as impressões registradas e os retornos a conteúdos anteriores, inclusive após expirar o mapa detalhado.</td></tr>
-        <tr><td><code>project-map scan --commits 5 .</code></td><td>Reconstrói a estrutura dos 5 commits mais recentes, incluindo HEAD. Repita a opção para atualizar a seleção do Git.</td></tr>
-        <tr><td><code>project-map impact packages/posts</code></td><td>Mostra consumidores diretos e referências de caminho.</td></tr>
-        <tr><td><code>project-map deps --all packages/cli</code></td><td>Lista dependências diretas e transitivas.</td></tr>
-        <tr><td><code>project-map trace src/app.ts src/lib.ts</code></td><td>Mostra uma cadeia mínima de dependências da origem até o destino.</td></tr>
-        <tr><td><code>project-map inspect packages/client/src/session-html.ts</code></td><td>Mostra os dados de um arquivo ou pacote.</td></tr>
+        <tr><td><code>souei scan --note "antes da limpeza" .</code></td><td>Gera JSON, HTML e um snapshot se o conteúdo, a estrutura ou o commit mudou.</td></tr>
+        <tr><td><code>souei history</code></td><td>Mostra as impressões registradas e os retornos a conteúdos anteriores, inclusive após expirar o mapa detalhado.</td></tr>
+        <tr><td><code>souei scan --commits 5 .</code></td><td>Reconstrói a estrutura dos 5 commits mais recentes, incluindo HEAD. Repita a opção para atualizar a seleção do Git.</td></tr>
+        <tr><td><code>souei impact packages/posts</code></td><td>Mostra consumidores diretos e referências de caminho.</td></tr>
+        <tr><td><code>souei deps --all packages/cli</code></td><td>Lista dependências diretas e transitivas.</td></tr>
+        <tr><td><code>souei trace src/app.ts src/lib.ts</code></td><td>Mostra uma cadeia mínima de dependências da origem até o destino.</td></tr>
+        <tr><td><code>souei inspect packages/client/src/session-html.ts</code></td><td>Mostra os dados de um arquivo ou pacote.</td></tr>
         <tr><td><code>--no-history</code></td><td>Gera o mapa sem gravar snapshot.</td></tr>
-        <tr><td><code>project-map diff</code></td><td>Compara o scan atual com o último scan diferente ou, na ausência dele, com o último commit importado diferente. Use <code>diff --git</code> para comparar os dois últimos commits importados.</td></tr>
+        <tr><td><code>souei diff</code></td><td>Compara o scan atual com o último scan diferente ou, na ausência dele, com o último commit importado diferente. Use <code>diff --git</code> para comparar os dois últimos commits importados.</td></tr>
       </table>
 
       <h2>As abas</h2>
@@ -813,7 +813,7 @@
         <tr><td>Mapa Mental · Estrutura</td><td>Ver as pastas como galhos, com zoom e arraste.</td></tr>
         <tr><td>Mapa Mental · Conexões</td><td>Escolher um arquivo (router, service, agente, componente) e ver quem usa ele (esquerda) e o que ele importa (direita).</td></tr>
         <tr><td>Rastrear</td><td>Escolha dois caminhos ou use os botões do inspetor. Os vínculos de leitura, entrada e geração são inferidos estaticamente. O grafo não representa uma execução.</td></tr>
-        <tr><td>Histórico / Diff</td><td>Escolha A e B na linha do tempo. Clique nas barras para filtrar por pacote ou pasta. Para comparar desde o último commit, rode <code>project-map scan --commits 1 .</code> e selecione <strong>HEAD × Atual</strong>.</td></tr>
+        <tr><td>Histórico / Diff</td><td>Escolha A e B na linha do tempo. Clique nas barras para filtrar por pacote ou pasta. Para comparar desde o último commit, rode <code>souei scan --commits 1 .</code> e selecione <strong>HEAD × Atual</strong>.</td></tr>
       </table>
 
       <h2>Limites (leia antes de apagar)</h2>
@@ -2608,7 +2608,7 @@
           : 'Nenhuma mudança estrutural entre A e B.') + '</div>';
       }
       if (totalChanges === 0 && MAP.meta.commit && headIndex < 0 && histIdxB === currentScan) {
-        groupsHtml += '<div class="hist-banner">Para listar as mudanças locais desde o último commit, rode <code>project-map scan --commits 1 .</code> e reabra o mapa.</div>';
+        groupsHtml += '<div class="hist-banner">Para listar as mudanças locais desde o último commit, rode <code>souei scan --commits 1 .</code> e reabra o mapa.</div>';
       }
 
       const statusNote = MAP.history.status === 'created'

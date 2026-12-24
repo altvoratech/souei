@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"project-map/internal/ui/uitest"
+	"github.com/altvoratech/souei/internal/ui/uitest"
 )
 
 func TestUIAssets(t *testing.T) {

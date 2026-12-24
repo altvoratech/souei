@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"project-map/internal/set"
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/set"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 // ReadText prints the saved outline of a component, of every component in a file
@@ -22,7 +22,7 @@ func ReadText(g *graph.Graph, query string) (string, error) {
 		}
 	}
 	if len(keys) == 0 {
-		return "", fmt.Errorf("componente ou arquivo não encontrado: %s\nProcure com: project-map ui search '%s'", query, query)
+		return "", fmt.Errorf("componente ou arquivo não encontrado: %s\nProcure com: souei ui search '%s'", query, query)
 	}
 	usedBy, routes := map[string][]string{}, map[string][]string{}
 	for k, c := range g.Components {

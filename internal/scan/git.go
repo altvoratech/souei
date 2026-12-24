@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"project-map/internal/project"
+	"github.com/altvoratech/souei/internal/project"
 )
 
 func git(root string, args ...string) *exec.Cmd {

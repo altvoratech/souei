@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"project-map/internal/project"
+	"github.com/altvoratech/souei/internal/project"
 )
 
 func (r *resolver) parseGo(f *project.File, b []byte) {

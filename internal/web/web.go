@@ -10,8 +10,8 @@ import (
 	"io"
 	"os"
 
-	"project-map/internal/diag"
-	"project-map/internal/files"
+	"github.com/altvoratech/souei/internal/diag"
+	"github.com/altvoratech/souei/internal/files"
 )
 
 // Pages are complete offline documents. The only contract with Go is the JSON

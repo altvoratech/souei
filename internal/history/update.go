@@ -6,10 +6,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"project-map/internal/files"
-	"project-map/internal/progress"
-	"project-map/internal/project"
-	"project-map/internal/scan"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/progress"
+	"github.com/altvoratech/souei/internal/project"
+	"github.com/altvoratech/souei/internal/scan"
 )
 
 // Update records p in the history saved at name and returns it. It also sets the

@@ -6,8 +6,8 @@ import (
 	"maps"
 	"slices"
 
-	"project-map/internal/files"
-	"project-map/internal/set"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/set"
 )
 
 // Print lists the visits recorded in the history saved at name.
@@ -51,7 +51,7 @@ func PrintDiff(name string, gitDiff bool) error {
 	if gitDiff {
 		versions = h.Commits
 		if len(versions) < 2 {
-			return errors.New("importe pelo menos dois commits com project-map scan --commits 2 .")
+			return errors.New("importe pelo menos dois commits com souei scan --commits 2 .")
 		}
 	} else if len(versions) > 0 {
 		// Match the viewer: skip identical trees, including a clean HEAD.
@@ -66,7 +66,7 @@ func PrintDiff(name string, gitDiff bool) error {
 	}
 	n := len(versions)
 	if n < 2 {
-		return errors.New("faltam versões para comparar; use project-map scan --commits 2 . ou faça outro scan após mudanças")
+		return errors.New("faltam versões para comparar; use souei scan --commits 2 . ou faça outro scan após mudanças")
 	}
 	a, b := versions[n-2].Files, versions[n-1].Files
 	for _, file := range set.Sorted(append(slices.Collect(maps.Keys(a)), slices.Collect(maps.Keys(b))...)) {

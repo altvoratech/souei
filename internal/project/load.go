@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"project-map/internal/files"
+	"github.com/altvoratech/souei/internal/files"
 )
 
 // Load reads and checks a saved map.
 func Load(name string) (*Project, error) {
 	var p Project
 	if e := files.ReadJSON(name, &p); e != nil {
-		return nil, fmt.Errorf("%w (rode project-map scan primeiro)", e)
+		return nil, fmt.Errorf("%w (rode souei scan primeiro)", e)
 	}
 	if p.Meta.Version < 0 || p.Meta.Version > 1 || p.Files == nil || p.Workspaces == nil {
 		return nil, fmt.Errorf("%s: mapa incompatível", name)

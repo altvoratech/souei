@@ -7,12 +7,12 @@ import (
 	"slices"
 	"strings"
 
-	"project-map/internal/diag"
-	"project-map/internal/files"
-	"project-map/internal/ui/graph"
-	"project-map/internal/ui/preview"
-	"project-map/internal/ui/query"
-	"project-map/internal/web"
+	"github.com/altvoratech/souei/internal/diag"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/preview"
+	"github.com/altvoratech/souei/internal/ui/query"
+	"github.com/altvoratech/souei/internal/web"
 )
 
 const (

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"project-map/internal/project"
-	"project-map/internal/set"
+	"github.com/altvoratech/souei/internal/project"
+	"github.com/altvoratech/souei/internal/set"
 )
 
 type manifest struct {

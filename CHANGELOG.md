@@ -1,4 +1,10 @@
-# Histórico do Project Map
+# Histórico do Souei
+
+## 0.1.0
+
+- O Project Map passa a se chamar **Souei**, e o comando, `souei`. Os mapas continuam em `project-map/out/`, com os mesmos nomes de arquivo.
+- Instalação por projeto com `npm install --save-dev @altvoratech/souei`, com binários para Linux, macOS e Windows.
+- Licença MIT e `souei --version`.
 
 ## 2026-12-24 — Código organizado por responsabilidade
 

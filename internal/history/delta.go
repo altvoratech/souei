@@ -5,7 +5,7 @@ import (
 	"maps"
 	"slices"
 
-	"project-map/internal/project"
+	"github.com/altvoratech/souei/internal/project"
 )
 
 type wireSnapshot struct {

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"slices"
 
-	"project-map/internal/project"
+	"github.com/altvoratech/souei/internal/project"
 )
 
 // Stamp identifies a visit. The journal retains identity and provenance after detailed file maps expire.

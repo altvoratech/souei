@@ -3,7 +3,7 @@ package graph
 import (
 	"encoding/json"
 
-	"project-map/internal/ui/css"
+	"github.com/altvoratech/souei/internal/ui/css"
 )
 
 // Wire is the saved form of Node. It leaves out what the tree already says:

@@ -21,9 +21,9 @@ import (
 	"github.com/tidwall/jsonc"
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 
-	"project-map/internal/progress"
-	"project-map/internal/project"
-	"project-map/internal/set"
+	"github.com/altvoratech/souei/internal/progress"
+	"github.com/altvoratech/souei/internal/project"
+	"github.com/altvoratech/souei/internal/set"
 )
 
 // Visitor sees what the analysis already has in hand, so other maps of the project do

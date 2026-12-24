@@ -3,10 +3,10 @@ package graph_test
 import (
 	"testing"
 
-	"project-map/internal/ui/css"
-	"project-map/internal/ui/graph"
-	"project-map/internal/ui/tailwind"
-	"project-map/internal/ui/uitest"
+	"github.com/altvoratech/souei/internal/ui/css"
+	"github.com/altvoratech/souei/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/tailwind"
+	"github.com/altvoratech/souei/internal/ui/uitest"
 )
 
 func TestUIFilters(t *testing.T) {

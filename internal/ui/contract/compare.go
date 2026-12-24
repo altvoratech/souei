@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"project-map/internal/diag"
+	"github.com/altvoratech/souei/internal/diag"
 )
 
 // Compare returns what a requires and b does not meet.

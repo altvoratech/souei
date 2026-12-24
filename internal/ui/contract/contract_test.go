@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"project-map/internal/ui/graph"
-	"project-map/internal/ui/uitest"
+	"github.com/altvoratech/souei/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/uitest"
 )
 
 func TestUICompare(t *testing.T) {

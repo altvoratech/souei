@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 // Box is a rendered element, its position and computed style.

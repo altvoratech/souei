@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"slices"
 
-	"project-map/internal/files"
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 // Index is the entry point of a saved UI map. Component trees live in one part
@@ -146,7 +146,7 @@ func removeLegacyManifest(name string) error {
 func Load(name string) (*graph.Graph, error) {
 	g, e := loadParts(Locate(name))
 	if e != nil {
-		return nil, fmt.Errorf("%w (execute project-map ui scan .)", e)
+		return nil, fmt.Errorf("%w (execute souei ui scan .)", e)
 	}
 	for route, keys := range g.Routes {
 		for _, k := range keys {

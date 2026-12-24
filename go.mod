@@ -1,6 +1,8 @@
-module project-map
+module github.com/altvoratech/souei
 
 go 1.24.0
+
+toolchain go1.27.5
 
 require (
 	github.com/chromedp/cdproto v0.0.0-20250724212937-08a3db8b4327

@@ -3,7 +3,7 @@ package history
 import (
 	"encoding/json"
 
-	"project-map/internal/project"
+	"github.com/altvoratech/souei/internal/project"
 )
 
 // Document is the map together with its history, as embedded in the offline page.

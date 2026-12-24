@@ -3,7 +3,7 @@ package graph
 import (
 	"strings"
 
-	"project-map/internal/set"
+	"github.com/altvoratech/souei/internal/set"
 )
 
 // Entry summarizes a component: its lines and the components it uses.

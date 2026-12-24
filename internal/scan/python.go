@@ -4,7 +4,7 @@ import (
 	"path"
 	"strings"
 
-	"project-map/internal/project"
+	"github.com/altvoratech/souei/internal/project"
 )
 
 func (r *resolver) python(f *project.File, mod, symbol string) {

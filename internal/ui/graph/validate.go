@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"project-map/internal/diag"
+	"github.com/altvoratech/souei/internal/diag"
 )
 
 // Validate reports broken references and what static analysis cannot decide.

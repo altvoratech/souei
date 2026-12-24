@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"project-map/internal/history"
-	"project-map/internal/project"
-	"project-map/internal/testkit"
+	"github.com/altvoratech/souei/internal/history"
+	"github.com/altvoratech/souei/internal/project"
+	"github.com/altvoratech/souei/internal/testkit"
 )
 
 func assertSnapshotFilesEqual(t *testing.T, label string, got, want map[string]history.Structure) {

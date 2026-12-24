@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"project-map/internal/project"
+	"github.com/altvoratech/souei/internal/project"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )

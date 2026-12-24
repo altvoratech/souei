@@ -7,7 +7,7 @@ import (
 	"maps"
 	"strings"
 
-	"project-map/internal/diag"
+	"github.com/altvoratech/souei/internal/diag"
 )
 
 // Diff compares two capture directories. Any different pixel counts.

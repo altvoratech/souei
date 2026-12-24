@@ -11,8 +11,8 @@ import (
 	"slices"
 	"strings"
 
-	"project-map/internal/ui/graph"
-	"project-map/internal/ui/tailwind"
+	"github.com/altvoratech/souei/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/tailwind"
 )
 
 var safeProp = regexp.MustCompile(`^(--[a-zA-Z0-9_-]+|[a-z][a-z-]*)$`)
@@ -21,7 +21,7 @@ var safeValue = regexp.MustCompile(`^[a-zA-Z0-9 ,.#()/%_+'"-]+$`)
 
 // HTML renders a route as wireframe, reconstructed or captured, which shows shot.
 func HTML(g *graph.Graph, route, region, mode string, images graph.Map, shot []byte) (string, error) {
-	head := `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'"><title>Project Map · ` + html.EscapeString(mode) + `</title>`
+	head := `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'"><title>Souei · ` + html.EscapeString(mode) + `</title>`
 	if mode == "captured" {
 		if len(shot) == 0 {
 			return "", fmt.Errorf("snapshot ausente")

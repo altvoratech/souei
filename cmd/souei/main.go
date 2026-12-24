@@ -1,4 +1,4 @@
-// Command project-map maps a project and its interface into offline pages.
+// Command souei maps a project and its interface into offline pages.
 package main
 
 import (
@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"project-map/internal/cli"
+	"github.com/altvoratech/souei/internal/cli"
 )
 
 func main() {

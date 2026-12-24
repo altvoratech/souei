@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 func (c *Contract) rules(prefix string, n *graph.Node) {

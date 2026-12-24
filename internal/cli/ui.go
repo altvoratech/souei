@@ -8,17 +8,17 @@ import (
 	"path/filepath"
 	"strings"
 
-	"project-map/internal/diag"
-	"project-map/internal/files"
-	"project-map/internal/ui/capture"
-	"project-map/internal/ui/contract"
-	"project-map/internal/ui/extract"
-	"project-map/internal/ui/graph"
-	"project-map/internal/ui/page"
-	"project-map/internal/ui/preview"
-	"project-map/internal/ui/query"
-	"project-map/internal/ui/store"
-	"project-map/internal/web"
+	"github.com/altvoratech/souei/internal/diag"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/ui/capture"
+	"github.com/altvoratech/souei/internal/ui/contract"
+	"github.com/altvoratech/souei/internal/ui/extract"
+	"github.com/altvoratech/souei/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/page"
+	"github.com/altvoratech/souei/internal/ui/preview"
+	"github.com/altvoratech/souei/internal/ui/query"
+	"github.com/altvoratech/souei/internal/ui/store"
+	"github.com/altvoratech/souei/internal/web"
 )
 
 type uiOptions struct {
@@ -101,7 +101,7 @@ func (o *uiOptions) locate() error {
 	}
 	if o.cmd == "search" || o.cmd == "read" {
 		if strings.TrimSpace(o.pos) == "" {
-			return fmt.Errorf("uso: project-map ui %s <alvo>", o.cmd)
+			return fmt.Errorf("uso: souei ui %s <alvo>", o.cmd)
 		}
 		if o.limit < 1 || o.maxBytes < 0 {
 			return fmt.Errorf("--limit deve ser positivo e --max-bytes, zero ou mais")

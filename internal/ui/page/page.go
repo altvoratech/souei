@@ -2,10 +2,10 @@
 package page
 
 import (
-	"project-map/internal/diag"
-	"project-map/internal/ui/capture"
-	"project-map/internal/ui/graph"
-	"project-map/internal/web"
+	"github.com/altvoratech/souei/internal/diag"
+	"github.com/altvoratech/souei/internal/ui/capture"
+	"github.com/altvoratech/souei/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/web"
 )
 
 // Page is what interface.html receives.

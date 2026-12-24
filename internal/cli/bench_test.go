@@ -4,16 +4,16 @@ import (
 	"path/filepath"
 	"testing"
 
-	"project-map/internal/files"
-	"project-map/internal/project"
-	"project-map/internal/scan"
-	"project-map/internal/testkit"
-	"project-map/internal/ui/extract"
-	"project-map/internal/ui/page"
-	"project-map/internal/ui/preview"
-	"project-map/internal/ui/store"
-	"project-map/internal/ui/uitest"
-	"project-map/internal/web"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/project"
+	"github.com/altvoratech/souei/internal/scan"
+	"github.com/altvoratech/souei/internal/testkit"
+	"github.com/altvoratech/souei/internal/ui/extract"
+	"github.com/altvoratech/souei/internal/ui/page"
+	"github.com/altvoratech/souei/internal/ui/preview"
+	"github.com/altvoratech/souei/internal/ui/store"
+	"github.com/altvoratech/souei/internal/ui/uitest"
+	"github.com/altvoratech/souei/internal/web"
 )
 
 func BenchmarkStore(b *testing.B) {

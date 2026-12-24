@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"project-map/internal/project"
+	"github.com/altvoratech/souei/internal/project"
 )
 
 // These are path references, not imports. Keep them separate so a deploy

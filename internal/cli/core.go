@@ -12,12 +12,12 @@ import (
 	"strconv"
 	"strings"
 
-	"project-map/internal/files"
-	"project-map/internal/history"
-	"project-map/internal/progress"
-	"project-map/internal/project"
-	"project-map/internal/scan"
-	"project-map/internal/web"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/history"
+	"github.com/altvoratech/souei/internal/progress"
+	"github.com/altvoratech/souei/internal/project"
+	"github.com/altvoratech/souei/internal/scan"
+	"github.com/altvoratech/souei/internal/web"
 )
 
 type coreOptions struct {
@@ -33,7 +33,7 @@ type coreOptions struct {
 func parseCore(cmd string, args []string) (*coreOptions, error) {
 	help, ok := commandHelp[cmd]
 	if !ok {
-		return nil, fmt.Errorf("comando desconhecido: %s\nVeja os comandos com project-map --help", cmd)
+		return nil, fmt.Errorf("comando desconhecido: %s\nVeja os comandos com souei --help", cmd)
 	}
 	o := &coreOptions{cmd: cmd, help: help + commonOptions}
 	out := ""

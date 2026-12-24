@@ -8,11 +8,11 @@ import (
 	"reflect"
 	"testing"
 
-	"project-map/internal/testkit"
-	"project-map/internal/ui/extract"
-	"project-map/internal/ui/graph"
-	"project-map/internal/ui/uitest"
-	"project-map/internal/web"
+	"github.com/altvoratech/souei/internal/testkit"
+	"github.com/altvoratech/souei/internal/ui/extract"
+	"github.com/altvoratech/souei/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/uitest"
+	"github.com/altvoratech/souei/internal/web"
 )
 
 func FuzzManifest(f *testing.F) {

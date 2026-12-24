@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	"project-map/internal/files"
-	"project-map/internal/history"
-	"project-map/internal/project"
-	"project-map/internal/scan"
-	"project-map/internal/testkit"
-	"project-map/internal/ui/store"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/history"
+	"github.com/altvoratech/souei/internal/project"
+	"github.com/altvoratech/souei/internal/scan"
+	"github.com/altvoratech/souei/internal/testkit"
+	"github.com/altvoratech/souei/internal/ui/store"
 )
 
 func TestHistoryAndHTML(t *testing.T) {

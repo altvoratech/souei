@@ -5,8 +5,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"project-map/internal/files"
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 // IndexNames lists the indexes that can be written separately.

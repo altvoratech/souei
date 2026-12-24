@@ -4,7 +4,7 @@ package graph
 import (
 	"fmt"
 
-	"project-map/internal/ui/css"
+	"github.com/altvoratech/souei/internal/ui/css"
 )
 
 // Source is the range of a node in its file, counted from 1.

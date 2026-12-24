@@ -3,7 +3,7 @@ package extract
 import (
 	ts "github.com/tree-sitter/go-tree-sitter"
 
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 func nodeAt(file, tag, kind string, n *ts.Node) *graph.Node {

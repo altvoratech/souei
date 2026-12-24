@@ -9,9 +9,9 @@ import (
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 
-	"project-map/internal/scan"
-	"project-map/internal/ui/css"
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/scan"
+	"github.com/altvoratech/souei/internal/ui/css"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 // extractor builds the UI graph while the core analysis walks the project, so each

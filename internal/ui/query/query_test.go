@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"project-map/internal/ui/extract"
-	"project-map/internal/ui/uitest"
+	"github.com/altvoratech/souei/internal/ui/extract"
+	"github.com/altvoratech/souei/internal/ui/uitest"
 )
 
 func TestEarlyReturns(t *testing.T) {

@@ -1,7 +1,7 @@
 package extract
 
 import (
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 func layout(n *graph.Node) {

@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"project-map/internal/diag"
+	"github.com/altvoratech/souei/internal/diag"
 )
 
 // Verify compares a preview with a captured reference, or with address, in Chromium.
 func Verify(original, address, file, views string) ([]diag.Difference, error) {
-	tmp, e := os.MkdirTemp("", "project-map-verify-*")
+	tmp, e := os.MkdirTemp("", "souei-verify-*")
 	if e != nil {
 		return nil, e
 	}

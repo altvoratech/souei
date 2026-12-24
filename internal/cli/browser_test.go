@@ -17,11 +17,11 @@ import (
 
 	"github.com/chromedp/chromedp"
 
-	"project-map/internal/files"
-	"project-map/internal/testkit"
-	"project-map/internal/ui/capture"
-	"project-map/internal/ui/store"
-	"project-map/internal/ui/uitest"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/testkit"
+	"github.com/altvoratech/souei/internal/ui/capture"
+	"github.com/altvoratech/souei/internal/ui/store"
+	"github.com/altvoratech/souei/internal/ui/uitest"
 )
 
 func TestUIComparison(t *testing.T) {

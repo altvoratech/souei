@@ -12,10 +12,10 @@ import (
 	"slices"
 	"strings"
 
-	"project-map/internal/files"
-	"project-map/internal/project"
-	"project-map/internal/ui/capture"
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/project"
+	"github.com/altvoratech/souei/internal/ui/capture"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 // Embed adds local images, source code and captures, so the page works anywhere.

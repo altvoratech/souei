@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"project-map/internal/files"
-	"project-map/internal/scan"
-	"project-map/internal/testkit"
+	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/scan"
+	"github.com/altvoratech/souei/internal/testkit"
 )
 
 func TestScansNeverReplacePreviousVisits(t *testing.T) {

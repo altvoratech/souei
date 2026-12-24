@@ -14,7 +14,7 @@ import (
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 
-	"project-map/internal/files"
+	"github.com/altvoratech/souei/internal/files"
 )
 
 // DefaultViews are the screen sizes used without --views.

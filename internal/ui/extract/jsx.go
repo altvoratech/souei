@@ -6,7 +6,7 @@ import (
 
 	ts "github.com/tree-sitter/go-tree-sitter"
 
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 func jsx(parent *graph.Node, n *ts.Node, b []byte) {

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"project-map/internal/set"
-	"project-map/internal/ui/graph"
+	"github.com/altvoratech/souei/internal/set"
+	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
 // brief describes a node in one line, without the file it shares with its component.
@@ -129,6 +129,6 @@ func SearchText(g *graph.Graph, query string, limit int) string {
 	if len(hits) > limit {
 		fmt.Fprintf(&buf, "%d de %d resultados. Use --limit para ver mais.\n", limit, len(hits))
 	}
-	buf.WriteString("Abra um deles com: project-map ui read '<componente>'\n")
+	buf.WriteString("Abra um deles com: souei ui read '<componente>'\n")
 	return buf.String()
 }

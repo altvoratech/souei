@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"project-map/internal/testkit"
+	"github.com/altvoratech/souei/internal/testkit"
 )
 
 func TestAgentDirectoriesExcluded(t *testing.T) {
