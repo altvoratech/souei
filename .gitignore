@@ -1,5 +1,8 @@
 /project-map
-/project-map.exe
 /out/
-/digest/digest-*.html
-/sessions/session-*.html
+/dist/
+node_modules/
+
+# Exportações de sessões são privadas.
+/*session-*.html
+/digest-*.html

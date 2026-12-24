@@ -1,0 +1,83 @@
+// Package extract builds the interface map of React and Next.js projects.
+package extract
+
+import (
+	"maps"
+	"path"
+	"path/filepath"
+	"slices"
+
+	tree_sitter "github.com/tree-sitter/go-tree-sitter"
+
+	"project-map/internal/scan"
+	"project-map/internal/ui/css"
+	"project-map/internal/ui/graph"
+)
+
+// extractor builds the UI graph while the core analysis walks the project, so each
+// file is read and parsed only once.
+type extractor struct {
+	graph    *graph.Graph
+	defaults graph.Map            // file → component of its default export
+	imports  map[string]graph.Map // file → local name → "spec#export", and "@spec" → file
+	urls     [][2]string          // stylesheet, url
+}
+
+func newExtractor() *extractor {
+	return &extractor{graph: graph.New(), defaults: graph.Map{}, imports: map[string]graph.Map{}}
+}
+
+func (x *extractor) Stylesheet(file string, src []byte) {
+	x.graph.CSS = append(x.graph.CSS, css.Parse(file, string(src))...)
+	for _, url := range css.Resources(string(src)) {
+		x.urls = append(x.urls, [2]string{file, url})
+	}
+}
+
+func (x *extractor) Tree(file string, root *tree_sitter.Node, src []byte) {
+	if ext := path.Ext(file); ext == ".tsx" || ext == ".jsx" {
+		x.extract(file, root, src)
+	}
+}
+
+func (x *extractor) Import(file, spec, target string) {
+	if x.imports[file] != nil {
+		x.imports[file]["@"+spec] = target
+	}
+}
+
+// Scan analyzes root and returns its interface. Files under out, if any, are
+// its own reports and are skipped.
+func Scan(root, out string) (*graph.Graph, error) {
+	root, e := filepath.Abs(root)
+	if e != nil {
+		return nil, e
+	}
+	if out != "" {
+		if out, e = filepath.Abs(out); e != nil {
+			return nil, e
+		}
+	}
+	x := newExtractor()
+	p, e := scan.RunWith(root, out, nil, x)
+	if e != nil {
+		return nil, e
+	}
+	g := x.graph
+	x.resources(p)
+	g.Sources = graph.Map{}
+	for _, c := range g.Components {
+		file := c.Source.File
+		g.Sources[file] = p.Files[file].Digest
+	}
+	for _, k := range slices.Sorted(maps.Keys(p.Files)) {
+		for _, s := range p.Files[k].Signals {
+			if s == "parse parcial" || s == "acima de 4 MiB" {
+				g.Warnings = append(g.Warnings, k+": "+s)
+			}
+		}
+	}
+	x.link()
+	x.routes()
+	return g, nil
+}

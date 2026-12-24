@@ -1,0 +1,1 @@
+export default function Page(){return <section className="relative h-[78svh]"><img className="absolute inset-0 object-cover" src="/cover.png"/><div className="absolute inset-0 bg-[linear-gradient(90deg,black,transparent)]"/><div className="absolute inset-0"><h1>Title</h1></div></section>}

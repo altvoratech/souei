@@ -1,5 +1,41 @@
 # Histórico do Project Map
 
+## 2026-12-24 — Código organizado por responsabilidade
+
+- O código passa a ficar em `cmd/project-map` e `internal/`, com um pacote por responsabilidade. O comando de build mudou para `go build -o DESTINO ./cmd/project-map`.
+- `ui` com um comando inexistente informa que ele não existe, em vez de "alvo não encontrado".
+
+## 2026-12-24 — Condições de CSS e de retorno antecipado
+
+- O CSS deixa de ser lido por regex. As regras mantêm a ordem e o `@media`, `@supports` ou `@layer` em que estão, com suporte a aninhamento, comentários, strings e diretivas do Tailwind. A prévia não aplica mais regras condicionais como se valessem sempre.
+- `if (...) return` e `switch` aparecem como condições na árvore, nos blocos, em `ui read` e em `ui tree`. O que vem depois do retorno é marcado como "senão".
+- O mapa salvo passa à versão 3. Rode `ui scan` de novo.
+
+## 2026-12-24 — Mapa de interface dividido e navegável
+
+- `ui scan` troca o `ui/manifest.json` único por `ui/index.json`, um JSON por arquivo-fonte em `ui/components/` e `ui/styles.json`, sem campos repetidos. O próximo `ui scan` remove o arquivo antigo.
+- Novos comandos `ui search` e `ui read`, com limite de bytes na saída.
+- O HTML expande os componentes no lugar, encaixa a página nos layouts e ganha busca, filtros, inspetor e visão em blocos. Os diagnósticos separam problemas de limites da análise.
+- `ui components` e `indexes --components` listam linhas e dependências. A árvore completa fica em `ui read` e `ui inspect`.
+
+## 2026-12-24 — Mapas sempre na raiz do projeto
+
+- `scan` e `ui scan` executados numa subpasta, ou com uma subpasta como alvo, analisam o projeto inteiro e salvam em `project-map/out/` na raiz do repositório Git. Antes, criavam um `project-map/out/` na subpasta.
+- As consultas, `--target` e `--reference` localizam o mapa pela mesma regra. Sem Git, a raiz continua sendo o diretório indicado.
+- Com `--out`, o scan continua analisando exatamente o diretório indicado.
+
+## 2026-12-24 — Consultas do mapa salvo e exportação de interfaces
+
+- `scan` continua gerando HTML, JSON e histórico. O novo `export` recria o HTML a partir do mapa salvo.
+- `ui scan` gera o HTML da interface e o mapa. Com `--all`, inclui índices, validação e previews. Consultas usam o mapa salvo; `--input` seleciona outro JSON e `--refresh` solicita atualização.
+- Adicionados índices seletivos, validação, exportação HTML independente, previews e comparação com captura real.
+
+## 2026-12-24 — Interfaces JSX/TSX e comparação visual
+
+- Adicionado `project-map ui` para consultar rotas, componentes, regiões, estilos e recursos, gerar contexto e verificar contratos estáticos.
+- Captura opcional com Chromium e comparação de estrutura, caixas, estilos e pixels por resolução.
+- O visualizador offline abre o manifesto de interface e exibe duas capturas lado a lado. O scan comum não abre navegador.
+
 ## 2026-12-17 — Compactação do histórico por deltas e redução dos JSONs
 
 - `project-map.json` agora armazena apenas o grafo atual (`meta`, `files`,

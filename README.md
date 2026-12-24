@@ -1,6 +1,6 @@
 # Project Map
 
-CLI local em Go. O visualizador offline foi adaptado do `project-map.mjs` do Editorial Manager. O analisador não executa o código do projeto, não inicia servidor e não chama modelos.
+CLI local em Go. O visualizador offline foi adaptado do `project-map.mjs` do Editorial Manager. O analisador estático não executa o código do projeto, não inicia servidor e não chama modelos.
 
 [Histórico de mudanças](CHANGELOG.md) · [Plano de suporte a pacotes Go](#plano-de-suporte-a-pacotes-go)
 
@@ -13,21 +13,104 @@ cd ~/projetos/project-map
 go test -p 2 ./...
 go vet ./...
 mkdir -p "$HOME/.local/bin"
-go build -p 2 -o "$HOME/.local/bin/project-map" .
+go build -p 2 -o "$HOME/.local/bin/project-map" ./cmd/project-map
 ```
 
 Com `~/.local/bin` no `PATH`, execute `project-map` em qualquer diretório. Para atualizar o binário, repita o build.
+
+## Organização do código
+
+Cada diretório é um pacote Go com uma responsabilidade. As dependências vão só de cima para baixo:
+
+| Pasta | Responsabilidade |
+|---|---|
+| `cmd/project-map` | Ponto de entrada |
+| `internal/cli` | Lê os comandos e liga os pacotes |
+| `internal/scan` | Inventário, análise de imports e leitura de commits |
+| `internal/project` | Modelo do mapa, consultas de dependência e validação |
+| `internal/history` | Versões, deltas e comparação |
+| `internal/web` | Páginas HTML offline e a inserção dos dados |
+| `internal/ui/extract` | Lê JSX, rotas e estilos durante a análise |
+| `internal/ui/graph` | Modelo do mapa de interface |
+| `internal/ui/css`, `tailwind` | Leitura de CSS e das classes |
+| `internal/ui/store` | Índice e partes em JSON |
+| `internal/ui/query`, `contract`, `preview`, `capture`, `page` | Consultas, contratos, prévias, Chromium e dados da página |
+| `internal/files`, `set`, `diag`, `progress` | Apoio |
+
+`scan`, `project` e `history` não conhecem a interface. `ui/extract` participa da análise como visitante (`scan.Visitor`), por isso cada arquivo é lido uma só vez. As páginas em `internal/web` recebem apenas JSON, no lugar de `{{MAP_DATA}}`.
+
+## Interfaces React e Next.js
+
+As consultas `ui` leem o último mapa salvo. Para atualizar, execute `ui scan` ou use `--refresh`. O Tree-sitter identifica JSX/TSX, instâncias, props, condições e rotas do App Router. Regiões e composição são inferências, não medições. Cada regra de CSS guarda a posição e as condições ao redor, como `@media` e `@supports`. As classes originais ficam nas props; o extrator cobre um subconjunto de Tailwind e CSS, sem simular a cascata. Expressões dinâmicas, componentes indiretos e layouts dependentes de dados podem ficar sem resolução.
+
+```sh
+project-map ui scan .
+project-map ui routes
+project-map ui search "botão salvar"
+project-map ui read HomeContent
+project-map ui tree /
+project-map ui inspect / --region hero
+project-map ui styles / --region hero
+project-map ui assets /
+project-map ui context / --region hero --format markdown --budget 16000
+project-map ui contract / --region hero --out home.ui.json
+project-map ui check --contract home.ui.json --target .
+project-map ui diff --reference ../original --target . --route /
+```
+
+### Arquivos gerados
+
+- `scan` gera o HTML, o mapa em JSON e o histórico. `export` recria o HTML a partir do mapa salvo, sem reanalisar o projeto.
+- `ui scan` gera `project-map/out/project-map-ui.html` e o mapa em `project-map/out/ui/`: `index.json` (rotas, recursos e, por arquivo, os componentes com linhas e dependências), `components/<arquivo>.json` (a árvore de cada arquivo-fonte) e `styles.json`. Para encontrar algo, leia o índice e abra só a parte necessária, ou use `ui search` e `ui read`. O índice guarda o hash de cada parte: se elas não forem do mesmo scan, a consulta pede um novo `ui scan`. `ui scan . --all` inclui índices, relatório de validação e previews estáticos, sem navegador.
+- Use `--input arquivo.json` para consultar sem reanalisar a origem. Em `ui diff` e `ui check`, os projetos precisam ter um `ui scan` salvo. Para saídas personalizadas, informe o caminho de `ui/index.json`.
+- `--root DIR` localiza código e recursos. Mapas no formato antigo (`ui/manifest.json`) exigem um novo `ui scan`, que remove esse arquivo. O orçamento do contexto é em caracteres (0 desativa). Revise os dados antes de compartilhar.
+
+```sh
+project-map ui indexes --routes --components
+project-map ui tokens
+project-map ui assets / --region hero
+project-map ui validate --strict
+project-map ui validate --format html
+project-map ui export
+xdg-open project-map/out/project-map-ui.html
+project-map ui export --route / --region hero --portable --include-source --out hero.html
+project-map ui export --stdout > interface.html
+project-map ui preview / --mode wireframe
+project-map ui preview / --mode reconstructed --embed-assets
+project-map ui export --reference ../original --target . --route /
+```
+
+O HTML dedicado abre cada rota com os componentes expandidos no lugar, dentro dos layouts. **Estrutura** mostra a árvore e **Blocos**, um esboço das caixas. A busca procura em nomes, textos, classes e arquivos. **Diagnósticos** separa problemas de limites da análise estática. Um `if (...) return` ou `switch` aparece como condição, e o que vem depois do retorno, como "senão". A prévia reconstruída é uma aproximação: não executa React, presume o ramo verdadeiro de condições desconhecidas (e falso no retorno antecipado) e resolve parte do CSS. Regras em `@media` entram nela só quando a condição é a largura mínima de um breakpoint padrão do Tailwind. `--portable` incorpora recursos locais suportados sem baixar fontes externas. Para incluir capturas, use `--include-snapshots --snapshots DIR --views 390x844`. Os índices ficam em `ui/indexes/`; as prévias em `ui/previews/`. A validação sinaliza HTMLs padrão desatualizados sem regenerá-los.
+
+O contrato v1 verifica requisitos da referência, incluindo classes, camadas e tokens globais. Texto e URL da imagem podem mudar. A comparação estática é sensível a mudanças de estrutura e classes mesmo quando o resultado visual é equivalente. Um PASS não prova equivalência visual.
+
+### Comparar renderizações
+
+`ui capture` e `ui verify` precisam de Chrome/Chromium. A captura executa a página sem iniciar a aplicação. A verificação serve a prévia em um servidor temporário local com scripts da página bloqueados. Use aplicações confiáveis já em execução, no mesmo estado, com dados e fontes estáveis.
+
+```sh
+project-map ui capture --url http://localhost:3000 --route / --views 390x844,1366x768 --out referencia
+project-map ui capture --url http://localhost:3001 --route / --views 390x844,1366x768 --out destino
+project-map ui check --visual --reference referencia --target destino --views 390x844,1366x768
+project-map ui export --visual --reference referencia --target destino --views 390x844,1366x768
+project-map ui preview / --mode captured --snapshots referencia --views 390x844 --out real.html
+project-map ui verify --reference referencia --preview project-map/out/ui/previews/home.html --views 390x844
+```
+
+Cada resolução gera PNG e JSON com a imagem, caixas e estilos computados. A comparação é estrita: até um pixel diferente reprova. Sem `--views`, os perfis são 390x844, 768x1024, 1366x768, 1440x900 e 1920x1080. Se houver divergências, a CLI retorna código não zero. Para incluir os testes de navegador: `UI_BROWSER=1 go test ./...`.
 
 ## Uso
 
 Use `project-map --help` para ver o guia rápido. Cada comando tem exemplos próprios: `project-map help scan` e `project-map scan --help` mostram a mesma ajuda.
 
-Na raiz do projeto que quer analisar:
+Em qualquer pasta do projeto que quer analisar:
 
 ```sh
 project-map scan .
 xdg-open project-map/out/project-map.html
 ```
+
+`scan` e `ui scan` sempre analisam o projeto inteiro e salvam em `project-map/out/` na raiz do repositório Git mais próximo, mesmo se executados numa subpasta ou se receberem uma como alvo. As consultas localizam o mapa pela mesma regra. Sem Git, a raiz é o diretório indicado. O `xdg-open` acima considera que você está na raiz.
 
 Durante o scan, a animação mostra a etapa, o contador de arquivos, o tempo e o projeto. Use `NO_COLOR=1 project-map scan .` para desligar as cores. A animação só aparece se `stderr` for um terminal interativo.
 
@@ -65,7 +148,7 @@ O caminho passa pelo gerador de `viewer.generated.json`, pela entrada do build e
 
 O resultado é estático: inclui tipos e alternativas de build, sem afirmar que a aplicação percorre esse caminho em execução. `inspect` detalha as relações especiais em `buildEdges`: `read` (leitura), `entry` (entrada de build) e `generated` (gerador inferido, com o nome do artefato em `output`). Essas dependências participam de `deps`, `impact`, `orphans` e do mapa mental.
 
-Para analisar outro projeto sem gravar nele, passe a mesma pasta `--out` nas consultas:
+Para analisar outro projeto sem gravar nele, ou mapear só uma subpasta, use `--out`: o scan analisa exatamente o diretório indicado. Nas consultas do núcleo, passe a mesma pasta `--out`:
 
 ```sh
 project-map scan --out /tmp/mapa-editorial ~/Documentos/editorial-manager
@@ -122,7 +205,7 @@ Verificação dentro de `project-map/`: `go test -p 2 ./...` e `go vet ./...`.
 
 1. **Registrar a referência antes de alterar o scanner.** Comparar scans do mesmo conteúdo em saídas separadas. Guardar os nomes dos pacotes JS/TS, seus arquivos, vínculos e resultados das consultas, além dos totais.
 2. **Descobrir pacotes Go.** Combinar o `go.mod` mais próximo, o diretório relativo ao módulo e a declaração `package`. Por exemplo, `package auth` em `internal/auth/` no módulo `example.org/app` terá caminho `example.org/app/internal/auth`. Distinguir executáveis, bibliotecas e testes, inclusive testes externos (`auth_test`).
-3. **Integrar os resultados.** Usar os imports locais já resolvidos para ligar pacotes. Identificar a linguagem no registro e no inspetor, permitir filtrar por Go ou JS/TS e tratar pacotes que compartilham uma pasta. A finalização do grafo em `scan.go` hoje presume que todo pacote tem `package.json`; essa etapa precisa aceitar pacotes Go.
+3. **Integrar os resultados.** Usar os imports locais já resolvidos para ligar pacotes. Identificar a linguagem no registro e no inspetor, permitir filtrar por Go ou JS/TS e tratar pacotes que compartilham uma pasta. A finalização do grafo em `internal/scan/scan.go` hoje presume que todo pacote tem `package.json`; essa etapa precisa aceitar pacotes Go.
 4. **Validar antes de publicar.** Cobrir módulos aninhados, projetos mistos, exclusões de `.agents/` e `.claude/`, mapas antigos e snapshots imutáveis. Verificar `trace`, `deps` e `impact` por arquivo e confirmar que os vínculos e a composição dos pacotes JS/TS permanecem iguais.
 
 | Projeto de referência | Resultado esperado para o conteúdo analisado em 16/12/2026 |

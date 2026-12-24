@@ -1,0 +1,100 @@
+package preview
+
+import (
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+
+	"project-map/internal/ui/graph"
+	"project-map/internal/ui/store"
+	"project-map/internal/ui/uitest"
+)
+
+func FuzzPreview(f *testing.F) {
+	f.Add("</style><script>alert(1)</script>")
+	f.Add("linear-gradient(red,blue)")
+	f.Fuzz(func(t *testing.T, s string) {
+		if len(s) > 4096 {
+			t.Skip()
+		}
+		g := graph.New()
+		g.Routes["/"] = []string{"k"}
+		g.Components["k"] = &graph.Node{Tag: s, Kind: "element", Style: graph.Map{s: s, "background": s}, Children: []*graph.Node{{Kind: "text", Expression: s}}}
+		doc, e := HTML(g, "/", "", "reconstructed", nil, nil)
+		if e != nil || strings.Contains(strings.ToLower(doc), "<script") {
+			t.Fatal(e)
+		}
+	})
+}
+
+func TestCSSPreviewConditions(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{
+		"app/page.tsx": `export default function Page(){return <main className="a"/>}`,
+		"app/a.css": `.a{color:red;margin:0}
+			main{color:black;padding:1px}
+			@media (min-width: 48rem){.a{color:blue}}
+			@media (width >= 1024px){.x, .a{color:green}}
+			@media (prefers-color-scheme: dark){.a{margin:9px}}
+			@media (min-width: 900px){.a{padding:9px}}
+			@layer base{.a{gap:2px}}`,
+	})
+	got := resolvedStyle(g, g.Components["app/page.tsx#Page"].Children[0])
+	for k, want := range (graph.Map{"color": "red", "margin": "0", "padding": "1px", "gap": "2px", "md:color": "blue", "lg:color": "green"}) {
+		if got[k] != want {
+			t.Errorf("%s: %q, esperado %q", k, got[k], want)
+		}
+	}
+	if len(got) != 6 {
+		t.Error(got)
+	}
+}
+
+func TestUIExpand(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{"app/layout.tsx": "export default function L(){return <body>{children}</body>}", "app/page.tsx": `function Card(){return <section className="cover">{children}</section>} export default function Page(){return <Card>{false ? <b>no</b>:<h1>yes</h1>}</Card>}`, "x.css": ":root{--accent:red} .cover{color:var(--accent)}"})
+	ns, _, e := expandRoute(g, "/", "")
+	b, _ := json.Marshal(ns)
+	if e != nil || !strings.Contains(string(b), "yes") || strings.Contains(string(b), "no") || !strings.Contains(string(b), "var(--accent)") || !strings.Contains(string(b), "red") {
+		t.Fatal(e, string(b))
+	}
+}
+
+func TestBlenseExpand(t *testing.T) {
+	p := os.Getenv("BLENSE_MANIFEST")
+	if p == "" {
+		t.Skip()
+	}
+	g, e := store.Load(p)
+	if e != nil {
+		t.Fatal(e)
+	}
+	ns, _, e := expandRoute(g, "/", "")
+	b, _ := json.Marshal(ns)
+	if e != nil || !strings.Contains(string(b), "78svh") || !strings.Contains(string(b), "tech-hero.png") {
+		t.Fatal(e, len(b))
+	}
+}
+
+func TestUIPreview(t *testing.T) {
+	g := uitest.SampleGraph(t, "overlay")
+	for _, m := range []string{"wireframe", "reconstructed", "captured"} {
+		doc, e := HTML(g, "/", "hero", m, nil, []byte("abc"))
+		if e != nil || m != "captured" && strings.Count(doc, "position:absolute") != 3 || m == "captured" && !strings.Contains(doc, "base64,YWJj") {
+			t.Fatal(e, doc)
+		}
+	}
+}
+
+func TestPreviewSkipsEarlyReturn(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{
+		"app/page.tsx":      `export default function Page({ok}){ if (!ok) return <p>bloqueado</p>; return <main>principal</main> }`,
+		"app/only/page.tsx": `export default function Only({a}){ if (a) return <p>primeiro</p>; if (!a) return <b>segundo</b>; }`,
+	})
+	for route, want := range map[string][2]string{"/": {"principal", "bloqueado"}, "/only": {"primeiro", "segundo"}} {
+		nodes, warnings, e := expandRoute(g, route, "")
+		b, _ := json.Marshal(nodes)
+		if e != nil || !strings.Contains(string(b), want[0]) || strings.Contains(string(b), want[1]) || !strings.Contains(strings.Join(warnings, "\n"), "presumida falsa") {
+			t.Error(route, string(b), warnings, e)
+		}
+	}
+}

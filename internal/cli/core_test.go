@@ -1,0 +1,585 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"project-map/internal/files"
+	"project-map/internal/history"
+	"project-map/internal/project"
+	"project-map/internal/scan"
+	"project-map/internal/testkit"
+	"project-map/internal/ui/store"
+)
+
+func TestHistoryAndHTML(t *testing.T) {
+	root := testkit.Dir(t, map[string]string{"a.ts": "import './b'", "b.ts": "", "c.ts": ""})
+	for _, target := range []string{"b", "b", "c"} {
+		if err := os.WriteFile(filepath.Join(root, "a.ts"), []byte("import './"+target+"'"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := Run([]string{"scan", "--note", "</script><script>bad()", "--out", filepath.Join(root, "result"), root}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var p project.Project
+	if err := files.ReadJSON(filepath.Join(root, "result", "project-map.json"), &p); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Files) != 3 {
+		t.Fatalf("files=%d", len(p.Files))
+	}
+	if p.Files["a.ts"].Path != "a.ts" || p.Files["b.ts"].Exports == nil {
+		t.Fatalf("project-map.json did not hydrate file fields: %+v %+v", p.Files["a.ts"], p.Files["b.ts"])
+	}
+	var h history.History
+	if err := files.ReadJSON(filepath.Join(root, "result", "history.json"), &h); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.Snapshots) != 2 {
+		t.Fatalf("snapshots=%d", len(h.Snapshots))
+	}
+	b, err := os.ReadFile(filepath.Join(root, "result", "project-map.html"))
+	if err != nil || bytes.Contains(b, []byte("</script><script>bad()")) || !bytes.Contains(b, []byte(`\u003c/script\u003e`)) {
+		t.Fatalf("HTML inválido: %v", err)
+	}
+	const startTag = `<script id="project-map-data" type="application/json">`
+	_, after, ok := bytes.Cut(b, []byte(startTag))
+	if !ok {
+		t.Fatal("missing embedded map data script tag")
+	}
+	payload, _, ok := bytes.Cut(after, []byte(`</script>`))
+	if !ok {
+		t.Fatal("missing closing script tag")
+	}
+	var htmlProj savedDocument
+	if err := json.Unmarshal(payload, &htmlProj); err != nil {
+		t.Fatalf("invalid embedded HTML JSON: %v", err)
+	}
+	if htmlProj.History == nil || len(htmlProj.History.Snapshots) != 2 || len(htmlProj.Files) != 3 {
+		t.Fatalf("unexpected embedded HTML payload: %+v", htmlProj.History)
+	}
+}
+
+func TestAppendPreservesPriorAnalyzerData(t *testing.T) {
+	root := testkit.Dir(t, map[string]string{"a.ts": "export const a = 1"})
+	out := t.TempDir()
+	name := filepath.Join(out, "history.json")
+	old := `{"snapshots":[{"id":1,"hash":"old","analyzer":2,"files":{"a.ts":{"role":"module","route":"/","directive":"use client","orphan":true,"reach":"unknown"}}}],"journal":[{"id":1,"hash":"old"}]}`
+	if err := os.WriteFile(name, []byte(old), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Run([]string{"scan", "--out", out, root}); err != nil {
+		t.Fatal(err)
+	}
+	var h history.History
+	if err := files.ReadJSON(name, &h); err != nil {
+		t.Fatal(err)
+	}
+	f := h.Snapshots[0].Files["a.ts"]
+	if len(h.Snapshots) != 2 || f.Route != "/" || f.Directive != "use client" || !f.Orphan || f.Reach != "unknown" {
+		t.Fatalf("lost historical metadata: %+v", h.Snapshots)
+	}
+}
+
+func TestCommitHistory(t *testing.T) {
+	root := testkit.Dir(t, map[string]string{
+		"src/a.ts":                `export { b } from "./b.js"`,
+		"src/b.ts":                `export const b = 1`,
+		".env":                    "private",
+		".claude/skills/guide.md": "instructions",
+		"src/.agents/tool.ts":     `import "../a"`,
+	})
+	out := t.TempDir()
+	gitRun := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = root
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
+			"GIT_AUTHOR_NAME=Example", "GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=Example", "GIT_COMMITTER_EMAIL=test@example.com")
+		b, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %s: %v", args, b, err)
+		}
+		return string(bytes.TrimSpace(b))
+	}
+	gitRun("init", "-q")
+	gitRun("add", ".")
+	gitRun("commit", "-qm", "initial")
+	first := gitRun("rev-parse", "HEAD")
+	gitRun("mv", "src/b.ts", "src/new name.ts")
+	gitRun("commit", "-qm", "rename </script>")
+	gitRun("commit", "--allow-empty", "-qm", "same structure")
+	head := gitRun("rev-parse", "HEAD")
+	if err := os.WriteFile(filepath.Join(root, "src/b.ts"), []byte("export const b = 2\n// local"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	before := gitRun("status", "--porcelain")
+	scanHistory := func(options ...string) history.History {
+		t.Helper()
+		args := append([]string{"scan", "--root", root, "--out", out}, options...)
+		if err := Run(args); err != nil {
+			t.Fatal(err)
+		}
+		var h history.History
+		if err := files.ReadJSON(filepath.Join(out, "history.json"), &h); err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	scanHistory("--note", "local")
+	h := scanHistory("--commits", "5")
+	if len(h.Commits) != 3 || h.Commits[0].Commit != first || h.Commits[2].Commit != head {
+		t.Fatalf("unexpected commit selection: %+v", h.Commits)
+	}
+	a, b, c := h.Commits[0], h.Commits[1], h.Commits[2]
+	if len(a.Files) != 2 || len(h.Snapshots[0].Files) != 3 {
+		t.Fatal("agent directories must be excluded from Git commits and local scans")
+	}
+	a.Files[".claude/legacy.md"] = history.Structure{Role: "docs"}
+	if err := h.ImportCommits(root, out, 3, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.Commits[0].Files) != 2 {
+		t.Fatal("reused a cached commit containing agent files")
+	}
+	if !slices.Equal(a.Files["src/a.ts"].Imports, []string{"src/b.ts"}) || len(b.Files["src/a.ts"].Imports) != 0 {
+		t.Fatal("historical imports must resolve against their own tree")
+	}
+	if b.Hash != c.Hash || b.Subject != "rename </script>" || b.Files["src/new name.ts"].Lines != 1 || len(b.Files) != 2 {
+		t.Fatal("expected two distinct commits with the same mapped structure")
+	}
+	if len(h.Snapshots) != 1 || h.Snapshots[0].Note != "local" || h.Snapshots[0].Files["src/b.ts"].Lines != 2 {
+		t.Fatal("lost working tree snapshot or note")
+	}
+	if len(scanHistory("--commits", "2").Commits) != 2 || len(scanHistory().Commits) != 2 {
+		t.Fatal("expected the most recent selection to persist across normal scans")
+	}
+	if gitRun("status", "--porcelain") != before || gitRun("rev-parse", "HEAD") != head {
+		t.Fatal("scan changed the checkout")
+	}
+	gitRun("add", "src/b.ts")
+	gitRun("commit", "-qm", "local content committed")
+	newHead := gitRun("rev-parse", "HEAD")
+	scanHistory("--commits", "1")
+	gitRun("checkout", "--detach", head)
+	h = scanHistory("--commits", "1")
+	last := h.Snapshots[len(h.Snapshots)-1]
+	if last.ContentHash != c.ContentHash || last.ReturnTo != c.ID || len(h.Commits) != 1 {
+		t.Fatal("checkout should identify the previously imported commit")
+	}
+	if !slices.ContainsFunc(h.Journal, func(e history.Stamp) bool { return e.Imported && e.Commit == newHead }) {
+		t.Fatal("lost the later commit when selecting the earlier one")
+	}
+}
+
+func TestReturnAfterEviction(t *testing.T) {
+	root := testkit.Dir(t, map[string]string{"app.py": "value = 10"})
+	out := t.TempDir()
+	for i := 0; i < 13; i++ {
+		// Same file, byte count, imports, exports and lines throughout.
+		value := 10 + i%12
+		if err := os.WriteFile(filepath.Join(root, "app.py"), []byte(fmt.Sprintf("value = %d", value)), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := Run([]string{"scan", "--out", out, root}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := Run([]string{"scan", "--out", out, "--note", "back", root}); err != nil {
+		t.Fatal(err)
+	}
+	var h history.History
+	if err := files.ReadJSON(filepath.Join(out, "history.json"), &h); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.Journal) != 14 || len(h.Snapshots) != 10 {
+		t.Fatalf("entries=%d snapshots=%d", len(h.Journal), len(h.Snapshots))
+	}
+	first, second, last, annotated := h.Journal[0], h.Journal[1], h.Journal[12], h.Journal[13]
+	if first.Hash != second.Hash || first.ContentHash == second.ContentHash || len(first.ContentHash) != 64 {
+		t.Fatal("content and structural fingerprints must be independent")
+	}
+	if last.ContentHash != first.ContentHash || last.ReturnTo != first.ID || last.ID == first.ID || last.Note != "" {
+		t.Fatalf("missing return: %+v", last)
+	}
+	if annotated.Note != "back" || annotated.ReturnTo != 0 || annotated.ContentHash != last.ContentHash {
+		t.Fatalf("unexpected annotated snapshot: %+v", annotated)
+	}
+}
+
+func TestHistoryDeltaRoundTripAndSize(t *testing.T) {
+	modules := map[string]string{}
+	for i := 0; i < 80; i++ {
+		modules[fmt.Sprintf("src/pkg-%02d/mod-%02d.ts", i%10, i)] = fmt.Sprintf("export const v%d = %d\nexport function fn%d() { return %d }\n", i, i, i, i)
+	}
+	root := testkit.Dir(t, modules)
+	out := t.TempDir()
+
+	var expected []map[string]history.Structure
+	doScan := func(extraArgs ...string) {
+		t.Helper()
+		p, err := scan.Run(root, out, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := history.Of(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		expected = append(expected, s.Files)
+		args := append([]string{"scan", "--out", out}, extraArgs...)
+		args = append(args, root)
+		if err := Run(args); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	doScan()
+	if err := os.WriteFile(filepath.Join(root, "src/extra.ts"), []byte("export const extra = 1\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	doScan()
+	if err := os.WriteFile(filepath.Join(root, "src/pkg-00/mod-00.ts"), []byte("export const v0 = 99\nexport const added = true\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	doScan()
+	if err := os.WriteFile(filepath.Join(root, "src/pkg-01/mod-01.ts"), []byte("export const v1 = 1\r\nexport function fn1() { return 1 }\r\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	doScan()
+	doScan("--note", "sem mudanca")
+	doScan("--note", "segunda nota")
+	if err := os.Remove(filepath.Join(root, "src/extra.ts")); err != nil {
+		t.Fatal(err)
+	}
+	doScan()
+	if err := os.WriteFile(filepath.Join(root, "src/pkg-02/mod-02.ts"), []byte("export const v2 = 42\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	doScan()
+
+	var h history.History
+	if err := files.ReadJSON(filepath.Join(out, "history.json"), &h); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.Snapshots) != len(expected) {
+		t.Fatalf("snapshots=%d want=%d", len(h.Snapshots), len(expected))
+	}
+	for i := range expected {
+		assertSnapshotFilesEqual(t, fmt.Sprintf("snapshot[%d]", i), h.Snapshots[i].Files, expected[i])
+	}
+
+	rawHist, err := os.ReadFile(filepath.Join(out, "history.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	singleBytes, err := json.Marshal(h.Snapshots[len(h.Snapshots)-1].Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rawHist) >= 2*len(singleBytes) {
+		t.Fatalf("history.json not compacted: raw=%d single=%d", len(rawHist), len(singleBytes))
+	}
+
+	rawMap, err := os.ReadFile(filepath.Join(out, "project-map.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, forbidden := range []string{`"history":`, `"exports":[]`, `"path":`} {
+		if bytes.Contains(rawMap, []byte(forbidden)) {
+			t.Fatalf("project-map.json still contains %s", forbidden)
+		}
+	}
+}
+
+func TestInspectCLIOutputPreservesSchema(t *testing.T) {
+	root := testkit.Dir(t, map[string]string{
+		"package.json": `{"name":"demo"}`,
+		"empty.md":     "# hi\n",
+		"index.ts":     `import "./dep"`,
+		"dep.ts":       `export const d = 1`,
+	})
+	out := t.TempDir()
+	if err := Run([]string{"scan", "--out", out, root}); err != nil {
+		t.Fatal(err)
+	}
+
+	got := captureRunStdout(t, []string{"inspect", "--out", out, "empty.md"})
+	var parsed map[string]any
+	if err := json.Unmarshal([]byte(got), &parsed); err != nil {
+		t.Fatalf("invalid inspect JSON: %v\n%s", err, got)
+	}
+	if parsed["path"] != "empty.md" {
+		t.Fatalf("expected path=empty.md, got %v", parsed["path"])
+	}
+	for _, key := range []string{"exports", "importsInternal", "importsExternal", "importsUnresolved", "importedBy", "signals"} {
+		arr, ok := parsed[key].([]any)
+		if !ok || len(arr) != 0 {
+			t.Fatalf("expected %s to be [], got %#v", key, parsed[key])
+		}
+	}
+
+	wsOut := captureRunStdout(t, []string{"inspect", "--out", out, "demo"})
+	if !strings.Contains(wsOut, `"name": "demo"`) {
+		t.Fatalf("unexpected workspace inspect output: %s", wsOut)
+	}
+	depsOut := captureRunStdout(t, []string{"deps", "--out", out, "index.ts"})
+	if strings.TrimSpace(depsOut) != "dep.ts" {
+		t.Fatalf("unexpected deps output: %q", depsOut)
+	}
+}
+
+func TestGitInventoryExcludesCachesAndCustomOut(t *testing.T) {
+	root := testkit.Dir(t, map[string]string{
+		"src/app.ts":               "export const app = 1\n",
+		"node_modules/pkg/idx.js":  "module.exports = 1\n",
+		".venv/lib/site.py":        "x = 1\n",
+		"__pycache__/mod.pyc":      "bin",
+		".next/cache/chunk.js":     "console.log(1)\n",
+		".turbo/cache.json":        "{}\n",
+		"sub/.wrangler/state.json": "{}\n",
+	})
+	gitRun := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = root
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
+			"GIT_AUTHOR_NAME=Example", "GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=Example", "GIT_COMMITTER_EMAIL=test@example.com")
+		b, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %s: %v", args, b, err)
+		}
+		return string(bytes.TrimSpace(b))
+	}
+	gitRun("init", "-q")
+	gitRun("add", "src/app.ts")
+	gitRun("commit", "-qm", "init")
+
+	customOut := filepath.Join(root, "custom-out")
+	if err := Run([]string{"scan", "--out", customOut, root}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(customOut, ".gitignore")); err != nil {
+		t.Fatalf("expected .gitignore inside custom --out dir: %v", err)
+	}
+	if err := Run([]string{"scan", "--commits", "1", root}); err != nil {
+		t.Fatal(err)
+	}
+
+	var p project.Project
+	if err := files.ReadJSON(filepath.Join(root, "project-map", "out", "project-map.json"), &p); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Files) != 1 || p.Files["src/app.ts"] == nil {
+		t.Fatalf("unexpected files in project-map.json: %v", p.Files)
+	}
+	var h history.History
+	if err := files.ReadJSON(filepath.Join(root, "project-map", "out", "history.json"), &h); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.Snapshots[0].Files) != 1 || len(h.Commits[0].Files) != 1 {
+		t.Fatalf("excluded files leaked into history: snap=%v commit=%v", h.Snapshots[0].Files, h.Commits[0].Files)
+	}
+	status := gitRun("status", "--porcelain")
+	if strings.Contains(status, "custom-out") || strings.Contains(status, "project-map") {
+		t.Fatalf("output dirs should be gitignored, got status:\n%s", status)
+	}
+}
+
+func TestViewerHTMLHydration(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node not installed")
+	}
+	root := testkit.Dir(t, map[string]string{
+		"a.ts": `export const a = 1`,
+		"b.ts": `export const b = 1`,
+		"c.ts": `export const c = 1`,
+	})
+	out := t.TempDir()
+	gitRun := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = root
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
+			"GIT_AUTHOR_NAME=Example", "GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=Example", "GIT_COMMITTER_EMAIL=test@example.com")
+		if b, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %s: %v", args, b, err)
+		}
+	}
+	gitRun("init", "-q")
+	gitRun("add", ".")
+	gitRun("commit", "-qm", "c1")
+	if err := os.WriteFile(filepath.Join(root, "b.ts"), []byte("export const b = 2\nexport const b2 = 3\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "d.ts"), []byte("export const d = 1\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	gitRun("add", ".")
+	gitRun("commit", "-qm", "c2")
+	gitRun("rm", "-q", "c.ts")
+	gitRun("commit", "-qm", "c3")
+	if err := os.WriteFile(filepath.Join(root, "a.ts"), []byte("export const a = 99\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Run([]string{"scan", "--out", out, "--commits", "3", root}); err != nil {
+		t.Fatal(err)
+	}
+
+	htmlBytes, err := os.ReadFile(filepath.Join(out, "project-map.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, afterData, ok := bytes.Cut(htmlBytes, []byte(`<script id="project-map-data" type="application/json">`))
+	if !ok {
+		t.Fatal("missing data tag")
+	}
+	payload, _, ok := bytes.Cut(afterData, []byte(`</script>`))
+	if !ok {
+		t.Fatal("missing closing data tag")
+	}
+	_, afterHydrate, ok := bytes.Cut(htmlBytes, []byte(`// hydrate-start`))
+	if !ok {
+		t.Fatal("missing hydrate-start marker")
+	}
+	hydrateJS, _, ok := bytes.Cut(afterHydrate, []byte(`// hydrate-end`))
+	if !ok {
+		t.Fatal("missing hydrate-end marker")
+	}
+
+	script := "const fs = require('fs');\nconst MAP = JSON.parse(fs.readFileSync(0, 'utf8'));\n" + string(hydrateJS) + "\nprocess.stdout.write(JSON.stringify(MAP));\n"
+	cmd := exec.Command("node", "-e", script)
+	cmd.Stdin = bytes.NewReader(payload)
+	nodeOut, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("node hydration failed: %v\n%s", err, nodeOut)
+	}
+
+	var jsMap savedDocument
+	if err := json.Unmarshal(nodeOut, &jsMap); err != nil {
+		t.Fatalf("unmarshal node output: %v", err)
+	}
+	var goHist history.History
+	if err := files.ReadJSON(filepath.Join(out, "history.json"), &goHist); err != nil {
+		t.Fatal(err)
+	}
+	if len(jsMap.History.Commits) != len(goHist.Commits) || len(jsMap.History.Snapshots) != len(goHist.Snapshots) {
+		t.Fatalf("length mismatch js=(%d,%d) go=(%d,%d)", len(jsMap.History.Commits), len(jsMap.History.Snapshots), len(goHist.Commits), len(goHist.Snapshots))
+	}
+	for i := range goHist.Commits {
+		assertSnapshotFilesEqual(t, fmt.Sprintf("commit[%d]", i), jsMap.History.Commits[i].Files, goHist.Commits[i].Files)
+	}
+	for i := range goHist.Snapshots {
+		assertSnapshotFilesEqual(t, fmt.Sprintf("snapshot[%d]", i), jsMap.History.Snapshots[i].Files, goHist.Snapshots[i].Files)
+	}
+	if jsMap.Files["a.ts"].Path != "a.ts" || jsMap.Files["d.ts"].Imports == nil {
+		t.Fatalf("JS did not hydrate MAP.files: %+v", jsMap.Files)
+	}
+}
+
+func TestCoreOutputs(t *testing.T) {
+	r, d := testStore(t)
+	mustRun(t, "scan", r)
+	for _, k := range []string{"history.json", "project-map.json", "project-map.html"} {
+		if _, e := os.Stat(filepath.Join(d, k)); e != nil {
+			t.Fatal(e)
+		}
+	}
+	html := filepath.Join(d, "project-map.html")
+	if e := os.Remove(html); e != nil {
+		t.Fatal(e)
+	}
+	mustRun(t, "export", "--root", r)
+	if _, e := os.Stat(html); e != nil {
+		t.Fatal(e)
+	}
+}
+
+func TestScanSavesAtProjectRoot(t *testing.T) {
+	setup := func(t *testing.T) (string, string) {
+		root := testkit.Dir(t, map[string]string{
+			"app/page.tsx":        "export default function Page(){return <main>Hello</main>}",
+			"src/lib/util.ts":     "export const x = 1",
+			"nested/app/page.tsx": "export default function Page(){return <main>Nested</main>}",
+		})
+		for _, dir := range []string{root, filepath.Join(root, "nested")} {
+			if b, e := exec.Command("git", "init", "-q", dir).CombinedOutput(); e != nil {
+				t.Fatal(e, string(b))
+			}
+		}
+		return root, filepath.Join(root, "src/lib")
+	}
+	check := func(t *testing.T, root string, want ...string) {
+		t.Helper()
+		var got []string
+		e := filepath.WalkDir(root, func(name string, d os.DirEntry, e error) error {
+			if e == nil && (d.Name() == "project-map.json" || d.Name() == "index.json") {
+				rel, _ := filepath.Rel(root, name)
+				got = append(got, filepath.ToSlash(rel))
+			}
+			return e
+		})
+		if e != nil || strings.Join(got, " ") != strings.Join(want, " ") {
+			t.Fatalf("mapas salvos em %v, esperado %v: %v", got, want, e)
+		}
+	}
+	saved := []string{"project-map/out/project-map.json", "project-map/out/ui/index.json"}
+
+	t.Run("current subdirectory", func(t *testing.T) {
+		root, sub := setup(t)
+		t.Chdir(sub)
+		mustRun(t, "scan", ".")
+		mustRun(t, "ui", "scan")
+		check(t, root, saved...)
+		mustRun(t, "inspect", "app/page.tsx")
+		mustRun(t, "ui", "context", "/")
+		mustRun(t, "ui", "diff", "--reference", ".", "--target", ".")
+		mustRun(t, "deps", "--refresh", "app/page.tsx")
+		mustRun(t, "ui", "tree", "/", "--refresh")
+		check(t, root, saved...)
+	})
+	t.Run("subdirectory target", func(t *testing.T) {
+		root, sub := setup(t)
+		mustRun(t, "scan", sub)
+		mustRun(t, "ui", "scan", sub)
+		check(t, root, saved...)
+	})
+	t.Run("nested repository", func(t *testing.T) {
+		root, _ := setup(t)
+		mustRun(t, "scan", filepath.Join(root, "nested/app"))
+		mustRun(t, "ui", "scan", filepath.Join(root, "nested/app"))
+		check(t, root, "nested/"+saved[0], "nested/"+saved[1])
+	})
+	t.Run("missing target", func(t *testing.T) {
+		root, _ := setup(t)
+		for _, args := range [][]string{{"scan", filepath.Join(root, "typo")}, {"ui", "scan", filepath.Join(root, "typo")}} {
+			if Run(args) == nil {
+				t.Fatal("alvo inexistente aceito:", args)
+			}
+		}
+		check(t, root)
+	})
+	t.Run("explicit out keeps exact target", func(t *testing.T) {
+		root, sub := setup(t)
+		out := t.TempDir()
+		mustRun(t, "scan", "--out", out, sub)
+		p, e := project.Load(filepath.Join(out, "project-map.json"))
+		if e != nil || len(p.Files) != 1 || p.Files["util.ts"] == nil {
+			t.Fatal(p, e)
+		}
+		mustRun(t, "ui", "scan", filepath.Join(root, "app"), "--out", out)
+		mustRun(t, "ui", "context", "page.tsx#Page", "--root", filepath.Join(root, "app"), "--input", store.IndexPath(out))
+		check(t, root)
+	})
+}
