@@ -9,10 +9,10 @@
 
 <p align="center">
   <a href="#instalação">Instalação</a> ·
-  <a href="docs/uso.md">Guia de uso</a> ·
+  <a href="docs/usage.md">Guia de uso</a> ·
   <a href="docs/interfaces.md">Interfaces React</a> ·
-  <a href="docs/arquitetura.md">Arquitetura</a> ·
-  <a href="docs/roteiro.md">Roteiro</a> ·
+  <a href="docs/architecture.md">Arquitetura</a> ·
+  <a href="docs/roadmap.md">Roadmap</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -31,16 +31,16 @@ Lê imports de JavaScript, TypeScript, Astro, MDX, Python e Go. Os demais arquiv
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/mapa-escuro.png">
-    <img src="docs/imagens/mapa-claro.png" alt="Mapa mental dos diretórios do próprio Souei" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/map-dark.png">
+    <img src="docs/images/map-light.png" alt="Mapa mental dos diretórios do próprio Souei" width="100%">
   </picture>
   <br><sub><code>souei scan .</code> no próprio Souei</sub>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/interface-escuro.png">
-    <img src="docs/imagens/interface-claro.png" alt="Estrutura de uma rota Next.js, com o componente ProductGrid no inspetor" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/interface-dark.png">
+    <img src="docs/images/interface-light.png" alt="Estrutura de uma rota Next.js, com o componente ProductGrid no inspetor" width="100%">
   </picture>
   <br><sub><code>souei ui scan .</code> em uma loja de exemplo</sub>
 </p>
@@ -100,7 +100,7 @@ O primeiro `scan` cria as regras para o Git ignorar essa pasta.
 | Onde está este botão? | `souei ui search "salvar"` |
 | O que há dentro deste componente? | `souei ui read ProductGrid` |
 
-`souei help <comando>` mostra as opções com exemplos. O [guia de uso](docs/uso.md) explica cada relatório, além da [cobertura e dos limites](docs/uso.md#cobertura-e-limites) da análise.
+`souei help <comando>` mostra as opções com exemplos. O [guia de uso](docs/usage.md) explica cada relatório, além da [cobertura e dos limites](docs/usage.md#cobertura-e-limites) da análise.
 
 ## Licença
 

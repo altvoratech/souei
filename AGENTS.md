@@ -32,7 +32,7 @@ go build -o "$HOME/.local/bin/souei" ./cmd/souei
 | Inserção dos dados nas páginas | `internal/web` |
 | Pacotes npm | `npm` |
 
-A [arquitetura](docs/arquitetura.md) explica as dependências entre os pacotes. `scan`, `project` e `history` não importam nada de `internal/ui`.
+A [arquitetura](docs/architecture.md) explica as dependências entre os pacotes. `scan`, `project` e `history` não importam nada de `internal/ui`.
 
 ## O que não pode mudar sem combinar
 
@@ -43,6 +43,7 @@ A [arquitetura](docs/arquitetura.md) explica as dependências entre os pacotes. 
 
 ## Código
 
+- Nomes em inglês: arquivos, pastas, identificadores, comandos e seções do changelog. Os textos para quem usa são em português.
 - Um pacote por responsabilidade, com nome do que ele faz. Nada de `utils` ou `common`.
 - Prefira o parser ao regex para ler código, CSS ou JSX.
 - Uma inferência aparece como inferência na saída. O que a análise não resolve vira diagnóstico, nunca palpite.
@@ -51,14 +52,14 @@ A [arquitetura](docs/arquitetura.md) explica as dependências entre os pacotes. 
 
 ## Documentação
 
-- Escreva em português, para quem usa. Detalhes internos ficam em `docs/arquitetura.md`.
-- Mudança visível entra no `CHANGELOG.md`, em **[Não publicado]**, sob Mudanças incompatíveis, Adicionado, Alterado, Corrigido ou Removido.
-- O README só apresenta. Comandos vão em `docs/uso.md` e `docs/interfaces.md`.
+- Escreva em português, para quem usa. Detalhes internos ficam em `docs/architecture.md`.
+- Mudança visível entra no `CHANGELOG.md`, em **[Unreleased]**, sob Breaking Changes, Added, Changed, Fixed ou Removed.
+- O README só apresenta. Comandos vão em `docs/usage.md` e `docs/interfaces.md`.
 
 ## Commits e versões
 
 - Mensagens no padrão `feat(ui): ...`, em português. Marque quebras com `!`.
-- Nunca grave credenciais nem mapas de projetos privados. As imagens de `docs/imagens` usam só o próprio Souei e um projeto de exemplo.
+- Nunca grave credenciais nem mapas de projetos privados. As imagens de `docs/images` usam só o próprio Souei e um projeto de exemplo.
 - Publicar no npm exige confirmação do dono: a tag `v*` dispara o workflow `release.yml`.
 
 ## Referências

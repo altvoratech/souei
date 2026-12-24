@@ -15,16 +15,16 @@ const savedMap: SavedMap = mapSample;
 test('older versions are rebuilt from the newer ones', () => {
   const { files, history } = hydrateMap(structuredClone(savedMap));
   const [first, second] = history?.commits ?? [];
-  assert.ok('old.ts' in first.files && !('LEIAME.md' in first.files));
-  assert.ok('LEIAME.md' in second.files && !('old.ts' in second.files));
+  assert.ok('old.ts' in first.files && !('README.md' in first.files));
+  assert.ok('README.md' in second.files && !('old.ts' in second.files));
   assert.deepEqual(first.files['app/page.tsx'], second.files['app/page.tsx']);
   assert.deepEqual(Object.keys(second.files).sort(), Object.keys(files).sort());
 });
 
 test('files get back the path and the empty lists', () => {
   const { files } = hydrateMap(structuredClone(savedMap));
-  assert.equal(files['LEIAME.md'].path, 'LEIAME.md');
-  assert.deepEqual(files['LEIAME.md'].importedBy, []);
+  assert.equal(files['README.md'].path, 'README.md');
+  assert.deepEqual(files['README.md'].importedBy, []);
   assert.deepEqual(files['scripts/build.ts'].buildEdges.map((e) => e.kind).sort(), ['entry', 'read']);
 });
 

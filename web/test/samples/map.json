@@ -1,12 +1,12 @@
 {
   "meta": {
     "version": 1,
-    "project": "loja",
-    "root": "/loja",
+    "project": "shop",
+    "root": "/shop",
     "generatedAt": "2026-01-02T03:04:05Z",
-    "commit": "d0311b7695eab2079e6f494eae8defecaae746ef",
-    "snapshotHash": "e6ed90a4d255c0f1",
-    "contentHash": "4781ef65325231e59547c70dfbad8f53a102408f3b24b9383316e8cdf75c0041",
+    "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
+    "snapshotHash": "0e4c5ef85d81cc2e",
+    "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
     "totals": {
       "files": 9,
       "bytes": 956,
@@ -15,7 +15,7 @@
     }
   },
   "files": {
-    "LEIAME.md": {
+    "README.md": {
       "bytes": 7,
       "role": "docs",
       "lines": 1
@@ -119,7 +119,7 @@
   },
   "workspaces": {
     "packages/ui": {
-      "name": "@loja/ui",
+      "name": "@shop/ui",
       "files": 2,
       "bytes": 173,
       "dependencies": {},
@@ -133,11 +133,11 @@
     "snapshots": [
       {
         "id": 1,
-        "hash": "e6ed90a4d255c0f1",
-        "contentHash": "4781ef65325231e59547c70dfbad8f53a102408f3b24b9383316e8cdf75c0041",
+        "hash": "0e4c5ef85d81cc2e",
+        "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
         "note": "amostra",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "d0311b7695eab2079e6f494eae8defecaae746ef",
+        "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
         "analyzer": 1,
         "totals": {
           "files": 9,
@@ -146,10 +146,10 @@
           "unresolved": 1
         },
         "files": {
-          "LEIAME.md": {
+          "README.md": {
             "role": "docs",
             "lines": 1,
-            "digest": "a062363566c1498cfc91534955c21496ffb0f3083b8dcae33f3a9fcef3640ec6"
+            "digest": "ae930d477cc586a9cb4f4d18f163d8ec439ed6d30b6f3b4b6d35a54b89eccf7e"
           },
           "app/globals.css": {
             "role": "styles",
@@ -178,17 +178,17 @@
             "importsInternal": [
               "packages/ui/src/button.tsx"
             ],
-            "digest": "2860af7d64152239bfeafdcb8b037ee358577119884a9e89e6f7e1c600b06c30"
+            "digest": "6a2ebca13525fc80177e6e7b19dade90e57eb914bda21e56eb3e0932091ff596"
           },
           "package.json": {
             "role": "config",
             "lines": 1,
-            "digest": "a60a5655101c51cc4a556add1e3538846410fcde295beb3843781058a8f4b16f"
+            "digest": "a6e6224d6b03cd6ce833210d57015fd8d19469a592954f0c5d91fea2401d769f"
           },
           "packages/ui/package.json": {
             "role": "config",
             "lines": 1,
-            "digest": "f33ac2efab123064595edfb1404d8b6480ba0f3fa99864d6ba5fa25383378857"
+            "digest": "2b0141a561edab18773fbb812602c1866b272dbf83874f96a09d44aacbe4f29f"
           },
           "packages/ui/src/button.tsx": {
             "role": "component",
@@ -223,9 +223,9 @@
         "id": 2,
         "imported": true,
         "hash": "c3b18e3e89ef9322",
-        "contentHash": "180fbd56a349e40fc3f1f2db0c4f2724b017d09960bbd48f0763088d9b66bdce",
+        "contentHash": "723197c7c9f3f1b17e74e6af405bbbadf70f6722a1f035cf3237eb231c9d7998",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "83bb2c81263e973565faef1bb2d06fe0892b6beb",
+        "commit": "786076c3f6fe480721da8446d3beb4b57fb36df4",
         "subject": "feat: primeira versão",
         "analyzer": 1,
         "totals": {
@@ -236,7 +236,7 @@
         },
         "delta": true,
         "absent": [
-          "LEIAME.md"
+          "README.md"
         ],
         "files": {
           "old.ts": {
@@ -252,11 +252,11 @@
       {
         "id": 3,
         "imported": true,
-        "hash": "e6ed90a4d255c0f1",
-        "contentHash": "4781ef65325231e59547c70dfbad8f53a102408f3b24b9383316e8cdf75c0041",
+        "hash": "0e4c5ef85d81cc2e",
+        "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "d0311b7695eab2079e6f494eae8defecaae746ef",
-        "subject": "docs: troca arquivo antigo por LEIAME",
+        "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
+        "subject": "docs: troca arquivo antigo por README",
         "analyzer": 1,
         "totals": {
           "files": 9,
@@ -270,29 +270,29 @@
     "journal": [
       {
         "id": 1,
-        "hash": "e6ed90a4d255c0f1",
-        "contentHash": "4781ef65325231e59547c70dfbad8f53a102408f3b24b9383316e8cdf75c0041",
+        "hash": "0e4c5ef85d81cc2e",
+        "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
         "note": "amostra",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "d0311b7695eab2079e6f494eae8defecaae746ef"
+        "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe"
       },
       {
         "id": 2,
         "imported": true,
         "hash": "c3b18e3e89ef9322",
-        "contentHash": "180fbd56a349e40fc3f1f2db0c4f2724b017d09960bbd48f0763088d9b66bdce",
+        "contentHash": "723197c7c9f3f1b17e74e6af405bbbadf70f6722a1f035cf3237eb231c9d7998",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "83bb2c81263e973565faef1bb2d06fe0892b6beb",
+        "commit": "786076c3f6fe480721da8446d3beb4b57fb36df4",
         "subject": "feat: primeira versão"
       },
       {
         "id": 3,
         "imported": true,
-        "hash": "e6ed90a4d255c0f1",
-        "contentHash": "4781ef65325231e59547c70dfbad8f53a102408f3b24b9383316e8cdf75c0041",
+        "hash": "0e4c5ef85d81cc2e",
+        "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "d0311b7695eab2079e6f494eae8defecaae746ef",
-        "subject": "docs: troca arquivo antigo por LEIAME"
+        "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
+        "subject": "docs: troca arquivo antigo por README"
       }
     ],
     "status": "created"

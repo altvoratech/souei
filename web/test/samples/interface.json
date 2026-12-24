@@ -237,7 +237,7 @@
     "Warnings": null,
     "Sources": {
       "app/layout.tsx": "32c04d3395cece0ef622d3ccafed1e89c98886a12e305c77b202e878c4f30528",
-      "app/page.tsx": "2860af7d64152239bfeafdcb8b037ee358577119884a9e89e6f7e1c600b06c30",
+      "app/page.tsx": "6a2ebca13525fc80177e6e7b19dade90e57eb914bda21e56eb3e0932091ff596",
       "packages/ui/src/button.tsx": "fdae845023da349d5d6f3a2d3b89f18c3b2b1f50eaa9e49d27ce0c0d14b505ef"
     }
   },
@@ -253,7 +253,7 @@
       "Message": "missing: public/ausente.png"
     }
   ],
-  "Hash": "ec0644ca60b58dea0682ee97bac513dd9d53cb47b358c2a3c674fd4d4b0d3430",
+  "Hash": "f1c707e67fc6b8165d805f6403f88a82830d274a81a849300354400324b595b6",
   "Images": {},
   "Code": {},
   "Shots": {},

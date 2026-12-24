@@ -33,16 +33,16 @@ var scanTime = regexp.MustCompile(`"\d{4}-\d\d-\d\dT[^"]+"`)
 // the other. Run with UPDATE_SAMPLES=1 to write them again.
 func TestWebSamples(t *testing.T) {
 	root := filepath.Join(testkit.Dir(t, map[string]string{
-		"loja/package.json":               `{"name":"loja","workspaces":["packages/*"],"dependencies":{"react":"19"}}`,
-		"loja/tsconfig.json":              `{"compilerOptions":{"paths":{"@/*":["./*"]}}}`,
-		"loja/packages/ui/package.json":   `{"name":"@loja/ui","exports":{"./*":"./src/*.tsx"}}`,
-		"loja/packages/ui/src/button.tsx": `import { useId } from "react"; export function Button({ children }) { return <button className="p-4">{children}</button> }`,
-		"loja/app/globals.css":            ":root { --cor: #0f766e; }\n@media (min-width: 768px) { .grade { --cor: red; } }\n",
-		"loja/app/layout.tsx":             `import "./globals.css"; export default function Layout({ children }) { return <body>{children}</body> }`,
-		"loja/app/page.tsx":               `import { Button } from "@loja/ui/button"; import { missing } from "./gone"; export default function Page({ items, ready }) { if (!ready) return null; return <main className="grid"><h1>Olá</h1><img src="/ausente.png" alt="" />{items.map(i => <Button key={i}>{i}</Button>)}</main> }`,
-		"loja/scripts/build.ts":           `import path from "node:path"; const app = path.join(import.meta.dir, "../app"); await Bun.file(path.join(app, "globals.css")).text(); await Bun.build({entrypoints: [path.join(app, "page.tsx")]});`,
-		"loja/old.ts":                     `export const old = 1`,
-	}), "loja")
+		"shop/package.json":               `{"name":"shop","workspaces":["packages/*"],"dependencies":{"react":"19"}}`,
+		"shop/tsconfig.json":              `{"compilerOptions":{"paths":{"@/*":["./*"]}}}`,
+		"shop/packages/ui/package.json":   `{"name":"@shop/ui","exports":{"./*":"./src/*.tsx"}}`,
+		"shop/packages/ui/src/button.tsx": `import { useId } from "react"; export function Button({ children }) { return <button className="p-4">{children}</button> }`,
+		"shop/app/globals.css":            ":root { --cor: #0f766e; }\n@media (min-width: 768px) { .grade { --cor: red; } }\n",
+		"shop/app/layout.tsx":             `import "./globals.css"; export default function Layout({ children }) { return <body>{children}</body> }`,
+		"shop/app/page.tsx":               `import { Button } from "@shop/ui/button"; import { missing } from "./gone"; export default function Page({ items, ready }) { if (!ready) return null; return <main className="grid"><h1>Olá</h1><img src="/ausente.png" alt="" />{items.map(i => <Button key={i}>{i}</Button>)}</main> }`,
+		"shop/scripts/build.ts":           `import path from "node:path"; const app = path.join(import.meta.dir, "../app"); await Bun.file(path.join(app, "globals.css")).text(); await Bun.build({entrypoints: [path.join(app, "page.tsx")]});`,
+		"shop/old.ts":                     `export const old = 1`,
+	}), "shop")
 	commit := func(message string) {
 		testkit.Git(t, root, "add", ".")
 		testkit.Git(t, root, "commit", "-qm", message)
@@ -52,10 +52,10 @@ func TestWebSamples(t *testing.T) {
 	if e := os.Remove(filepath.Join(root, "old.ts")); e != nil {
 		t.Fatal(e)
 	}
-	if e := os.WriteFile(filepath.Join(root, "LEIAME.md"), []byte("# Loja\n"), 0644); e != nil {
+	if e := os.WriteFile(filepath.Join(root, "README.md"), []byte("# Shop\n"), 0644); e != nil {
 		t.Fatal(e)
 	}
-	commit("docs: troca arquivo antigo por LEIAME")
+	commit("docs: troca arquivo antigo por README")
 
 	out := t.TempDir()
 	mustRun(t, "scan", "--commits", "2", "--note", "amostra", "--out", out, root)
@@ -65,7 +65,7 @@ func TestWebSamples(t *testing.T) {
 		{"project-map-ui.html", "payload", "interface.json"},
 	} {
 		data := scanTime.ReplaceAll(pagePayload(t, filepath.Join(out, c.page), c.id), []byte(`"2026-01-02T03:04:05Z"`))
-		data = bytes.ReplaceAll(data, []byte(root), []byte("/loja"))
+		data = bytes.ReplaceAll(data, []byte(root), []byte("/shop"))
 		var got bytes.Buffer
 		if e := json.Indent(&got, data, "", "  "); e != nil {
 			t.Fatal(e)
