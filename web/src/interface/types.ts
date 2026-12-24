@@ -1,0 +1,72 @@
+// What internal/ui/page sends. test/contract.test.ts checks these types against real output.
+
+export type Attributes = Record<string, string>;
+
+/** A node as saved: files, IDs and empty fields that follow from the tree are omitted. */
+export interface SavedNode {
+  ID?: string;
+  File?: string;
+  /** Line, column, end line and end column. */
+  At: number[];
+  Tag?: string;
+  Kind?: string;
+  Props?: Partial<Attributes>;
+  Style?: Partial<Attributes>;
+  Expression?: string;
+  Target?: string;
+  InferredRegion?: string;
+  Composition?: string;
+  Children?: SavedNode[];
+}
+
+export interface UINode extends SavedNode {
+  ID: string;
+  File: string;
+  Tag: string;
+  Kind: string;
+  Props: Attributes;
+  Style: Attributes;
+  Expression: string;
+  Children: UINode[];
+}
+
+export interface CSSRule {
+  File: string;
+  Line: number;
+  Context?: string[];
+  Selector: string;
+  Rules: Attributes;
+}
+
+export interface Issue {
+  Level: string;
+  At: string;
+  Message: string;
+}
+
+export interface Difference {
+  Severity: string;
+  Key: string;
+  Expected: string;
+  Observed: string;
+}
+
+export interface Graph<N = UINode> {
+  Components: Record<string, N>;
+  Routes: Record<string, string[]>;
+  CSS: CSSRule[] | null;
+  Assets: Attributes;
+}
+
+export interface Page<N = UINode> {
+  Graph: Graph<N>;
+  Issues: Issue[] | null;
+  /** Data URLs by "file → src". */
+  Images: Attributes;
+  /** Source code by node ID. */
+  Code: Attributes;
+  Shots: Record<string, { PNG: string }>;
+  Other: Page<N> | null;
+  Diff: Difference[] | null;
+  Mode: string;
+}

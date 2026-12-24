@@ -138,15 +138,15 @@ func TestUIViewerNavigation(t *testing.T) {
 	// The page opens on "/", with the page inside the layout and the card opened around its JSX.
 	outline := `[...canvas.querySelectorAll('.node-row')].map(r=>r.dataset.path.split('.').length+r.querySelector('.name').textContent).join('|')`
 	for _, c := range []struct{ name, js, want string }{
-		{"rota inicial", `state.key`, "/"},
+		{"rota inicial", `canvas.querySelector('h2').textContent`, "/"},
 		{"layout, página e slot", outline, `1Layout|2<body>|3<nav>|3Page|4<main>|5se open|6<Card>|7<section>|8<h2>|9{title}|8“Texto interno”|5se open|6<b>|7“sim”|6<i>|7“não”|5para cada item de items|6<Card>|7<section>|8<h2>|9{title}`},
 		{"filtro de textos", `(()=>{[...canvas.querySelectorAll('.chips button')][0].click();const s=canvas.textContent;[...canvas.querySelectorAll('.chips button')][0].click();return String(s.includes('Texto interno'))+canvas.textContent.includes('Texto interno')})()`, "falsetrue"},
-		{"busca por texto", `(()=>{search.value='texto interno';search.oninput();return [...tree.querySelectorAll('[data-key]')].map(b=>b.dataset.key).join()})()`, "app/page.tsx#Page"},
-		{"abre o resultado", `(()=>{tree.querySelector('.hit').click();return state.key+' '+canvas.querySelector('.chosen .name').textContent})()`, "app/page.tsx#Page “Texto interno”"},
-		{"filtro sem rota", `(()=>{search.value='';state.scope='unrouted';list();return [...tree.querySelectorAll('[data-key]')].map(b=>b.dataset.key).join()})()`, "ui/old/gone.tsx#Gone"},
-		{"recursão e comentário", `(()=>{go('/loop');return ` + outline + `+canvas.querySelectorAll('.b-red').length+canvas.textContent.includes('nota interna')})()`, "1Layout|2<body>|3<nav>|3Loop|4se !ok|5<p>|6“Vazio”|4<div>|5<Loop>1false"},
+		{"busca por texto", `(()=>{search.value='texto interno';search.dispatchEvent(new Event('input'));return [...tree.querySelectorAll('[data-key]')].map(b=>b.dataset.key).join()})()`, "app/page.tsx#Page"},
+		{"abre o resultado", `(()=>{tree.querySelector('.hit').click();return canvas.querySelector('h2').textContent+' '+canvas.querySelector('.chosen .name').textContent})()`, "app/page.tsx#Page “Texto interno”"},
+		{"filtro sem rota", `(()=>{search.value='';[...document.querySelectorAll('#scope button')].find(b=>b.textContent==='Sem rota').click();return [...tree.querySelectorAll('[data-key]')].map(b=>b.dataset.key).join()})()`, "ui/old/gone.tsx#Gone"},
+		{"recursão e comentário", `(()=>{[...document.querySelectorAll('#scope button')].find(b=>b.textContent==='Todos').click();tree.querySelector('[data-key="/loop"]').click();return ` + outline + `+canvas.querySelectorAll('.b-red').length+canvas.textContent.includes('nota interna')})()`, "1Layout|2<body>|3<nav>|3Loop|4se !ok|5<p>|6“Vazio”|4<div>|5<Loop>1false"},
 		{"retorno antecipado", `[...canvas.querySelectorAll('.node-row')].filter(r=>r.querySelector('.b-amber')).map(r=>r.querySelector('.name').textContent+' '+[...r.querySelectorAll('.b-amber')].map(b=>b.textContent).join()).join('|')`, "se !ok retorna aqui|<p> então|<div> senão"},
-		{"usado por", `(()=>{go('ui/card.tsx#Card');return String(info.textContent.includes('Usado porapp/page.tsx#Page'))})()`, "true"},
+		{"usado por", `(()=>{tree.querySelector('[data-key="ui/card.tsx#Card"]').click();return String(info.textContent.includes('Usado porapp/page.tsx#Page'))})()`, "true"},
 		{"diagnóstico leva ao nó", `(()=>{document.querySelector('[data-tab=issues]').click();const d=[...canvas.querySelectorAll('details')].find(d=>d.textContent.startsWith('condição'));d.open=true;d.ontoggle();d.querySelector('.link').click();return canvas.querySelector('.chosen .name').textContent})()`, "se !ok"},
 	} {
 		var got string

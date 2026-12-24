@@ -25,6 +25,7 @@ Primeira versão numerada, `0.1.0`. O Project Map passa a se chamar **Souei**.
 
 ### Alterado
 
+- As páginas HTML ficaram menores: a do mapa passa de 121 KB para 64 KB, sem contar os dados do projeto.
 - As consultas, `--target` e `--reference` encontram o mapa na raiz do projeto, de qualquer subpasta.
 - O CSS é lido por um parser próprio, que preserva a ordem das regras e os blocos `@media`, `@supports` e `@layer`, com aninhamento e diretivas do Tailwind.
 

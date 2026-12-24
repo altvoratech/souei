@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<!-- Visualizador adaptado do Souei do Editorial Manager. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Souei</title>
+  <style>{{STYLE}}</style>
+</head>
+<body>
+
+  <header id="app-header">
+    <div class="header-top">
+      <div class="header-title-wrap">
+        <div>
+          <h1 id="project-title">Mapa do Projeto</h1>
+
+          <div class="meta-line" id="project-meta"></div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Modo de visualização">
+          <button type="button" class="tab-btn" id="tab-btn-packages" data-tab="packages" role="tab" aria-selected="false">Pacotes</button>
+          <button type="button" class="tab-btn active" id="tab-btn-tree" data-tab="tree" role="tab" aria-selected="true">Árvore de Diretórios</button>
+          <button type="button" class="tab-btn" id="tab-btn-mindmap" data-tab="mindmap" role="tab" aria-selected="false">Mapa Mental</button>
+          <button type="button" class="tab-btn" id="tab-btn-trace" data-tab="trace" role="tab" aria-selected="false">Rastrear</button>
+          <button type="button" class="tab-btn" id="tab-btn-history" data-tab="history" role="tab" aria-selected="false">Histórico / Diff</button>
+          <button type="button" class="tab-btn" id="tab-btn-guide" data-tab="guide" role="tab" aria-selected="false">Guia de uso</button>
+        </div>
+      </div>
+      <div class="controls" id="tree-controls">
+        <button type="button" id="btn-expand">Expandir tudo</button>
+        <button type="button" id="btn-collapse">Recolher tudo</button>
+      </div>
+    </div>
+    <div class="controls" id="search-controls">
+      <input type="search" id="search-input" placeholder="Buscar pacote, arquivo, export ou import (ex.: session-html, @opencode/client)..." />
+    </div>
+    <div class="chips" id="filter-chips"></div>
+  </header>
+
+  <main>
+    <section class="guide-pane hidden" id="packages-pane"></section>
+    <section class="tree-pane" id="tree-pane">
+      <ul class="tree root" id="tree-root"></ul>
+    </section>
+
+    <section class="mindmap-pane hidden" id="mindmap-pane">
+      <div class="mm-toolbar">
+        <div class="mm-bar-group">
+          <button type="button" class="active" id="mm-mode-dirs" data-mm-mode="directories">Estrutura (Diretórios)</button>
+          <button type="button" id="mm-mode-conn" data-mm-mode="connections">Conexões (Quem usa quem)</button>
+        </div>
+        <div class="mm-bar-group" id="mm-dir-actions">
+          <button type="button" id="mm-depth2">2 níveis</button>
+          <button type="button" id="mm-expand-all">Expandir</button>
+          <button type="button" id="mm-collapse-root">Só raiz</button>
+        </div>
+        <div class="mm-bar-group hidden" id="mm-conn-actions">
+          <button type="button" id="mm-conn-back" disabled>← Voltar</button>
+          <select class="mm-select" id="mm-hub-select" title="Focar arquivo central"></select>
+        </div>
+      </div>
+
+      <svg id="mindmap-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--amber)" />
+          </marker>
+          <marker id="arrow-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--blue)" />
+          </marker>
+        </defs>
+        <g id="mm-viewport"></g>
+      </svg>
+
+      <div class="mm-hint" id="mm-hint">Arraste o fundo para mover · Scroll para zoom · Clique no nó para inspecionar</div>
+      <div class="mm-zoom-controls">
+        <button type="button" id="mm-zoom-out" title="Diminuir zoom">−</button>
+        <button type="button" id="mm-zoom-reset" title="Zoom 100%">100%</button>
+        <button type="button" id="mm-zoom-in" title="Aumentar zoom">+</button>
+        <button type="button" id="mm-fit" title="Ajustar à tela">Ajustar</button>
+      </div>
+    </section>
+
+    <section id="trace-pane" class="hidden">
+      <h2>Como estes arquivos se conectam?</h2>
+      <p>Siga o caminho mais curto de quem usa até o recurso usado. Clique em cada etapa para inspecionar o arquivo.</p>
+      <form id="trace-form">
+        <label>Origem · consumidor<input id="trace-from" type="search" list="trace-options" required autocomplete="off" placeholder="Digite parte do caminho ou o nome do arquivo"></label>
+        <label>Destino · dependência<input id="trace-to" type="search" list="trace-options" required autocomplete="off" placeholder="Arquivo usado direta ou indiretamente"></label>
+        <datalist id="trace-options"></datalist>
+        <div class="controls">
+          <button type="submit" class="primary">Rastrear caminho</button>
+          <button type="button" id="trace-swap">⇅ Inverter</button>
+          <button type="reset">Limpar</button>
+        </div>
+      </form>
+      <div id="trace-result" aria-live="polite"></div>
+    </section>
+    <section class="history-pane hidden" id="history-pane"></section>
+
+    <section class="guide-pane hidden" id="guide-pane">
+      <h2>Para que serve</h2>
+      <p>Explore as dependências locais do projeto, os pontos de entrada e o histórico da estrutura. O mapa é offline e reflete o último scan.</p>
+
+      <h2>Comandos</h2>
+      <table>
+        <tr><th>Comando</th><th>O que faz</th></tr>
+        <tr><td><code>souei scan --note "antes da limpeza" .</code></td><td>Gera JSON, HTML e um snapshot se o conteúdo, a estrutura ou o commit mudou.</td></tr>
+        <tr><td><code>souei history</code></td><td>Mostra as impressões registradas e os retornos a conteúdos anteriores, inclusive após expirar o mapa detalhado.</td></tr>
+        <tr><td><code>souei scan --commits 5 .</code></td><td>Reconstrói a estrutura dos 5 commits mais recentes, incluindo HEAD. Repita a opção para atualizar a seleção do Git.</td></tr>
+        <tr><td><code>souei impact packages/posts</code></td><td>Mostra consumidores diretos e referências de caminho.</td></tr>
+        <tr><td><code>souei deps --all packages/cli</code></td><td>Lista dependências diretas e transitivas.</td></tr>
+        <tr><td><code>souei trace src/app.ts src/lib.ts</code></td><td>Mostra uma cadeia mínima de dependências da origem até o destino.</td></tr>
+        <tr><td><code>souei inspect packages/client/src/session-html.ts</code></td><td>Mostra os dados de um arquivo ou pacote.</td></tr>
+        <tr><td><code>--no-history</code></td><td>Gera o mapa sem gravar snapshot.</td></tr>
+        <tr><td><code>souei diff</code></td><td>Compara o scan atual com o último scan diferente ou, na ausência dele, com o último commit importado diferente. Use <code>diff --git</code> para comparar os dois últimos commits importados.</td></tr>
+      </table>
+
+      <h2>As abas</h2>
+      <table>
+        <tr><th>Aba</th><th>Quando usar</th></tr>
+        <tr><td>Árvore de Diretórios</td><td>Navegar por backend e frontend. Cada arquivo mostra papel, selos, linhas e <code>↑N</code> (quantos arquivos importam ele).</td></tr>
+        <tr><td>Mapa Mental · Estrutura</td><td>Ver as pastas como galhos, com zoom e arraste.</td></tr>
+        <tr><td>Mapa Mental · Conexões</td><td>Escolher um arquivo (router, service, agente, componente) e ver quem usa ele (esquerda) e o que ele importa (direita).</td></tr>
+        <tr><td>Rastrear</td><td>Escolha dois caminhos ou use os botões do inspetor. Os vínculos de leitura, entrada e geração são inferidos estaticamente. O grafo não representa uma execução.</td></tr>
+        <tr><td>Histórico / Diff</td><td>Escolha A e B na linha do tempo. Clique nas barras para filtrar por pacote ou pasta. Para comparar desde o último commit, rode <code>souei scan --commits 1 .</code> e selecione <strong>HEAD × Atual</strong>.</td></tr>
+      </table>
+
+      <h2>Limites (leia antes de apagar)</h2>
+      <div class="guide-callout">
+        <p><strong>"Usado por (0)" não quer dizer morto.</strong> Scripts de build, convenções de framework e registros dinâmicos podem ativar arquivos sem imports.</p>
+      </div>
+      <ul>
+        <li>Imports dinâmicos via string (<code>importlib</code>, registro dinâmico ou caminhos montados em runtime) não aparecem no grafo estático.</li>
+        <li>O grafo inclui tipos e todas as variantes de imports condicionais; nem todas são executadas juntas.</li>
+        <li>Compare até 10 scans locais e 10 commits importados. O registro de passagens mantém os hashes das versões mais antigas, sem guardar o código. Somente estados observados entram no registro.</li>
+      </ul>
+    </section>
+
+    <aside id="inspector">
+      <p class="empty">Clique em qualquer diretório ou arquivo na árvore ou no mapa mental para ver quem é quem, exports, imports e quem depende dele.</p>
+    </aside>
+  </main>
+
+  <script id="project-map-data" type="application/json">{{MAP_DATA}}</script>
+  <script>{{SCRIPT}}</script>
+</body>
+</html>

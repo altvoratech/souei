@@ -1,0 +1,300 @@
+{
+  "meta": {
+    "version": 1,
+    "project": "loja",
+    "root": "/loja",
+    "generatedAt": "2026-01-02T03:04:05Z",
+    "commit": "d0311b7695eab2079e6f494eae8defecaae746ef",
+    "snapshotHash": "e6ed90a4d255c0f1",
+    "contentHash": "4781ef65325231e59547c70dfbad8f53a102408f3b24b9383316e8cdf75c0041",
+    "totals": {
+      "files": 9,
+      "bytes": 956,
+      "lines": 10,
+      "unresolved": 1
+    }
+  },
+  "files": {
+    "LEIAME.md": {
+      "bytes": 7,
+      "role": "docs",
+      "lines": 1
+    },
+    "app/globals.css": {
+      "bytes": 79,
+      "role": "styles",
+      "lines": 2,
+      "importedBy": [
+        "app/layout.tsx",
+        "scripts/build.ts"
+      ]
+    },
+    "app/layout.tsx": {
+      "bytes": 103,
+      "role": "component",
+      "lines": 1,
+      "exports": [
+        "Layout",
+        "default"
+      ],
+      "importsInternal": [
+        "app/globals.css"
+      ],
+      "orphan": true
+    },
+    "app/page.tsx": {
+      "bytes": 281,
+      "role": "route-page",
+      "lines": 1,
+      "exports": [
+        "Page",
+        "default"
+      ],
+      "importsInternal": [
+        "packages/ui/src/button.tsx"
+      ],
+      "importsUnresolved": [
+        "./gone"
+      ],
+      "importedBy": [
+        "scripts/build.ts"
+      ]
+    },
+    "package.json": {
+      "bytes": 73,
+      "role": "config",
+      "lines": 1
+    },
+    "packages/ui/package.json": {
+      "bytes": 51,
+      "workspace": "packages/ui",
+      "role": "config",
+      "lines": 1
+    },
+    "packages/ui/src/button.tsx": {
+      "bytes": 122,
+      "workspace": "packages/ui",
+      "role": "component",
+      "lines": 1,
+      "exports": [
+        "Button"
+      ],
+      "importsExternal": [
+        "react"
+      ],
+      "importedBy": [
+        "app/page.tsx"
+      ],
+      "signals": [
+        "entrada"
+      ]
+    },
+    "scripts/build.ts": {
+      "bytes": 195,
+      "role": "script",
+      "lines": 1,
+      "importsInternal": [
+        "app/globals.css",
+        "app/page.tsx"
+      ],
+      "importsExternal": [
+        "node:path"
+      ],
+      "buildEdges": [
+        {
+          "path": "app/globals.css",
+          "kind": "read"
+        },
+        {
+          "path": "app/page.tsx",
+          "kind": "entry"
+        }
+      ]
+    },
+    "tsconfig.json": {
+      "bytes": 45,
+      "role": "config",
+      "lines": 1
+    }
+  },
+  "workspaces": {
+    "packages/ui": {
+      "name": "@loja/ui",
+      "files": 2,
+      "bytes": 173,
+      "dependencies": {},
+      "usedBy": [],
+      "references": [
+        "app/page.tsx"
+      ]
+    }
+  },
+  "history": {
+    "snapshots": [
+      {
+        "id": 1,
+        "hash": "e6ed90a4d255c0f1",
+        "contentHash": "4781ef65325231e59547c70dfbad8f53a102408f3b24b9383316e8cdf75c0041",
+        "note": "amostra",
+        "timestamp": "2026-01-02T03:04:05Z",
+        "commit": "d0311b7695eab2079e6f494eae8defecaae746ef",
+        "analyzer": 1,
+        "totals": {
+          "files": 9,
+          "bytes": 956,
+          "lines": 10,
+          "unresolved": 1
+        },
+        "files": {
+          "LEIAME.md": {
+            "role": "docs",
+            "lines": 1,
+            "digest": "a062363566c1498cfc91534955c21496ffb0f3083b8dcae33f3a9fcef3640ec6"
+          },
+          "app/globals.css": {
+            "role": "styles",
+            "lines": 2,
+            "digest": "8c18a0bd8da8977687a2f188b9393e5905a45139a43bc55d979abcd3552111b8"
+          },
+          "app/layout.tsx": {
+            "role": "component",
+            "lines": 1,
+            "exports": [
+              "Layout",
+              "default"
+            ],
+            "importsInternal": [
+              "app/globals.css"
+            ],
+            "digest": "32c04d3395cece0ef622d3ccafed1e89c98886a12e305c77b202e878c4f30528"
+          },
+          "app/page.tsx": {
+            "role": "route-page",
+            "lines": 1,
+            "exports": [
+              "Page",
+              "default"
+            ],
+            "importsInternal": [
+              "packages/ui/src/button.tsx"
+            ],
+            "digest": "2860af7d64152239bfeafdcb8b037ee358577119884a9e89e6f7e1c600b06c30"
+          },
+          "package.json": {
+            "role": "config",
+            "lines": 1,
+            "digest": "a60a5655101c51cc4a556add1e3538846410fcde295beb3843781058a8f4b16f"
+          },
+          "packages/ui/package.json": {
+            "role": "config",
+            "lines": 1,
+            "digest": "f33ac2efab123064595edfb1404d8b6480ba0f3fa99864d6ba5fa25383378857"
+          },
+          "packages/ui/src/button.tsx": {
+            "role": "component",
+            "lines": 1,
+            "exports": [
+              "Button"
+            ],
+            "signals": [
+              "entrada"
+            ],
+            "digest": "fdae845023da349d5d6f3a2d3b89f18c3b2b1f50eaa9e49d27ce0c0d14b505ef"
+          },
+          "scripts/build.ts": {
+            "role": "script",
+            "lines": 1,
+            "importsInternal": [
+              "app/globals.css",
+              "app/page.tsx"
+            ],
+            "digest": "d68436328caacc95629ee68f2300302c093a3ad55a5af9d9c06ad5c7d2d6327b"
+          },
+          "tsconfig.json": {
+            "role": "config",
+            "lines": 1,
+            "digest": "f862bce25cc9093ba254660857ad4dbcb0dede4b16d679ef0cf2d26e5afb9cbd"
+          }
+        }
+      }
+    ],
+    "commits": [
+      {
+        "id": 2,
+        "imported": true,
+        "hash": "c3b18e3e89ef9322",
+        "contentHash": "180fbd56a349e40fc3f1f2db0c4f2724b017d09960bbd48f0763088d9b66bdce",
+        "timestamp": "2026-01-02T03:04:05Z",
+        "commit": "83bb2c81263e973565faef1bb2d06fe0892b6beb",
+        "subject": "feat: primeira versão",
+        "analyzer": 1,
+        "totals": {
+          "files": 9,
+          "bytes": 969,
+          "lines": 10,
+          "unresolved": 1
+        },
+        "delta": true,
+        "absent": [
+          "LEIAME.md"
+        ],
+        "files": {
+          "old.ts": {
+            "role": "module",
+            "lines": 1,
+            "exports": [
+              "old"
+            ],
+            "digest": "5de2510946846cc770e245c7cc00366e3831712d68a259d1f508d67d814b9dae"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "imported": true,
+        "hash": "e6ed90a4d255c0f1",
+        "contentHash": "4781ef65325231e59547c70dfbad8f53a102408f3b24b9383316e8cdf75c0041",
+        "timestamp": "2026-01-02T03:04:05Z",
+        "commit": "d0311b7695eab2079e6f494eae8defecaae746ef",
+        "subject": "docs: troca arquivo antigo por LEIAME",
+        "analyzer": 1,
+        "totals": {
+          "files": 9,
+          "bytes": 956,
+          "lines": 10,
+          "unresolved": 1
+        },
+        "delta": true
+      }
+    ],
+    "journal": [
+      {
+        "id": 1,
+        "hash": "e6ed90a4d255c0f1",
+        "contentHash": "4781ef65325231e59547c70dfbad8f53a102408f3b24b9383316e8cdf75c0041",
+        "note": "amostra",
+        "timestamp": "2026-01-02T03:04:05Z",
+        "commit": "d0311b7695eab2079e6f494eae8defecaae746ef"
+      },
+      {
+        "id": 2,
+        "imported": true,
+        "hash": "c3b18e3e89ef9322",
+        "contentHash": "180fbd56a349e40fc3f1f2db0c4f2724b017d09960bbd48f0763088d9b66bdce",
+        "timestamp": "2026-01-02T03:04:05Z",
+        "commit": "83bb2c81263e973565faef1bb2d06fe0892b6beb",
+        "subject": "feat: primeira versão"
+      },
+      {
+        "id": 3,
+        "imported": true,
+        "hash": "e6ed90a4d255c0f1",
+        "contentHash": "4781ef65325231e59547c70dfbad8f53a102408f3b24b9383316e8cdf75c0041",
+        "timestamp": "2026-01-02T03:04:05Z",
+        "commit": "d0311b7695eab2079e6f494eae8defecaae746ef",
+        "subject": "docs: troca arquivo antigo por LEIAME"
+      }
+    ],
+    "status": "created"
+  }
+}

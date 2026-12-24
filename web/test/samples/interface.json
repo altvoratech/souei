@@ -1,0 +1,263 @@
+{
+  "Graph": {
+    "Version": 3,
+    "Components": {
+      "app/layout.tsx#Layout": {
+        "Tag": "Layout",
+        "Kind": "component",
+        "File": "app/layout.tsx",
+        "At": [
+          1,
+          40,
+          1,
+          104
+        ],
+        "Children": [
+          {
+            "Tag": "body",
+            "Kind": "element",
+            "At": [
+              1,
+              79,
+              1,
+              102
+            ],
+            "Children": [
+              {
+                "Tag": "jsx_expression",
+                "Kind": "expression",
+                "At": [
+                  1,
+                  85,
+                  1,
+                  95
+                ],
+                "Expression": "{children}"
+              }
+            ]
+          }
+        ]
+      },
+      "app/page.tsx#Page": {
+        "Tag": "Page",
+        "Kind": "component",
+        "File": "app/page.tsx",
+        "At": [
+          1,
+          92,
+          1,
+          282
+        ],
+        "Children": [
+          {
+            "Tag": "if_statement",
+            "Kind": "condition",
+            "At": [
+              1,
+              126,
+              1,
+              150
+            ],
+            "Props": {
+              "return": "null"
+            },
+            "Expression": "!ready"
+          },
+          {
+            "Tag": "main",
+            "Kind": "element",
+            "At": [
+              1,
+              158,
+              1,
+              280
+            ],
+            "Props": {
+              "className": "grid"
+            },
+            "Style": {
+              "display": "grid"
+            },
+            "InferredRegion": "main",
+            "Children": [
+              {
+                "Tag": "h1",
+                "Kind": "element",
+                "At": [
+                  1,
+                  181,
+                  1,
+                  194
+                ],
+                "Children": [
+                  {
+                    "Tag": "jsx_text",
+                    "Kind": "text",
+                    "At": [
+                      1,
+                      185,
+                      1,
+                      189
+                    ],
+                    "Expression": "Olá"
+                  }
+                ]
+              },
+              {
+                "Tag": "img",
+                "Kind": "element",
+                "At": [
+                  1,
+                  194,
+                  1,
+                  227
+                ],
+                "Props": {
+                  "alt": "",
+                  "src": "/ausente.png"
+                }
+              },
+              {
+                "Tag": "jsx_expression",
+                "Kind": "expression",
+                "At": [
+                  1,
+                  227,
+                  1,
+                  273
+                ],
+                "Expression": "{items.map(i =\u003e \u003cButton key={i}\u003e{i}\u003c/Button\u003e)}",
+                "Children": [
+                  {
+                    "Tag": "Button",
+                    "Kind": "instance",
+                    "At": [
+                      1,
+                      243,
+                      1,
+                      271
+                    ],
+                    "Props": {
+                      "key": "{i}"
+                    },
+                    "Target": "packages/ui/src/button.tsx#Button",
+                    "Children": [
+                      {
+                        "Tag": "jsx_expression",
+                        "Kind": "expression",
+                        "At": [
+                          1,
+                          259,
+                          1,
+                          262
+                        ],
+                        "Expression": "{i}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "packages/ui/src/button.tsx#Button": {
+        "Tag": "Button",
+        "Kind": "component",
+        "File": "packages/ui/src/button.tsx",
+        "At": [
+          1,
+          39,
+          1,
+          123
+        ],
+        "Children": [
+          {
+            "Tag": "button",
+            "Kind": "element",
+            "At": [
+              1,
+              78,
+              1,
+              121
+            ],
+            "Props": {
+              "className": "p-4"
+            },
+            "Style": {
+              "padding": "utility:p-4"
+            },
+            "Children": [
+              {
+                "Tag": "jsx_expression",
+                "Kind": "expression",
+                "At": [
+                  1,
+                  102,
+                  1,
+                  112
+                ],
+                "Expression": "{children}"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "Routes": {
+      "/": [
+        "app/layout.tsx#Layout",
+        "app/page.tsx#Page"
+      ]
+    },
+    "CSS": [
+      {
+        "File": "app/globals.css",
+        "Line": 1,
+        "Selector": ":root",
+        "Rules": {
+          "--cor": "#0f766e"
+        }
+      },
+      {
+        "File": "app/globals.css",
+        "Line": 2,
+        "Context": [
+          "@media (min-width: 768px)"
+        ],
+        "Selector": ".grade",
+        "Rules": {
+          "--cor": "red"
+        }
+      }
+    ],
+    "Assets": {
+      "app/page.tsx → /ausente.png": "missing: public/ausente.png"
+    },
+    "Warnings": null,
+    "Sources": {
+      "app/layout.tsx": "32c04d3395cece0ef622d3ccafed1e89c98886a12e305c77b202e878c4f30528",
+      "app/page.tsx": "2860af7d64152239bfeafdcb8b037ee358577119884a9e89e6f7e1c600b06c30",
+      "packages/ui/src/button.tsx": "fdae845023da349d5d6f3a2d3b89f18c3b2b1f50eaa9e49d27ce0c0d14b505ef"
+    }
+  },
+  "Issues": [
+    {
+      "Level": "UNRESOLVED",
+      "At": "app/page.tsx:1:126",
+      "Message": "condição em tempo de execução"
+    },
+    {
+      "Level": "WARNING",
+      "At": "app/page.tsx → /ausente.png",
+      "Message": "missing: public/ausente.png"
+    }
+  ],
+  "Hash": "ec0644ca60b58dea0682ee97bac513dd9d53cb47b358c2a3c674fd4d4b0d3430",
+  "Images": {},
+  "Code": {},
+  "Shots": {},
+  "Other": null,
+  "Diff": null,
+  "Mode": ""
+}

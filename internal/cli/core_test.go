@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -98,19 +99,7 @@ func TestCommitHistory(t *testing.T) {
 		"src/.agents/tool.ts":     `import "../a"`,
 	})
 	out := t.TempDir()
-	gitRun := func(args ...string) string {
-		t.Helper()
-		cmd := exec.Command("git", args...)
-		cmd.Dir = root
-		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
-			"GIT_AUTHOR_NAME=Example", "GIT_AUTHOR_EMAIL=test@example.com",
-			"GIT_COMMITTER_NAME=Example", "GIT_COMMITTER_EMAIL=test@example.com")
-		b, err := cmd.CombinedOutput()
-		if err != nil {
-			t.Fatalf("git %v: %s: %v", args, b, err)
-		}
-		return string(bytes.TrimSpace(b))
-	}
+	gitRun := func(args ...string) string { t.Helper(); return testkit.Git(t, root, args...) }
 	gitRun("init", "-q")
 	gitRun("add", ".")
 	gitRun("commit", "-qm", "initial")
@@ -348,19 +337,7 @@ func TestGitInventoryExcludesCachesAndCustomOut(t *testing.T) {
 		".turbo/cache.json":        "{}\n",
 		"sub/.wrangler/state.json": "{}\n",
 	})
-	gitRun := func(args ...string) string {
-		t.Helper()
-		cmd := exec.Command("git", args...)
-		cmd.Dir = root
-		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
-			"GIT_AUTHOR_NAME=Example", "GIT_AUTHOR_EMAIL=test@example.com",
-			"GIT_COMMITTER_NAME=Example", "GIT_COMMITTER_EMAIL=test@example.com")
-		b, err := cmd.CombinedOutput()
-		if err != nil {
-			t.Fatalf("git %v: %s: %v", args, b, err)
-		}
-		return string(bytes.TrimSpace(b))
-	}
+	gitRun := func(args ...string) string { t.Helper(); return testkit.Git(t, root, args...) }
 	gitRun("init", "-q")
 	gitRun("add", "src/app.ts")
 	gitRun("commit", "-qm", "init")
@@ -406,30 +383,19 @@ func TestViewerHTMLHydration(t *testing.T) {
 		"c.ts": `export const c = 1`,
 	})
 	out := t.TempDir()
-	gitRun := func(args ...string) {
-		t.Helper()
-		cmd := exec.Command("git", args...)
-		cmd.Dir = root
-		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
-			"GIT_AUTHOR_NAME=Example", "GIT_AUTHOR_EMAIL=test@example.com",
-			"GIT_COMMITTER_NAME=Example", "GIT_COMMITTER_EMAIL=test@example.com")
-		if b, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %s: %v", args, b, err)
-		}
-	}
-	gitRun("init", "-q")
-	gitRun("add", ".")
-	gitRun("commit", "-qm", "c1")
+	testkit.Git(t, root, "init", "-q")
+	testkit.Git(t, root, "add", ".")
+	testkit.Git(t, root, "commit", "-qm", "c1")
 	if err := os.WriteFile(filepath.Join(root, "b.ts"), []byte("export const b = 2\nexport const b2 = 3\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "d.ts"), []byte("export const d = 1\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	gitRun("add", ".")
-	gitRun("commit", "-qm", "c2")
-	gitRun("rm", "-q", "c.ts")
-	gitRun("commit", "-qm", "c3")
+	testkit.Git(t, root, "add", ".")
+	testkit.Git(t, root, "commit", "-qm", "c2")
+	testkit.Git(t, root, "rm", "-q", "c.ts")
+	testkit.Git(t, root, "commit", "-qm", "c3")
 	if err := os.WriteFile(filepath.Join(root, "a.ts"), []byte("export const a = 99\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -437,31 +403,19 @@ func TestViewerHTMLHydration(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	htmlBytes, err := os.ReadFile(filepath.Join(out, "project-map.html"))
+	hydrate, err := filepath.Abs("../../web/src/map/hydrate.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, afterData, ok := bytes.Cut(htmlBytes, []byte(`<script id="project-map-data" type="application/json">`))
-	if !ok {
-		t.Fatal("missing data tag")
-	}
-	payload, _, ok := bytes.Cut(afterData, []byte(`</script>`))
-	if !ok {
-		t.Fatal("missing closing data tag")
-	}
-	_, afterHydrate, ok := bytes.Cut(htmlBytes, []byte(`// hydrate-start`))
-	if !ok {
-		t.Fatal("missing hydrate-start marker")
-	}
-	hydrateJS, _, ok := bytes.Cut(afterHydrate, []byte(`// hydrate-end`))
-	if !ok {
-		t.Fatal("missing hydrate-end marker")
-	}
-
-	script := "const fs = require('fs');\nconst MAP = JSON.parse(fs.readFileSync(0, 'utf8'));\n" + string(hydrateJS) + "\nprocess.stdout.write(JSON.stringify(MAP));\n"
-	cmd := exec.Command("node", "-e", script)
-	cmd.Stdin = bytes.NewReader(payload)
+	script := `import { hydrate } from ` + strconv.Quote("file://"+filepath.ToSlash(hydrate)) + `;
+import { readFileSync } from "node:fs";
+process.stdout.write(JSON.stringify(hydrate(JSON.parse(readFileSync(0, "utf8")))));`
+	cmd := exec.Command("node", "--input-type=module", "-e", script)
+	cmd.Stdin = bytes.NewReader(pagePayload(t, filepath.Join(out, "project-map.html"), "project-map-data"))
 	nodeOut, err := cmd.CombinedOutput()
+	if bytes.Contains(nodeOut, []byte("ERR_UNKNOWN_FILE_EXTENSION")) {
+		t.Skip("this Node does not run TypeScript")
+	}
 	if err != nil {
 		t.Fatalf("node hydration failed: %v\n%s", err, nodeOut)
 	}

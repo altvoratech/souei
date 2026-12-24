@@ -1,6 +1,6 @@
 # Regras do Souei
 
-O Souei é uma CLI em Go que mapeia dependências e interfaces React/Next.js de um projeto e gera HTML offline e JSON. Repositório: `altvoratech/souei`, branch `main`.
+O Souei é uma CLI em Go, com páginas em TypeScript, que mapeia dependências e interfaces React/Next.js de um projeto e gera HTML offline e JSON. Repositório: `altvoratech/souei`, branch `main`.
 
 ## Antes de compilar
 
@@ -12,7 +12,9 @@ go test ./...
 go build -o "$HOME/.local/bin/souei" ./cmd/souei
 ```
 
-- Mudou as páginas HTML ou a captura? Rode também `UI_BROWSER=1 go test ./...`, que usa o Chromium.
+- Mudou a captura ou as páginas? Rode também `UI_BROWSER=1 go test ./...`, que usa o Chromium.
+- Mudou `web/`? Rode `npm run build` e `npm run check` em `web/` e inclua no commit os HTMLs de `internal/web`, que são gerados. **Nunca edite esses HTMLs à mão.**
+- Mudou o JSON que o Go entrega às páginas? Ajuste os tipos em `web/src/*/types.ts` e atualize as amostras: `UPDATE_SAMPLES=1 go test -run TestWebSamples ./internal/cli`.
 - Mudou algo em `npm/`? Os testes estão em `npm/smoke.mjs`; o CI os executa nos seis alvos.
 - O build exige CGO, por causa do Tree-sitter.
 
@@ -26,7 +28,8 @@ go build -o "$HOME/.local/bin/souei" ./cmd/souei
 | Versões e diff | `internal/history` |
 | Leitura de JSX, rotas e estilos | `internal/ui/extract` |
 | Demais recursos de `ui` | `internal/ui/<pacote>` |
-| Páginas HTML | `internal/web` |
+| Páginas HTML, em TypeScript | `web/src/map` e `web/src/interface` |
+| Inserção dos dados nas páginas | `internal/web` |
 | Pacotes npm | `npm` |
 
 A [arquitetura](docs/arquitetura.md) explica as dependências entre os pacotes. `scan`, `project` e `history` não importam nada de `internal/ui`.
@@ -43,6 +46,7 @@ A [arquitetura](docs/arquitetura.md) explica as dependências entre os pacotes. 
 - Um pacote por responsabilidade, com nome do que ele faz. Nada de `utils` ou `common`.
 - Prefira o parser ao regex para ler código, CSS ou JSX.
 - Uma inferência aparece como inferência na saída. O que a análise não resolve vira diagnóstico, nunca palpite.
+- Nas páginas, texto vindo do projeto só entra em HTML por `escapeHtml` ou como nó de texto.
 - Teste novo cobre um caso de borda ou um erro que alguém perceberia, não a implementação.
 
 ## Documentação
