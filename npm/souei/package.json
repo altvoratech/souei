@@ -1,0 +1,14 @@
+{
+  "name": "@altvoratech/souei",
+  "version": "0.1.0",
+  "description": "Mapeia as dependências e a interface de um projeto em páginas HTML offline.",
+  "keywords": ["code-map", "dependency-graph", "architecture", "react", "nextjs", "tree-sitter", "cli"],
+  "license": "MIT",
+  "homepage": "https://github.com/altvoratech/souei#readme",
+  "bugs": "https://github.com/altvoratech/souei/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/altvoratech/souei.git", "directory": "npm/souei" },
+  "bin": { "souei": "bin/souei.js" },
+  "files": ["bin"],
+  "engines": { "node": ">=18" },
+  "publishConfig": { "access": "public" }
+}
