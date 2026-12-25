@@ -1,6 +1,6 @@
 {
   "name": "@altvoratech/souei",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Maps the dependencies and the interface of a project into offline HTML pages.",
   "keywords": ["code-map", "dependency-graph", "architecture", "react", "nextjs", "tree-sitter", "cli"],
   "license": "MIT",

@@ -60,7 +60,7 @@ function drawNeighbor(f: SourceFile, { x, y, w, h }: Rect): SVGGElement {
   const color = roleColor(f.role);
   const g = svg('g', { class: 'mm-node', opacity: matches(f) ? 1 : 0.35, transform: `translate(${x},${y})` });
   g.append(
-    svg('title', {}, `${f.path} — clique para centralizar`),
+    svg('title', {}, `${f.path} — click to center`),
     box(w, h, 7, 'var(--surface)', 'var(--border)', 1.4),
     svg('circle', { cx: 11, cy: h / 2, r: 4, fill: color }),
     text(fit(f.path, 33), 21, h / 2 + 4, 'var(--ink)', 11, { weight: 600 }),
@@ -77,7 +77,7 @@ function drawNeighbor(f: SourceFile, { x, y, w, h }: Rect): SVGGElement {
 function drawPackage(name: string, { x, y, w, h }: Rect): SVGGElement {
   const g = svg('g', { transform: `translate(${x},${y})` });
   g.append(
-    svg('title', {}, `Pacote externo: ${name}`),
+    svg('title', {}, `External package: ${name}`),
     svg('rect', { width: w, height: h, rx: 14, ry: 14, fill: 'var(--panel)', stroke: 'var(--border)', 'stroke-dasharray': '3 3' }),
     text(`pkg: ${fit(name, 30)}`, 12, h / 2 + 3.5, 'var(--ink-soft)', 10.5),
   );
@@ -108,7 +108,7 @@ export function drawConnections(viewport: SVGGElement): void {
     const x = center.x - COLUMN_GAP - width;
     let y = column(callers.length);
     nodes.append(
-      text(`USADO POR (${callers.length})`, center.x - COLUMN_GAP - width / 2, y - 14, 'var(--amber)', 11, { weight: 700, anchor: 'middle' }),
+      text(`USED BY (${callers.length})`, center.x - COLUMN_GAP - width / 2, y - 14, 'var(--amber)', 11, { weight: 700, anchor: 'middle' }),
     );
     for (const f of callers) {
       const rect = { x, y, w: width, h: ITEM_HEIGHT };
@@ -126,7 +126,7 @@ export function drawConnections(viewport: SVGGElement): void {
     const separator = internals.length && packages.length ? 1 : 0;
     let y = column(internals.length + packages.length + separator);
     nodes.append(
-      text(`IMPORTA (${internals.length} int · ${file.importsExternal.length} ext)`, x + width / 2, y - 14, 'var(--blue)', 11, {
+      text(`IMPORTS (${internals.length} int · ${file.importsExternal.length} ext)`, x + width / 2, y - 14, 'var(--blue)', 11, {
         weight: 700,
         anchor: 'middle',
       }),
@@ -151,5 +151,5 @@ export function drawConnections(viewport: SVGGElement): void {
 
   nodes.append(drawCenter(file, center, callers.length, internals.length), ...neighbors);
   viewport.append(edges, nodes);
-  byId('mm-hint').textContent = `${file.path} · Clique em qualquer vizinho para navegar no grafo de dependências`;
+  byId('mm-hint').textContent = `${file.path} · Click any neighbor to move through the dependency graph`;
 }

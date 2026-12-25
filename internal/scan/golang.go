@@ -14,7 +14,7 @@ import (
 func (r *resolver) parseGo(f *project.File, b []byte) {
 	doc, err := parser.ParseFile(token.NewFileSet(), f.Path, b, parser.SkipObjectResolution|parser.ParseComments)
 	if err != nil {
-		f.Signals = append(f.Signals, "parse parcial")
+		f.Signals = append(f.Signals, "partial parse")
 	}
 	if doc == nil {
 		return

@@ -1,7 +1,7 @@
 /** Finds an element that the page always has. */
 export function byId<T extends Element = HTMLElement>(id: string): T {
   const found = document.getElementById(id);
-  if (!found) throw new Error(`elemento #${id} ausente`);
+  if (!found) throw new Error(`missing element #${id}`);
   return found as Element as T;
 }
 

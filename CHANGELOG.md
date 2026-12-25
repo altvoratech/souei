@@ -4,9 +4,14 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-25
+
 ### Changed
 
-- The README, the documentation, this changelog and the npm package descriptions are now in English. The README is also available [in Portuguese](README.pt-BR.md).
+- Souei is now in English: the help, the messages, the HTML pages, the documentation and the npm packages. The README is also available [in Portuguese](README.pt-BR.md).
+- The text output of the queries changed with the language. If a script reads it, check the new words, such as `Used by:` in `ui read` and `else` in the structure. Commands, options and JSON field names stay the same.
+- In the JSON, the values of `signals` are in English, such as `partial parse` and `entry point`. Saved maps and histories are converted when read, without showing up as a change in the project. Run `souei ui scan .` again to update the interface map.
+- Dates and numbers in the pages follow the language of the browser.
 
 ## [0.1.0] - 2026-12-24
 
@@ -25,7 +30,7 @@ First numbered version. Project Map is now called **Souei**.
 - `ui search` and `ui read` find and open components in the terminal, with a byte limit on the output.
 - `ui contract` and `ui check` verify that an interface keeps the agreed structure. With `--visual`, `ui check` compares the rendering of both versions in Chromium.
 - `export` rebuilds the HTML from the saved map, without a new analysis.
-- `if (...) return` and `switch` appear as conditions in the structure; what comes after the return is marked as "senão" (otherwise).
+- `if (...) return` and `switch` appear as conditions in the structure; what comes after the return is marked as the alternative.
 - npm package `@altvoratech/souei`, with binaries for Linux, macOS and Windows.
 - `souei --version` and the MIT license.
 
@@ -67,12 +72,13 @@ First standalone version. The project was born in Editorial Manager and gained i
 - Reading of imports in TypeScript, JavaScript, Python, Go, Astro and MDX, with workspaces, `tsconfig.json` aliases, `exports`, conditional `imports` and literal dynamic imports.
 - File reads and build entries in JS/TS appear in the map as links.
 - `inspect`, `deps`, `impact` and `orphans` query the last map. `--all` follows indirect links.
-- `trace` and the **Rastrear** (Trace) tab show a shortest path between two files.
+- `trace` and the **Trace** tab show a shortest path between two files.
 - Page with packages, tree, mind map of directories and connections, search, filters and an inspector.
 - `scan --commits N` reads 1 to 10 commits without a checkout. `diff --git` compares the latest two.
-- `history` and the **Histórico / Diff** (History / Diff) tab record each analyzed state, with notes, and point out when the project returns to an earlier state.
+- `history` and the **History / Diff** tab record each analyzed state, with notes, and point out when the project returns to an earlier state.
 - The diff separates line-ending changes (LF/CRLF) from content changes.
 - Help in Portuguese for each command and progress in the terminal. `NO_COLOR=1` turns colors off.
 
-[Unreleased]: https://github.com/altvoratech/souei/compare/v0.1.0...main
+[Unreleased]: https://github.com/altvoratech/souei/compare/v0.1.1...main
+[0.1.1]: https://github.com/altvoratech/souei/tree/v0.1.1
 [0.1.0]: https://github.com/altvoratech/souei/tree/v0.1.0

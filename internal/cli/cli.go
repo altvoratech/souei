@@ -21,7 +21,7 @@ func Run(args []string) error {
 	}
 	if args[0] == "help" {
 		if len(args) != 2 {
-			return errors.New("uso: souei help [comando]")
+			return errors.New("usage: souei help [command]")
 		}
 		args = []string{args[1], "--help"}
 	}

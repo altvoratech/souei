@@ -14,7 +14,7 @@ func Validate(p *Project) diag.List {
 		f := p.Files[k]
 		for _, dep := range slices.Concat(f.Imports, f.UsedBy) {
 			if p.Files[dep] == nil {
-				d.Add("ERROR", k, "referência ausente: "+dep)
+				d.Add("ERROR", k, "missing reference: "+dep)
 			}
 		}
 		for _, s := range f.Unresolved {

@@ -76,7 +76,7 @@ func readPart(name, hash string, v any) error {
 		return e
 	}
 	if fmt.Sprintf("%x", sha256.Sum256(b)) != hash {
-		return fmt.Errorf("%s não corresponde ao índice", name)
+		return fmt.Errorf("%s does not match the index", name)
 	}
 	return json.Unmarshal(b, v)
 }
@@ -146,12 +146,12 @@ func removeLegacyManifest(name string) error {
 func Load(name string) (*graph.Graph, error) {
 	g, e := loadParts(Locate(name))
 	if e != nil {
-		return nil, fmt.Errorf("%w (execute souei ui scan .)", e)
+		return nil, fmt.Errorf("%w (run souei ui scan .)", e)
 	}
 	for route, keys := range g.Routes {
 		for _, k := range keys {
 			if g.Components[k] == nil {
-				return nil, fmt.Errorf("rota %s: componente ausente %s", route, k)
+				return nil, fmt.Errorf("route %s: missing component %s", route, k)
 			}
 		}
 	}
@@ -167,14 +167,14 @@ func loadParts(name string) (*graph.Graph, error) {
 		return nil, e
 	}
 	if idx.Version != graph.Version || idx.Routes == nil || idx.Files == nil || idx.Assets == nil {
-		return nil, fmt.Errorf("%s: índice inválido ou versão incompatível", name)
+		return nil, fmt.Errorf("%s: invalid index or incompatible version", name)
 	}
 	dir := filepath.Dir(name)
 	g := graph.New()
 	g.Routes, g.Assets, g.Warnings, g.Sources = idx.Routes, idx.Assets, idx.Warnings, graph.Map{}
 	for _, file := range slices.Sorted(maps.Keys(idx.Files)) {
 		if !filepath.IsLocal(file) {
-			return nil, fmt.Errorf("arquivo inválido: %q", file)
+			return nil, fmt.Errorf("invalid file: %q", file)
 		}
 		var part partFile
 		if e := readPart(PartPath(dir, file), idx.Files[file].Hash, &part); e != nil {

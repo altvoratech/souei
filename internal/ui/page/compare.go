@@ -13,7 +13,7 @@ import (
 // Compare prepares a page with two projects side by side or, with visual, two captures.
 func Compare(ref, target, route, region, views string, visual bool) (*Page, error) {
 	if ref == "" || target == "" {
-		return nil, fmt.Errorf("informe --reference e --target")
+		return nil, fmt.Errorf("--reference and --target are required")
 	}
 	if visual {
 		a, _ := New(graph.New(), "", "")

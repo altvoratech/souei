@@ -122,7 +122,7 @@ func (g grammar) parse(r *resolver, f *project.File, b []byte) {
 		r.visitor.Tree(f.Path, root, b)
 	}
 	if root.HasError() {
-		f.Signals = append(f.Signals, "parse parcial")
+		f.Signals = append(f.Signals, "partial parse")
 	}
 	cursor := tree_sitter.NewQueryCursor()
 	defer cursor.Close()

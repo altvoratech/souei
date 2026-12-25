@@ -165,5 +165,35 @@ func (h *History) UnmarshalJSON(b []byte) error {
 	h.Journal = wh.Journal
 	h.Status = wh.Status
 	h.needsSave = fullCount > 1
+	return h.renameSignals()
+}
+
+// renameSignals updates versions saved with the former signal names, along with their
+// hashes. Otherwise the next scan would report a change that did not happen.
+func (h *History) renameSignals() error {
+	for _, versions := range [][]Snapshot{h.Snapshots, h.Commits} {
+		for i := range versions {
+			s, found := &versions[i], false
+			for name, entry := range s.Files {
+				if signals, renamed := project.RenameSignals(entry.Signals); renamed {
+					entry.Signals, found = signals, true
+					s.Files[name] = entry
+				}
+			}
+			if !found {
+				continue
+			}
+			hash, err := structuralHash(s.Files)
+			if err != nil {
+				return err
+			}
+			s.Hash, h.needsSave = hash, true
+			for j := range h.Journal {
+				if h.Journal[j].ID == s.ID {
+					h.Journal[j].Hash = hash
+				}
+			}
+		}
+	}
 	return nil
 }

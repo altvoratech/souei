@@ -24,10 +24,10 @@ export function inspect(n: UINode): void {
   );
 
   const own = index.owner.get(n.ID);
-  if (n.Target) section('Definição', ...links([n.Target]));
-  else if (own && n.Kind !== 'component') section('Dentro de', ...links([own]));
+  if (n.Target) section('Definition', ...links([n.Target]));
+  else if (own && n.Kind !== 'component') section('Inside', ...links([own]));
   if (isExternal(n)) {
-    info.append(el('p', 'empty', 'Vem de um pacote ou de um import que o mapa não resolveu. O conteúdo não é conhecido.'));
+    info.append(el('p', 'empty', 'Comes from a package or from an import that the map did not resolve. Its content is unknown.'));
   }
 
   const key = n.Target || (n.Kind === 'component' ? own : '');
@@ -35,13 +35,13 @@ export function inspect(n: UINode): void {
     const routes = index.routesOf.get(key);
     const usedBy = index.usedBy.get(key);
     const uses = index.uses.get(key);
-    if (routes) section('Rotas', ...links(routes));
-    if (usedBy) section('Usado por', ...links(usedBy));
-    if (uses?.size) section('Usa', ...links(uses));
+    if (routes) section('Routes', ...links(routes));
+    if (usedBy) section('Used by', ...links(usedBy));
+    if (uses?.size) section('Uses', ...links(uses));
   }
 
   const props = Object.entries(n.Props).filter(([k]) => !NOT_PROPS.has(k));
-  if (props.length) section('Propriedades', table(props));
+  if (props.length) section('Props', table(props));
   const classes = n.Props.className;
   if (classes) {
     const content = classes.startsWith('{')
@@ -50,10 +50,10 @@ export function inspect(n: UINode): void {
     section('Classes', content);
   }
   const styles = Object.entries(n.Style).filter(([k]) => k !== 'unresolved');
-  if (styles.length) section('Estilos reconhecidos', table(styles));
+  if (styles.length) section('Recognized styles', table(styles));
   const layers = n.Children.filter((c) => c.Style.position === 'absolute' && c.Style.inset === '0');
-  if (layers.length) section('Camadas', ...layers.map((c) => el('div', 'muted', `${label(c)[0]} L${c.At[0]}`)));
-  if (n.Expression && n.Kind !== 'text') section('Expressão', el('pre', '', n.Expression));
+  if (layers.length) section('Layers', ...layers.map((c) => el('div', 'muted', `${label(c)[0]} L${c.At[0]}`)));
+  if (n.Expression && n.Kind !== 'text') section('Expression', el('pre', '', n.Expression));
   const code = page.Code[n.ID];
-  if (code) section('Código', el('pre', '', code));
+  if (code) section('Code', el('pre', '', code));
 }

@@ -41,11 +41,11 @@ souei ui preview / --mode reconstructed --embed-assets
 souei ui export --reference ../original --target . --route /
 ```
 
-The interface page opens each route with its components expanded in place, inside the layouts. The tabs are in Portuguese for now:
+The interface page opens each route with its components expanded in place, inside the layouts.
 
-- **Estrutura** (Structure) shows the tree, and **Blocos** (Blocks) a sketch of the boxes. Search looks in names, text, classes and files.
-- **Diagnósticos** (Diagnostics) separates problems from the limits of static analysis.
-- An `if (...) return` or a `switch` appears as a condition, and what comes after the return as "senão" (otherwise).
+- **Structure** shows the tree, and **Blocks** a sketch of the boxes. Search looks in names, text, classes and files.
+- **Diagnostics** separates problems from the limits of static analysis.
+- An `if (...) return` or a `switch` appears as a condition, and what comes after the return as "else".
 
 The reconstructed preview is an approximation: it does not run React, assumes the true branch of unknown conditions (and the false one for an early return) and resolves part of the CSS. Rules in `@media` only apply when the condition is the minimum width of a default Tailwind breakpoint. `--portable` embeds supported local assets without downloading external fonts. To include captures, use `--include-snapshots --snapshots DIR --views 390x844`. Indexes go to `ui/indexes/` and previews to `ui/previews/`. Validation flags outdated default HTML files without rebuilding them.
 

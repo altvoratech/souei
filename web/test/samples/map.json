@@ -5,7 +5,7 @@
     "root": "/shop",
     "generatedAt": "2026-01-02T03:04:05Z",
     "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
-    "snapshotHash": "0e4c5ef85d81cc2e",
+    "snapshotHash": "60048a279eb9c603",
     "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
     "totals": {
       "files": 9,
@@ -86,7 +86,7 @@
         "app/page.tsx"
       ],
       "signals": [
-        "entrada"
+        "entry point"
       ]
     },
     "scripts/build.ts": {
@@ -133,7 +133,7 @@
     "snapshots": [
       {
         "id": 1,
-        "hash": "0e4c5ef85d81cc2e",
+        "hash": "60048a279eb9c603",
         "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
         "note": "amostra",
         "timestamp": "2026-01-02T03:04:05Z",
@@ -197,7 +197,7 @@
               "Button"
             ],
             "signals": [
-              "entrada"
+              "entry point"
             ],
             "digest": "fdae845023da349d5d6f3a2d3b89f18c3b2b1f50eaa9e49d27ce0c0d14b505ef"
           },
@@ -222,7 +222,7 @@
       {
         "id": 2,
         "imported": true,
-        "hash": "c3b18e3e89ef9322",
+        "hash": "44f5fd2930518693",
         "contentHash": "723197c7c9f3f1b17e74e6af405bbbadf70f6722a1f035cf3237eb231c9d7998",
         "timestamp": "2026-01-02T03:04:05Z",
         "commit": "786076c3f6fe480721da8446d3beb4b57fb36df4",
@@ -252,7 +252,7 @@
       {
         "id": 3,
         "imported": true,
-        "hash": "0e4c5ef85d81cc2e",
+        "hash": "60048a279eb9c603",
         "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
         "timestamp": "2026-01-02T03:04:05Z",
         "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
@@ -270,7 +270,7 @@
     "journal": [
       {
         "id": 1,
-        "hash": "0e4c5ef85d81cc2e",
+        "hash": "60048a279eb9c603",
         "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
         "note": "amostra",
         "timestamp": "2026-01-02T03:04:05Z",
@@ -279,7 +279,7 @@
       {
         "id": 2,
         "imported": true,
-        "hash": "c3b18e3e89ef9322",
+        "hash": "44f5fd2930518693",
         "contentHash": "723197c7c9f3f1b17e74e6af405bbbadf70f6722a1f035cf3237eb231c9d7998",
         "timestamp": "2026-01-02T03:04:05Z",
         "commit": "786076c3f6fe480721da8446d3beb4b57fb36df4",
@@ -288,7 +288,7 @@
       {
         "id": 3,
         "imported": true,
-        "hash": "0e4c5ef85d81cc2e",
+        "hash": "60048a279eb9c603",
         "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
         "timestamp": "2026-01-02T03:04:05Z",
         "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",

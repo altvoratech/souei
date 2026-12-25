@@ -33,7 +33,7 @@ export function compare(other: Page): void {
   const { canvas, tabs, tree, info } = pane;
   const differences = page.Diff ?? [];
   byId('bar').remove();
-  byId('status').textContent = `Referência → destino · ${plural(differences.length, 'divergência', 'divergências')}`;
+  byId('status').textContent = `Reference → target · ${plural(differences.length, 'difference', 'differences')}`;
 
   const left = el('section');
   const right = el('section');
@@ -43,7 +43,7 @@ export function compare(other: Page): void {
   const slider = el('input');
   slider.type = 'range';
   slider.value = '50';
-  slider.setAttribute('aria-label', 'Posição da sobreposição');
+  slider.setAttribute('aria-label', 'Overlay position');
   let overlay = false;
   const arrange = () => {
     right.style.cssText = overlay
@@ -52,9 +52,9 @@ export function compare(other: Page): void {
     canvas.style.gridTemplateColumns = overlay ? '100%' : '1fr 1fr';
   };
   slider.oninput = arrange;
-  const mode = button('Sobrepor', () => {
+  const mode = button('Overlay', () => {
     overlay = !overlay;
-    mode.textContent = overlay ? 'Lado a lado' : 'Sobrepor';
+    mode.textContent = overlay ? 'Side by side' : 'Overlay';
     arrange();
   });
   arrange();
@@ -62,8 +62,8 @@ export function compare(other: Page): void {
 
   const viewport = el('select');
   const refresh = () => {
-    fill(left, page, 'Referência', viewport.value);
-    fill(right, other, 'Destino', viewport.value);
+    fill(left, page, 'Reference', viewport.value);
+    fill(right, other, 'Target', viewport.value);
   };
   for (const v of Object.keys(page.Shots)) viewport.add(new Option(v, v));
   if (viewport.options.length) tabs.append(viewport);
@@ -74,9 +74,9 @@ export function compare(other: Page): void {
     info.replaceChildren(
       el('h2', '', d.Key),
       table([
-        ['Gravidade', d.Severity],
-        ['Esperado', d.Expected],
-        ['Observado', d.Observed],
+        ['Severity', d.Severity],
+        ['Expected', d.Expected],
+        ['Observed', d.Observed],
       ]),
     );
     // Keys start with the viewport or the region, as in "hero.columns".

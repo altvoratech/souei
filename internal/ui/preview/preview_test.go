@@ -93,7 +93,7 @@ func TestPreviewSkipsEarlyReturn(t *testing.T) {
 	for route, want := range map[string][2]string{"/": {"principal", "bloqueado"}, "/only": {"primeiro", "segundo"}} {
 		nodes, warnings, e := expandRoute(g, route, "")
 		b, _ := json.Marshal(nodes)
-		if e != nil || !strings.Contains(string(b), want[0]) || strings.Contains(string(b), want[1]) || !strings.Contains(strings.Join(warnings, "\n"), "presumida falsa") {
+		if e != nil || !strings.Contains(string(b), want[0]) || strings.Contains(string(b), want[1]) || !strings.Contains(strings.Join(warnings, "\n"), "assumed false") {
 			t.Error(route, string(b), warnings, e)
 		}
 	}

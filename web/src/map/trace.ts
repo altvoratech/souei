@@ -16,8 +16,8 @@ const paths = Object.keys(project.files);
 export function edgeLabel(from: string, to: string): string {
   const edge = project.files[from].buildEdges.find((e) => e.path === to);
   if (!edge) return '';
-  if (edge.kind === 'generated') return `Gerador de ${edge.output}`;
-  return edge.kind === 'entry' ? 'Entrada de build' : 'Leitura de arquivo';
+  if (edge.kind === 'generated') return `Generator of ${edge.output}`;
+  return edge.kind === 'entry' ? 'Build entry' : 'File read';
 }
 
 const EXAMPLE_ORDER = ['generated', 'entry', 'read'];
@@ -27,15 +27,15 @@ function renderExamples(): void {
     .flatMap((from) => project.files[from].buildEdges.map(({ path, kind }) => ({ from, path, kind })))
     .sort((a, b) => EXAMPLE_ORDER.indexOf(a.kind) - EXAMPLE_ORDER.indexOf(b.kind));
   if (!edges.length) {
-    result.innerHTML = '<p>Você também pode definir origem e destino pelo inspetor de arquivos.</p>';
+    result.innerHTML = '<p>You can also set the source and destination from the file inspector.</p>';
     return;
   }
   const cards = edges.map(
     ({ from, path }) => `<button class="trace-card" data-from="${escapeHtml(from)}" data-to="${escapeHtml(path)}">
           <span class="edge-label">${escapeHtml(edgeLabel(from, path))}</span>${escapeHtml(from)}<strong>→ ${escapeHtml(path)}</strong></button>`,
   );
-  result.innerHTML = `<h2>Leituras e build · ${edges.length}</h2>
-        <p>Escolha um vínculo detectado para começar. Você pode trocar o destino e continuar a investigação.</p>${cards.join('')}`;
+  result.innerHTML = `<h2>Reads and build · ${edges.length}</h2>
+        <p>Choose a detected link to start. You can change the destination and keep exploring.</p>${cards.join('')}`;
 }
 
 export function renderTrace(): void {
@@ -47,25 +47,25 @@ export function renderTrace(): void {
   }
   const unknown = [from, to].find((name) => !Object.hasOwn(project.files, name));
   if (unknown !== undefined) {
-    result.textContent = `Arquivo não encontrado: ${unknown}. Selecione um caminho da lista.`;
+    result.textContent = `File not found: ${unknown}. Select a path from the list.`;
     return;
   }
   const steps = findPath(from, to, (path) => project.files[path].importsInternal);
   if (!steps) {
     result.innerHTML =
-      '<p>Nenhum caminho detectado nessa direção. Use “Inverter” para verificar o sentido oposto.</p>';
+      '<p>No path detected in this direction. Use “Swap” to check the opposite one.</p>';
     return;
   }
   const items = steps.map((path, i) => {
     const file = project.files[path];
-    const label = i ? edgeLabel(steps[i - 1], path) || 'Dependência' : 'Origem';
+    const label = i ? edgeLabel(steps[i - 1], path) || 'Dependency' : 'Source';
     return `<li><button type="button" class="trace-card" data-step="${escapeHtml(path)}" aria-pressed="${path === state.selected}">
             <span class="edge-label">${escapeHtml(label)}</span><strong>${escapeHtml(path)}</strong>
-            <small>${escapeHtml(roleName(file.role))} · ${plural(file.lines, 'linha', 'linhas')} · ${plural(file.importedBy.length, 'consumidor', 'consumidores')}</small>
+            <small>${escapeHtml(roleName(file.role))} · ${plural(file.lines, 'line', 'lines')} · ${plural(file.importedBy.length, 'consumer', 'consumers')}</small>
           </button></li>`;
   });
   const count = steps.length - 1;
-  const title = count ? plural(count, 'vínculo', 'vínculos') : 'Mesmo arquivo';
+  const title = count ? plural(count, 'link', 'links') : 'Same file';
   result.innerHTML = `<h2>${title}</h2><ol class="trace-list">${items.join('')}</ol>`;
 }
 

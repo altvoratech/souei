@@ -44,7 +44,7 @@ func (p *Page) Embed(root, shots, views string, assets, code, snapshots bool) er
 					}
 				}
 				if !slices.Contains([]string{"image/png", "image/jpeg", "image/gif", "image/webp", "font/woff", "font/woff2"}, mime) {
-					p.Issues.Add("WARNING", name, "formato não incorporado")
+					p.Issues.Add("WARNING", name, "format not embedded")
 					continue
 				}
 				cache[digest] = "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(b)
@@ -66,7 +66,7 @@ func (p *Page) Embed(root, shots, views string, assets, code, snapshots bool) er
 			}
 			lines := strings.Split(sources[file], "\n")
 			if int(c.Source.EndLine) > len(lines) {
-				return fmt.Errorf("intervalo inválido: %s", file)
+				return fmt.Errorf("invalid range: %s", file)
 			}
 			p.Code[c.ID] = strings.Join(lines[c.Source.Line-1:c.Source.EndLine], "\n")
 		}
@@ -83,7 +83,7 @@ func (p *Page) Embed(root, shots, views string, assets, code, snapshots bool) er
 			}
 			remaining -= st.Size()
 			if remaining < 0 {
-				return fmt.Errorf("limite de snapshots excedido")
+				return fmt.Errorf("snapshot limit exceeded")
 			}
 			s, e := capture.Read(shots, v)
 			if e != nil {
@@ -91,7 +91,7 @@ func (p *Page) Embed(root, shots, views string, assets, code, snapshots bool) er
 			}
 			cfg, e := png.DecodeConfig(bytes.NewReader(s.PNG))
 			if e != nil || int64(cfg.Width) != w || int64(cfg.Height) != h {
-				return fmt.Errorf("PNG incompatível: %s", v)
+				return fmt.Errorf("incompatible PNG: %s", v)
 			}
 			p.Shots[v] = s
 		}

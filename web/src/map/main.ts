@@ -1,4 +1,4 @@
-import { byId } from '../shared/dom.ts';
+import { byId, plural } from '../shared/dom.ts';
 import { renderChips } from './filters.ts';
 import { versions } from './history/versions.ts';
 import { renderMindMap, setupMindMap } from './mindmap/index.ts';
@@ -12,15 +12,15 @@ const { meta, workspaces } = project;
 const packages = Object.keys(workspaces).length;
 
 document.title += ` · ${meta.project}`;
-byId('project-title').textContent = `Mapa de Diretórios · ${meta.project}`;
+byId('project-title').textContent = `Project map · ${meta.project}`;
 byId('project-meta').textContent = [
-  `${meta.totals.files} arquivos`,
-  `${meta.totals.lines.toLocaleString('pt-BR')} linhas`,
-  `${packages} pacotes`,
+  plural(meta.totals.files, 'file', 'files'),
+  `${meta.totals.lines.toLocaleString()} lines`,
+  plural(packages, 'package', 'packages'),
   ...(meta.commit ? [meta.commit.slice(0, 10)] : []),
-  `gerado em ${new Date(meta.generatedAt).toLocaleString('pt-BR')}`,
+  `generated ${new Date(meta.generatedAt).toLocaleString()}`,
 ].join(' · ');
-byId('tab-btn-history').textContent = `Histórico / Diff (${versions.length})`;
+byId('tab-btn-history').textContent = `History / Diff (${versions.length})`;
 
 addEventListener('resize', () => {
   syncHeaderHeight();

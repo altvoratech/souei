@@ -245,7 +245,7 @@
     {
       "Level": "UNRESOLVED",
       "At": "app/page.tsx:1:126",
-      "Message": "condição em tempo de execução"
+      "Message": "run-time condition"
     },
     {
       "Level": "WARNING",

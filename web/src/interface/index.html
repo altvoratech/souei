@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; script-src 'nonce-projectmap'">
 <title>Souei · Interface</title>
 <style>{{STYLE}}</style>
 <header>
-  <div class="top"><h1>Mapa de Interface</h1><output id="status" class="meta"></output><nav id="tabs" aria-label="Modo de visualização"></nav></div>
-  <div class="bar" id="bar"><input type="search" id="search" aria-label="Buscar" placeholder="Buscar componente, tag, texto, classe ou arquivo…"><div class="chips" id="scope"></div></div>
+  <div class="top"><h1>Interface map</h1><output id="status" class="meta"></output><nav id="tabs" aria-label="View"></nav></div>
+  <div class="bar" id="bar"><input type="search" id="search" aria-label="Search" placeholder="Search components, tags, text, classes or files…"><div class="chips" id="scope"></div></div>
 </header>
-<main><aside id="tree" aria-label="Rotas e componentes"></aside><article id="canvas"></article><aside id="info" aria-label="Inspetor"></aside></main>
+<main><aside id="tree" aria-label="Routes and components"></aside><article id="canvas"></article><aside id="info" aria-label="Inspector"></aside></main>
 <script id="payload" type="application/json">{{MAP_DATA}}</script>
 <script nonce="projectmap">{{SCRIPT}}</script>

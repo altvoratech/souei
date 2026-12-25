@@ -22,7 +22,7 @@ func ReadText(g *graph.Graph, query string) (string, error) {
 		}
 	}
 	if len(keys) == 0 {
-		return "", fmt.Errorf("componente ou arquivo não encontrado: %s\nProcure com: souei ui search '%s'", query, query)
+		return "", fmt.Errorf("component or file not found: %s\nSearch with: souei ui search '%s'", query, query)
 	}
 	usedBy, routes := map[string][]string{}, map[string][]string{}
 	for k, c := range g.Components {
@@ -42,7 +42,7 @@ func ReadText(g *graph.Graph, query string) (string, error) {
 		for _, part := range []struct {
 			label string
 			names []string
-		}{{"Rotas", routes[k]}, {"Usa", c.Entry().Uses}, {"Usado por", usedBy[k]}} {
+		}{{"Routes", routes[k]}, {"Uses", c.Entry().Uses}, {"Used by", usedBy[k]}} {
 			if len(part.names) > 0 {
 				buf.WriteString(part.label + ": " + strings.Join(set.Sorted(part.names), ", ") + "\n")
 			}
@@ -64,7 +64,7 @@ func ReadText(g *graph.Graph, query string) (string, error) {
 				}
 				label := brief(n)
 				if otherwise {
-					label = "senão: " + label
+					label = "else: " + label
 				}
 				fmt.Fprintf(&buf, "%sL%d %s\n", strings.Repeat("  ", depth), n.Source.Line, label)
 				show(n, depth+1)
@@ -82,5 +82,5 @@ func Cap(s string, limit int) string {
 		return s
 	}
 	cut := strings.LastIndexByte(s[:limit], '\n') + 1
-	return fmt.Sprintf("%s[saída limitada: %d de %d B. Use --max-bytes 0 para ver tudo]\n", s[:cut], cut, len(s))
+	return fmt.Sprintf("%s[output limited: %d of %d B. Use --max-bytes 0 to see everything]\n", s[:cut], cut, len(s))
 }

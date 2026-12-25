@@ -79,9 +79,9 @@ function row(v: View): HTMLLIElement {
 export function kindChips(): HTMLElement {
   const { hidden } = composer;
   const kinds = [
-    ['text', 'Textos'],
-    ['condition', 'Condições'],
-    ['expression', 'Expressões'],
+    ['text', 'Text'],
+    ['condition', 'Conditions'],
+    ['expression', 'Expressions'],
   ] as const;
   const chips = kinds.map(([kind, text]) => {
     const shown = !hidden.has(kind);
@@ -103,13 +103,13 @@ export function kindChips(): HTMLElement {
 }
 
 export function structure(): void {
-  const expand = button('Expandir tudo', () => {
+  const expand = button('Expand all', () => {
     const complete = openUpTo(MAX_ROWS);
     draw();
     const note = pane.canvas.querySelector('.tools .muted');
-    if (!complete && note) note.textContent = `Limite de ${MAX_ROWS} linhas. Abra o restante na árvore.`;
+    if (!complete && note) note.textContent = `Limited to ${MAX_ROWS} rows. Open the rest in the tree.`;
   });
-  const collapse = button('Recolher tudo', () => {
+  const collapse = button('Collapse all', () => {
     state.open.clear();
     draw();
   });

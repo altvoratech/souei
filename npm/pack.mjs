@@ -12,7 +12,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const [binaries, destination] = process.argv.slice(2, 4).map((p) => resolve(p));
 const complete = process.argv[4] === "--all";
 if (!binaries || !destination) {
-  console.error("uso: node npm/pack.mjs <binários> <destino> [--all]");
+  console.error("usage: node npm/pack.mjs <binaries> <destination> [--all]");
   process.exit(2);
 }
 const main = JSON.parse(readFileSync(join(root, "npm/souei/package.json"), "utf8"));
@@ -20,11 +20,11 @@ const { version, license, homepage, bugs, repository, engines, publishConfig } =
 
 const found = TARGETS.filter((t) => existsSync(join(binaries, t)));
 if (complete && found.length !== TARGETS.length) {
-  console.error(`faltam binários: ${TARGETS.filter((t) => !found.includes(t)).join(", ")}`);
+  console.error(`missing binaries: ${TARGETS.filter((t) => !found.includes(t)).join(", ")}`);
   process.exit(1);
 }
 if (!found.length) {
-  console.error(`nenhum binário em ${binaries}`);
+  console.error(`no binaries in ${binaries}`);
   process.exit(1);
 }
 
@@ -69,7 +69,7 @@ function thirdParty() {
   const go = (...args) => execFileSync("go", args, { cwd: root, encoding: "utf8" }).trim();
   const text = (dir) => {
     const file = readdirSync(dir).find((f) => /^(licen[sc]e|copying)/i.test(f));
-    if (!file) throw new Error(`licença não encontrada em ${dir}`);
+    if (!file) throw new Error(`license not found in ${dir}`);
     return readFileSync(join(dir, file), "utf8").trim();
   };
   const modules = new Set(go("list", "-deps", "-f", "{{with .Module}}{{if not .Main}}{{.Path}}\t{{.Version}}\t{{.Dir}}{{end}}{{end}}", "./cmd/souei").split("\n").filter(Boolean));

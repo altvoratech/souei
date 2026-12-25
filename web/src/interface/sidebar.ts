@@ -46,7 +46,7 @@ export function list(): void {
 
   if (state.scope === 'all' || state.scope === 'routed') {
     const routes = index.routes.filter((r) => terms.every((t) => r.toLowerCase().includes(t)));
-    if (routes.length) out.push(el('h3', '', `Rotas (${routes.length})`), ...routes.map((r) => item(r, r)));
+    if (routes.length) out.push(el('h3', '', `Routes (${routes.length})`), ...routes.map((r) => item(r, r)));
   }
 
   const found: { key: string; hits: UINode[]; missing: number }[] = [];
@@ -62,7 +62,7 @@ export function list(): void {
   }
   // Matches in the name come first.
   if (terms.length) found.sort((a, b) => a.missing - b.missing);
-  if (found.length) out.push(el('h3', '', `Componentes (${found.length})`));
+  if (found.length) out.push(el('h3', '', `Components (${found.length})`));
   for (const { key, hits } of found.slice(0, MAX_COMPONENTS)) {
     const i = key.lastIndexOf('#');
     out.push(item(key, key.slice(i + 1), i < 0 ? '' : key.slice(0, i)));
@@ -70,16 +70,16 @@ export function list(): void {
       out.push(button(`L${n.At[0]} ${clip(label(n)[0], 70)}`, () => goNode(n.ID), 'item hit'));
     }
   }
-  if (found.length > MAX_COMPONENTS) out.push(el('p', 'muted', `Mostrando ${MAX_COMPONENTS}. Refine a busca.`));
-  if (!out.length) out.push(el('p', 'empty', 'Nada encontrado. Tente outro termo ou o filtro Todos.'));
+  if (found.length > MAX_COMPONENTS) out.push(el('p', 'muted', `Showing ${MAX_COMPONENTS}. Refine the search.`));
+  if (!out.length) out.push(el('p', 'empty', 'Nothing found. Try another term or the All filter.'));
   pane.tree.replaceChildren(...out);
 }
 
 const SCOPES: [Scope, string][] = [
-  ['all', 'Todos'],
-  ['routed', 'Em rotas'],
-  ['unrouted', 'Sem rota'],
-  ['tests', 'Stories e testes'],
+  ['all', 'All'],
+  ['routed', 'In routes'],
+  ['unrouted', 'No route'],
+  ['tests', 'Stories and tests'],
 ];
 
 export function scopes(): void {

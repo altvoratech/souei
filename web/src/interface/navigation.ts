@@ -22,17 +22,17 @@ interface Tab {
 function shot(name: string, png: string): void {
   const img = el('img', 'shot');
   img.src = `data:image/png;base64,${png}`;
-  img.alt = `Captura ${name}`;
+  img.alt = `Capture ${name}`;
   pane.canvas.append(img);
 }
 
 function tabs(): Tab[] {
   return [
-    { id: 'structure', text: 'Estrutura', draw: structure, screen: true },
-    { id: 'blocks', text: 'Blocos', draw: blocks, screen: true },
-    { id: 'tokens', text: 'Estilos', draw: styles },
-    { id: 'assets', text: 'Recursos', draw: assets },
-    { id: 'issues', text: `Diagnósticos${problems.length ? ` (${problems.length})` : ''}`, draw: diagnostics },
+    { id: 'structure', text: 'Structure', draw: structure, screen: true },
+    { id: 'blocks', text: 'Blocks', draw: blocks, screen: true },
+    { id: 'tokens', text: 'Styles', draw: styles },
+    { id: 'assets', text: 'Assets', draw: assets },
+    { id: 'issues', text: `Diagnostics${problems.length ? ` (${problems.length})` : ''}`, draw: diagnostics },
     ...Object.entries(page.Shots).map(([name, { PNG }]) => ({ id: `shot:${name}`, text: name, draw: () => shot(name, PNG) })),
   ];
 }
@@ -49,7 +49,7 @@ export function draw(): void {
   );
   const tab = all.find(({ id }) => id === state.tab);
   if (state.key || !tab?.screen) tab?.draw();
-  else pane.canvas.append(el('p', 'empty', 'Nenhum componente JSX encontrado neste projeto.'));
+  else pane.canvas.append(el('p', 'empty', 'No JSX components found in this project.'));
   mark();
 }
 

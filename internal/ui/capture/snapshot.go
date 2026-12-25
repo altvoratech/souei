@@ -35,7 +35,7 @@ func Read(dir, v string) (Snapshot, error) {
 		return s, e
 	}
 	if s.Version != 1 || s.Viewport != v {
-		return s, fmt.Errorf("snapshot incompatível: %s", v)
+		return s, fmt.Errorf("incompatible snapshot: %s", v)
 	}
 	return s, nil
 }

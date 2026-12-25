@@ -72,7 +72,7 @@ func Scan(root, out string) (*graph.Graph, error) {
 	}
 	for _, k := range slices.Sorted(maps.Keys(p.Files)) {
 		for _, s := range p.Files[k].Signals {
-			if s == "parse parcial" || s == "acima de 4 MiB" {
+			if s == "partial parse" || s == "over 4 MiB" {
 				g.Warnings = append(g.Warnings, k+": "+s)
 			}
 		}

@@ -20,6 +20,9 @@
 
 O **Souei** lê o código de um projeto e liga arquivos, pacotes e componentes. O resultado é uma página que você abre no navegador e um JSON que scripts e agentes podem consultar. Ele não executa o código analisado, não usa a rede e não chama modelos.
 
+> [!NOTE]
+> O comando, as páginas geradas e o restante da documentação estão em inglês.
+
 ## O que ele faz
 
 - **Dependências:** mostra quem usa um arquivo, o que uma mudança afeta e o caminho entre dois arquivos.
@@ -101,7 +104,7 @@ O primeiro `scan` cria as regras para o Git ignorar essa pasta.
 | Onde está este botão? | `souei ui search "salvar"` |
 | O que há dentro deste componente? | `souei ui read ProductGrid` |
 
-`souei help <comando>` mostra as opções com exemplos. O [guia de uso](docs/usage.md), em inglês, explica cada relatório, além da [cobertura e dos limites](docs/usage.md#coverage-and-limits) da análise.
+`souei help <comando>` mostra as opções com exemplos. O [guia de uso](docs/usage.md) explica cada relatório, além da [cobertura e dos limites](docs/usage.md#coverage-and-limits) da análise.
 
 ## Licença
 

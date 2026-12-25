@@ -2,7 +2,7 @@
 
 [← Souei](../README.md)
 
-**Planned.** The first step is to show Go packages and their dependencies in the **Pacotes** (Packages) tab and in the `inspect`, `deps` and `impact` queries.
+**Planned.** The first step is to show Go packages and their dependencies in the **Packages** tab and in the `inspect`, `deps` and `impact` queries.
 
 1. **Record a baseline before changing the scanner.** Compare scans of the same content in separate outputs. Keep the names of the JS/TS packages, their files, links and query results, in addition to the totals.
 2. **Discover Go packages.** Combine the nearest `go.mod`, the directory relative to the module and the `package` declaration. For example, `package auth` in `internal/auth/` of the module `example.org/app` gets the path `example.org/app/internal/auth`. Distinguish executables, libraries and tests, including external tests (`auth_test`).

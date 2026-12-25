@@ -20,9 +20,6 @@
 
 **Souei** reads the code of a project and connects its files, packages and components. The result is a page you open in the browser and JSON that scripts and agents can query. It does not run the code it analyzes, use the network or call models.
 
-> [!NOTE]
-> The command-line help and the generated pages are in Portuguese for now.
-
 ## What it does
 
 - **Dependencies:** shows who uses a file, what a change affects and the path between two files.

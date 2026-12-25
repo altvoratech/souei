@@ -1,4 +1,4 @@
-import { byId, escapeHtml } from '../../shared/dom.ts';
+import { byId, escapeHtml, plural } from '../../shared/dom.ts';
 import { inspectFile } from '../file.ts';
 import { activeFilter, clearFilters, isFiltering, matches, query } from '../filters.ts';
 import { project } from '../project.ts';
@@ -56,15 +56,15 @@ function journalHtml(entries: Stamp[]): string {
     const { id, imported, commit, returnTo, contentHash, timestamp } = entry;
     const note = entry.note || entry.subject;
     return (
-      `<div class="hist-record"><strong>#${id} ${imported ? 'Git' : 'Scan'}</strong> · ${escapeHtml(new Date(timestamp).toLocaleString('pt-BR'))}` +
+      `<div class="hist-record"><strong>#${id} ${imported ? 'Git' : 'Scan'}</strong> · ${escapeHtml(new Date(timestamp).toLocaleString())}` +
       (commit ? ` · Git ${escapeHtml(commit.slice(0, 10))}` : '') +
-      (returnTo ? ` · <span class="hist-return">↩ Retorno ao conteúdo de #${returnTo}</span>` : '') +
-      `<div class="hist-item-meta">${contentHash ? `SHA-256: ${escapeHtml(contentHash)}` : 'Registro anterior ao hash de conteúdo'}` +
+      (returnTo ? ` · <span class="hist-return">↩ Return to the content of #${returnTo}</span>` : '') +
+      `<div class="hist-item-meta">${contentHash ? `SHA-256: ${escapeHtml(contentHash)}` : 'Recorded before content hashes'}` +
       `${note ? ` · ${escapeHtml(note)}` : ''}</div></div>`
     );
   });
   const returns = entries.filter((entry) => entry.returnTo).length;
-  return `<details class="hist-journal"><summary>Registro de passagens (${entries.length}) · Retornos: ${returns}</summary><div class="hist-journal-list">${rows.join('')}</div></details>`;
+  return `<details class="hist-journal"><summary>Scan log (${entries.length}) · Returns: ${returns}</summary><div class="hist-journal-list">${rows.join('')}</div></details>`;
 }
 
 function options(selected: number): string {
@@ -78,9 +78,9 @@ function options(selected: number): string {
 }
 
 const STATUS: Record<string, string> = {
-  created: 'novo snapshot gravado agora',
-  reanalyzed: 'mapa reanalisado · mesmo conteúdo',
-  noted: 'nota atualizada no último snapshot',
+  created: 'new snapshot recorded now',
+  reanalyzed: 'map analyzed again · same content',
+  noted: 'note updated in the last snapshot',
 };
 
 function toolbarHtml(status: string): string {
@@ -88,14 +88,14 @@ function toolbarHtml(status: string): string {
   return (
     '<div class="hist-toolbar">' +
     `<div class="hist-pair"><span>Base (A):</span><select class="mm-select" id="hist-select-a">${options(chosen.a)}</select></div>` +
-    `<div class="hist-pair"><span>Alvo (B):</span><select class="mm-select" id="hist-select-b">${options(chosen.b)}</select></div>` +
-    `<button type="button" id="hist-prev-curr"${single}>Anterior × Atual</button>` +
+    `<div class="hist-pair"><span>Target (B):</span><select class="mm-select" id="hist-select-b">${options(chosen.b)}</select></div>` +
+    `<button type="button" id="hist-prev-curr"${single}>Previous × Current</button>` +
     (head >= 0
-      ? '<button type="button" id="hist-head" title="Comparar o último commit com os arquivos locais no momento do scan">HEAD × Atual</button>'
+      ? '<button type="button" id="hist-head" title="Compare the last commit with the local files at the time of the scan">HEAD × Current</button>'
       : '') +
-    `<button type="button" id="hist-first-curr"${single}>${commits.length ? '1º commit importado' : '1º scan'} × Atual</button>` +
-    (commits.length >= 2 ? '<button type="button" id="hist-git">Últimos 2 commits</button>' : '') +
-    `<span class="muted">Scans: ${scans.length} · Commits Git: ${commits.length} · ${STATUS[status] ?? 'sem mudanças nesta execução'}</span></div>`
+    `<button type="button" id="hist-first-curr"${single}>${commits.length ? 'First imported commit' : 'First scan'} × Current</button>` +
+    (commits.length >= 2 ? '<button type="button" id="hist-git">Last 2 commits</button>' : '') +
+    `<span class="muted">Scans: ${scans.length} · Git commits: ${commits.length} · ${STATUS[status] ?? 'no changes in this run'}</span></div>`
   );
 }
 
@@ -104,24 +104,24 @@ function timelineHtml(): string {
   const items = versions.map((s, i) => {
     const isA = i === chosen.a;
     const isB = i === chosen.b;
-    const detail = i < commits.length ? s.subject : s.commit && `Base Git: ${s.commit.slice(0, 10)}`;
+    const detail = i < commits.length ? s.subject : s.commit && `Git base: ${s.commit.slice(0, 10)}`;
     return (
       `<div class="hist-item${isA ? ' is-a' : ''}${isB ? ' is-b' : ''}">` +
-      `<div class="hist-item-top"><span>${escapeHtml(versionLabel(i))}</span><span>${s.totals.files} arq</span></div>` +
-      meta(`${escapeHtml(shortDate(s.timestamp))} · ${s.totals.lines.toLocaleString('pt-BR')} ln`) +
-      meta(`Estrutura: ${escapeHtml(s.hash.slice(0, 8))}`) +
+      `<div class="hist-item-top"><span>${escapeHtml(versionLabel(i))}</span><span>${plural(s.totals.files, 'file', 'files')}</span></div>` +
+      meta(`${escapeHtml(shortDate(s.timestamp))} · ${s.totals.lines.toLocaleString()} ln`) +
+      meta(`Structure: ${escapeHtml(s.hash.slice(0, 8))}`) +
       (s.contentHash
-        ? `<div class="hist-item-meta" title="${escapeHtml(s.contentHash)}">Conteúdo: ${escapeHtml(s.contentHash.slice(0, 12))}</div>`
+        ? `<div class="hist-item-meta" title="${escapeHtml(s.contentHash)}">Content: ${escapeHtml(s.contentHash.slice(0, 12))}</div>`
         : '') +
-      (s.returnTo ? `<div class="hist-return">↩ Retorno ao conteúdo de #${s.returnTo}</div>` : '') +
+      (s.returnTo ? `<div class="hist-return">↩ Return to the content of #${s.returnTo}</div>` : '') +
       (detail ? meta(escapeHtml(detail)) : '') +
       (s.note ? meta(`📝 ${escapeHtml(s.note)}`) : '') +
       '<div class="hist-item-btns">' +
-      `<button type="button" data-set-a="${i}">${isA ? '✓ Base (A)' : 'Definir A'}</button>` +
-      `<button type="button" data-set-b="${i}">${isB ? '✓ Alvo (B)' : 'Definir B'}</button></div></div>`
+      `<button type="button" data-set-a="${i}">${isA ? '✓ Base (A)' : 'Set A'}</button>` +
+      `<button type="button" data-set-b="${i}">${isB ? '✓ Target (B)' : 'Set B'}</button></div></div>`
     );
   });
-  return `<div class="hist-timeline" aria-label="Versões disponíveis, da mais recente à mais antiga">${items.reverse().join('')}</div>`;
+  return `<div class="hist-timeline" aria-label="Available versions, newest to oldest">${items.reverse().join('')}</div>`;
 }
 
 function summaryHtml(diff: Diff): string {
@@ -131,10 +131,10 @@ function summaryHtml(diff: Diff): string {
     `<div class="hist-kpi"><div class="hist-kpi-label">${label}</div><div class="hist-kpi-val">${value}</div><div class="hist-kpi-sub">${note}</div></div>`;
   return (
     '<div class="hist-kpis">' +
-    card('Arquivos (A → B)', `${a.files} → ${b.files}`, `delta ${signed(b.files - a.files, ' arq')}`) +
-    card('Linhas (A → B)', b.lines.toLocaleString('pt-BR'), `delta ${signed(b.lines - a.lines, ' ln')}`) +
-    card('Criados / Removidos', `+${diff.added.length} / −${diff.removed.length}`, 'no diff filtrado') +
-    card('Papel / Modificados', `${diff.roleChanged.length} ⇄ · ${diff.modified.length} ~`, 'entre A e B, com filtros') +
+    card('Files (A → B)', `${a.files} → ${b.files}`, `delta ${signed(b.files - a.files, ' files')}`) +
+    card('Lines (A → B)', b.lines.toLocaleString(), `delta ${signed(b.lines - a.lines, ' ln')}`) +
+    card('Created / Removed', `+${diff.added.length} / −${diff.removed.length}`, 'in the filtered diff') +
+    card('Role / Modified', `${diff.roleChanged.length} ⇄ · ${diff.modified.length} ~`, 'between A and B, filtered') +
     '</div>'
   );
 }
@@ -148,24 +148,24 @@ function notes(shown: number, total: number): { before: string; after: string } 
   let before = '';
   let after = '';
   if (shown < total) {
-    before += banner(`Exibindo ${shown} de ${total} mudanças entre A e B. <button data-clear-history>Mostrar todas</button>`);
+    before += banner(`Showing ${shown} of ${total} changes between A and B. <button data-clear-history>Show all</button>`);
   } else if (!same && !total) {
-    after += banner(hasContent ? 'Mesmo conteúdo e estrutura entre A e B.' : 'Nenhuma mudança estrutural entre A e B.');
+    after += banner(hasContent ? 'Same content and structure in A and B.' : 'No structural changes between A and B.');
   }
   if (b.returnTo) {
-    before += banner(`↩ ${escapeHtml(versionLabel(chosen.b))} voltou ao conteúdo do registro #${b.returnTo}.`, ' hist-return');
+    before += banner(`↩ ${escapeHtml(versionLabel(chosen.b))} returned to the content of record #${b.returnTo}.`, ' hist-return');
   }
   if (!same && !hasContent) {
-    before += banner('Versão antiga sem hash de conteúdo. Esta comparação considera apenas a estrutura.');
+    before += banner('Old version without a content hash. This comparison only covers the structure.');
   }
   if (versions.length === 1) {
-    before += banner('<strong>Primeiro mapa gravado.</strong> Faça outro scan após alterar arquivos para comparar as versões.');
+    before += banner('<strong>First map recorded.</strong> Scan again after changing files to compare versions.');
   } else if (same) {
-    before += banner('A e B apontam para o mesmo estado. Escolha dois pontos diferentes na linha do tempo.');
+    before += banner('A and B point to the same state. Choose two different points on the timeline.');
   }
   if (!total && project.meta.commit && head < 0 && chosen.b === current) {
     after += banner(
-      'Para listar as mudanças locais desde o último commit, rode <code>souei scan --commits 1 .</code> e reabra o mapa.',
+      'To list the local changes since the last commit, run <code>souei scan --commits 1 .</code> and open the map again.',
     );
   }
   return { before, after };
@@ -178,12 +178,12 @@ function inspectSaved(path: string, file: FileStructure, version: number): void 
     `<span class="badge b-gated">${escapeHtml(versionLabel(version))}</span>` +
     `<span class="badge b-server">${escapeHtml(file.role)}</span>` +
     (directive ? `<span class="badge b-client">${escapeHtml(directive)}</span>` : '') +
-    `<span class="badge b-server">${file.lines} linhas no snapshot</span></div>` +
-    '<div class="section"><h3>Exports no snapshot</h3>' +
+    `<span class="badge b-server">${plural(file.lines, 'line', 'lines')} in the snapshot</span></div>` +
+    '<div class="section"><h3>Exports in the snapshot</h3>' +
     (exports.length
       ? `<div class="pill-list">${exports.map((x) => `<span class="badge b-accent">${escapeHtml(x)}</span>`).join('')}</div>`
-      : '<p class="empty">Nenhum export registrado</p>') +
-    `</div><div class="section"><h3>Imports internos no snapshot</h3>${importsInternal.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>`;
+      : '<p class="empty">No exports recorded</p>') +
+    `</div><div class="section"><h3>Internal imports in the snapshot</h3>${importsInternal.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>`;
 }
 
 function choose(a: number, b: number): void {
@@ -237,7 +237,7 @@ export function renderHistory(): void {
   const { history } = project;
   if (!history || !versions.length) {
     pane.innerHTML = banner(
-      history ? 'Nenhum snapshot registrado ainda.' : 'Histórico desativado nesta execução (<code>--no-history</code>).',
+      history ? 'No snapshots recorded yet.' : 'History disabled in this run (<code>--no-history</code>).',
     );
     return;
   }

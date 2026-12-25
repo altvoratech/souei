@@ -12,14 +12,14 @@ interface Filter {
 }
 
 const FILTERS: Filter[] = [
-  { id: 'all', label: 'Todos', match: () => true },
+  { id: 'all', label: 'All', match: () => true },
   ...roleIds
     .filter((id) => root.stats.roles[id])
     .map((id) => ({ id, label: roleName(id), match: (f: SourceFile) => f.role === id })),
-  { id: 'orphans', label: 'Sem dependentes internos', match: (f) => f.orphan },
-  { id: 'unknown', label: 'Não resolvidos', match: (f) => f.importsUnresolved.length > 0 },
-  { id: 'build', label: 'Leitura / build', match: (f) => f.buildEdges.length > 0 },
-  { id: 'partial', label: 'Parse parcial', match: (f) => f.signals.includes('parse parcial') },
+  { id: 'orphans', label: 'No internal dependents', match: (f) => f.orphan },
+  { id: 'unknown', label: 'Unresolved', match: (f) => f.importsUnresolved.length > 0 },
+  { id: 'build', label: 'Read / build', match: (f) => f.buildEdges.length > 0 },
+  { id: 'partial', label: 'Partial parse', match: (f) => f.signals.includes('partial parse') },
 ];
 
 export function query(): string {

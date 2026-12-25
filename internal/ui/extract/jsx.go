@@ -179,7 +179,7 @@ func switchCases(parent *graph.Node, n *ts.Node, b []byte) {
 		c := body.NamedChild(i)
 		label := c.ChildByFieldName("value")
 		if c.Kind() == "switch_default" {
-			tests = append(tests, "nenhum outro caso de "+value)
+			tests = append(tests, "no other case of "+value)
 		} else if label != nil {
 			tests = append(tests, value+" === "+label.Utf8Text(b))
 		} else {

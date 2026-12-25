@@ -35,7 +35,7 @@ func Index(g *graph.Graph, name string) any {
 // WriteIndexes saves each index as a JSON file in dir.
 func WriteIndexes(g *graph.Graph, dir string, names []string) error {
 	if len(names) == 0 {
-		return fmt.Errorf("selecione --routes, --assets, --components, --tokens ou --all")
+		return fmt.Errorf("choose --routes, --assets, --components, --tokens or --all")
 	}
 	if e := os.MkdirAll(dir, 0755); e != nil {
 		return e

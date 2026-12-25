@@ -26,7 +26,7 @@ func Size(v string) (int64, int64, error) {
 	w, _ := strconv.ParseInt(a, 10, 32)
 	h, _ := strconv.ParseInt(b, 10, 32)
 	if w < 1 || w > 4096 || h < 1 || h > 4096 || fmt.Sprintf("%dx%d", w, h) != v {
-		return 0, 0, fmt.Errorf("viewport inválida: %s", v)
+		return 0, 0, fmt.Errorf("invalid viewport: %s", v)
 	}
 	return w, h, nil
 }

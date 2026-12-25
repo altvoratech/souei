@@ -1,4 +1,4 @@
-import { byId, escapeHtml } from '../shared/dom.ts';
+import { byId, escapeHtml, plural } from '../shared/dom.ts';
 import { inspectFile } from './file.ts';
 import { isFiltering, visibleTree } from './filters.ts';
 import { inspectFolder } from './folder.ts';
@@ -14,7 +14,7 @@ function renderNode(node: TreeNode, openAll: boolean): HTMLLIElement {
 
   if (node.type === 'file') {
     const { file } = node;
-    const partial = file.signals.includes('parse parcial') ? '<span class="badge b-gated">parse parcial</span>' : '';
+    const partial = file.signals.includes('partial parse') ? '<span class="badge b-gated">partial parse</span>' : '';
     row.innerHTML = `<span class="caret">·</span><span class="name">${escapeHtml(node.name)}</span>${roleBadge(file.role)}${partial}<span class="muted">${file.lines} ln · ↑${file.importedBy.length}</span>`;
     row.onclick = () => {
       state.selected = node.path;
@@ -25,7 +25,7 @@ function renderNode(node: TreeNode, openAll: boolean): HTMLLIElement {
   }
 
   const isOpen = openAll || state.open.has(node.path);
-  row.innerHTML = `<span class="caret">${isOpen ? '▾' : '▸'}</span><span class="name dir-name">📁 ${escapeHtml(node.name)}</span><span class="muted">${node.stats.files} arq · ${node.stats.lines.toLocaleString('pt-BR')} ln</span>`;
+  row.innerHTML = `<span class="caret">${isOpen ? '▾' : '▸'}</span><span class="name dir-name">📁 ${escapeHtml(node.name)}</span><span class="muted">${plural(node.stats.files, 'file', 'files')} · ${node.stats.lines.toLocaleString()} ln</span>`;
   row.onclick = () => {
     if (!state.open.delete(node.path)) state.open.add(node.path);
     state.selected = node.path;
@@ -45,5 +45,5 @@ export function renderTree(): void {
   const list = byId('tree-root');
   const visible = visibleTree();
   if (visible) list.replaceChildren(renderNode(visible, isFiltering()));
-  else list.innerHTML = '<li class="empty">Nenhum arquivo encontrado para esse filtro/busca.</li>';
+  else list.innerHTML = '<li class="empty">No files match this filter or search.</li>';
 }

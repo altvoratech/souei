@@ -20,9 +20,9 @@ export function renderPackages(): void {
       return `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
     });
   pane.innerHTML =
-    '<h2>Pacotes locais</h2><p>Selecione um pacote para ver os vínculos diretos. As referências de caminho incluem scripts, infraestrutura e workflows.</p>' +
-    '<table><thead><tr><th>Pacote</th><th>Arquivos</th><th>MiB</th><th>Depende de</th><th>Usado por</th><th>Referências</th></tr></thead>' +
-    `<tbody>${rows.join('')}</tbody></table>${rows.length ? '' : '<p>Nenhum pacote encontrado.</p>'}`;
+    '<h2>Local packages</h2><p>Select a package to see its direct links. Path references include scripts, infrastructure and workflows.</p>' +
+    '<table><thead><tr><th>Package</th><th>Files</th><th>MiB</th><th>Depends on</th><th>Used by</th><th>References</th></tr></thead>' +
+    `<tbody>${rows.join('')}</tbody></table>${rows.length ? '' : '<p>No packages found.</p>'}`;
   for (const b of pane.querySelectorAll<HTMLElement>('[data-package]')) {
     b.onclick = () => inspectPackage(b.dataset.package ?? '');
   }

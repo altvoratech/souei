@@ -2,7 +2,7 @@
 
 [← Souei](../README.md) · [React interfaces](interfaces.md)
 
-Run `souei --help` for the quick guide. Each command has its own examples: `souei help scan` and `souei scan --help` show the same help. The help and the pages are in Portuguese for now, so this guide gives the name of each tab as it appears on screen.
+Run `souei --help` for the quick guide. Each command has its own examples: `souei help scan` and `souei scan --help` show the same help.
 
 From any folder of the project you want to analyze:
 
@@ -31,9 +31,9 @@ souei diff
 
 ## What counts as a local package?
 
-Today, the **Pacotes** (Packages) tab and the CLI counter show JS/TS packages with a `name` in `package.json`. If the root declares `workspaces`, the patterns defined there select the folders. A folder alone does not make a package.
+Today, the **Packages** tab and the CLI counter show JS/TS packages with a `name` in `package.json`. If the root declares `workspaces`, the patterns defined there select the folders. A folder alone does not make a package.
 
-**In a Go-only project, `0 pacotes` (0 packages) is expected in this version.** The scanner reads `go.mod` to resolve local imports between files, but does not list Go packages in that tab yet. See the [roadmap](roadmap.md).
+**In a Go-only project, `packages: 0` is expected in this version.** The scanner reads `go.mod` to resolve local imports between files, but does not list Go packages in that tab yet. See the [roadmap](roadmap.md).
 
 `inspect`, `deps` and `impact` accept the name of a local package, its folder or the path of a file relative to the mapped root. `--all` follows transitive links. Package results distinguish declared dependencies (`runtime`, `dev`, `peer`, `optional`), observed imports (`import`, `script`, `test`) and build paths. Textual references from scripts, infrastructure and workflows appear separately.
 
@@ -45,7 +45,7 @@ Today, the **Pacotes** (Packages) tab and the CLI counter show JS/TS packages wi
 souei trace packages/coding-agent/src/export/html/index.ts packages/stats/src/client/traces/TraceView.tsx
 ```
 
-The path goes through the generator of `viewer.generated.json`, the build entry and the shared interface components. In the **Rastrear** (Trace) tab, type part of each path, select a suggestion and click **Rastrear caminho** (Trace path). Each step opens the inspector. You can also pick the endpoints from the inspector or start from the list of reads and build links.
+The path goes through the generator of `viewer.generated.json`, the build entry and the shared interface components. In the **Trace** tab, type part of each path, select a suggestion and click **Trace path**. Each step opens the inspector. You can also pick the endpoints from the inspector or start from the list of reads and build links.
 
 The result is static: it includes types and build alternatives, without claiming that the application follows that path at run time. `inspect` details the special relations in `buildEdges`: `read` (file read), `entry` (build entry) and `generated` (inferred generator, with the artifact name in `output`). These dependencies take part in `deps`, `impact`, `orphans` and the mind map.
 
@@ -66,9 +66,9 @@ Use `--no-history` for a one-off query. Keep one output folder per project.
 
 Run `scan` before and after a change. If the scans show **A → B → A**, the third one gets a new number and points out the return to A. This works with manual edits, `git restore`, `checkout` and also without Git. A new commit with identical content records the change of commit. Repeating the same scan does not duplicate the record.
 
-The **Histórico / Diff** (History / Diff) tab keeps the detailed maps of the last 10 distinct scans and of up to 10 imported commits. In `history.json`, and in the offline data of `project-map.html`, only the latest state is stored in full; earlier scans and imported commits are compacted into lossless reverse deltas and restored automatically when read. Old `history.json` files are compacted again on the next `scan`. The **Registro de passagens** (scan log) keeps identifiers, hashes, dates and notes even after those maps leave the selection. Old records without a content hash remain available for structural comparison.
+The **History / Diff** tab keeps the detailed maps of the last 10 distinct scans and of up to 10 imported commits. In `history.json`, and in the offline data of `project-map.html`, only the latest state is stored in full; earlier scans and imported commits are compacted into lossless reverse deltas and restored automatically when read. Old `history.json` files are compacted again on the next `scan`. The **Scan log** keeps identifiers, hashes, dates and notes even after those maps leave the selection. Old records without a content hash remain available for structural comparison.
 
-Choose A and B on the timeline. The chart **Onde o projeto mudou** (Where the project changed) groups files by package of the current map or, outside packages, by the first folder. Search and filters affect the chart. Click a bar to limit the list to that area; click it again to undo. The project's file and line totals remain global.
+Choose A and B on the timeline. The chart **Where the project changed** groups files by package of the current map or, outside packages, by the first folder. Search and filters affect the chart. Click a bar to limit the list to that area; click it again to undo. The project's file and line totals remain global.
 
 Saved local snapshots are immutable. A change in the detected structure or in the analyzer version, or a new `--note`, creates another record, even with the same content and commit. `--commits N` analyzes again the commits saved by an earlier version of the analyzer. Comparisons with old historical maps may show differences in detection.
 
@@ -82,13 +82,13 @@ souei diff --git
 xdg-open project-map/out/project-map.html
 ```
 
-`--commits N` selects 1 to 10 local commits starting at `HEAD`, following the first parent in merges. The analyzer reads the files directly from Git, without a checkout. The local scan includes uncommitted edits. In **Histórico / Diff**, choose the base (A) and the target (B) among the imported commits and the local scans. Two commits may have the same structure.
+`--commits N` selects 1 to 10 local commits starting at `HEAD`, following the first parent in merges. The analyzer reads the files directly from Git, without a checkout. The local scan includes uncommitted edits. In **History / Diff**, choose the base (A) and the target (B) among the imported commits and the local scans. Two commits may have the same structure.
 
 Commits are stored in `history.json`, separate from scans and notes. A normal `scan` keeps the imported selection. Repeat `--commits N` to update it: the scanner reuses compatible maps and analyzes again those that still include excluded directories, such as `.agents/`, `.claude/`, `node_modules/` or `.venv/`. The first import can take as long as several scans.
 
 `diff --git` compares the two latest commits of the saved selection. `diff` compares the last two distinct local scans or, if there is only one scan, uses as its base the latest imported commit with different content or structure.
 
-In analyzed UTF-8 text, **conteúdo: só LF/CRLF** (content: only LF/CRLF) means the bytes match after converting CRLF to LF. This can happen in a clean checkout with Git line-ending rules. The original hashes and the change count still use the exact bytes.
+In analyzed UTF-8 text, **content: only LF/CRLF** means the bytes match after converting CRLF to LF. This can happen in a clean checkout with Git line-ending rules. The original hashes and the change count still use the exact bytes.
 
 ## Coverage and limits
 
@@ -96,6 +96,6 @@ In analyzed UTF-8 text, **conteúdo: só LF/CRLF** (content: only LF/CRLF) means
 - **TS/JS:** imports, re-exports, `require` and literal `import()`. `package.json` workspaces, `exports`, `imports`, `paths` aliases in the nearest `tsconfig.json`, and TypeScript sources in place of `.js`. Conditional variants and type imports are included together. It does not simulate the bundler or resolve `tsconfig` inheritance.
 - **JS/TS resources:** recognizes direct reads such as `Bun.file(...).text()`, `fs.readFile[Sync]`, literal lists with `.map()`, and `Bun.build({entrypoints: [...]})`. It resolves `path.join` and `path.resolve` from `import.meta.dir`, `import.meta.dirname` and `__dirname`, including through a simple `const`. If a missing relative import matches the output of a single file that uses `Bun.write` or `fs.writeFile[Sync]`, it links the consumer to the likely generator, including a default directory with `??`. Ambiguous writers stay unresolved. Run-time values, function aliases and paths relative to the working directory may go unnoticed.
 - **Other languages:** Astro frontmatter and scripts. MDX imports on a single line outside code fences. Python local modules, relative imports and `src/` layout. Go local imports through `go.mod` and simple `go:embed` patterns. Everything else is only listed.
-- **Sem dependentes** (No dependents) is a hint, not permission to delete. `orphans` shows candidates among JS/TS modules, components and Python. Implicit entries, computed paths and framework conventions may go unnoticed. The **Parse parcial** (Partial parse) filter points to files where the parser recovered only part of the structure.
+- **No internal dependents** is a hint, not permission to delete. `orphans` shows candidates among JS/TS modules, components and Python. Implicit entries, computed paths and framework conventions may go unnoticed. The **Partial parse** filter points to files where the parser recovered only part of the structure.
 
 To check the tool itself: `go test ./...` and `go vet ./...`.

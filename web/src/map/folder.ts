@@ -1,4 +1,4 @@
-import { byId, escapeHtml } from '../shared/dom.ts';
+import { byId, escapeHtml, plural } from '../shared/dom.ts';
 import { jumpToFile } from './file.ts';
 import { clearFilters } from './filters.ts';
 import { findFolder, openAncestors, project, type Folder } from './project.ts';
@@ -16,14 +16,14 @@ function packageLink(dir: string, kinds: string[]): string {
 
 function packageDetails(dir: string, w: Workspace): string {
   return (
-    '<button class="file-jump" id="open-package">Ver arquivos na árvore →</button>' +
-    section('Usado por', w.usedBy.map((user) => packageLink(user, project.workspaces[user].dependencies[dir]))) +
-    section('Depende de', Object.entries(w.dependencies).map(([d, kinds]) => packageLink(d, kinds))) +
+    '<button class="file-jump" id="open-package">See files in the tree →</button>' +
+    section('Used by', w.usedBy.map((user) => packageLink(user, project.workspaces[user].dependencies[dir]))) +
+    section('Depends on', Object.entries(w.dependencies).map(([d, kinds]) => packageLink(d, kinds))) +
     section(
-      'Referências de caminho',
+      'Path references',
       w.references.map((p) => `<li><button class="file-jump" data-ref="${escapeHtml(p)}">${escapeHtml(p)}</button></li>`),
     ) +
-    '<p class="empty">runtime, dev, optional e peer vêm do manifesto. import, test e script indicam vínculos encontrados nos arquivos. build indica um caminho de compilação.</p>'
+    '<p class="empty">runtime, dev, optional and peer come from the manifest. import, test and script are links found in the files. build is a path used in the build.</p>'
   );
 }
 
@@ -41,8 +41,8 @@ export function inspectFolder({ path, stats }: Folder): void {
   const workspace = project.workspaces[path];
   aside.innerHTML =
     `<div class="detail-title">📁 ${escapeHtml(path)}</div>` +
-    `<div class="meta-line">${stats.files} arquivos · ${stats.lines.toLocaleString('pt-BR')} linhas · ${(stats.bytes / 1024).toFixed(1)} KB</div>` +
-    `<div class="section"><h3>Composição por papel</h3><div class="pill-list">${roles.join('') || '<span class="empty">Vazio</span>'}</div></div>` +
+    `<div class="meta-line">${plural(stats.files, 'file', 'files')} · ${stats.lines.toLocaleString()} lines · ${(stats.bytes / 1024).toFixed(1)} KB</div>` +
+    `<div class="section"><h3>Files by role</h3><div class="pill-list">${roles.join('') || '<span class="empty">Empty</span>'}</div></div>` +
     (workspace ? packageDetails(path, workspace) : '');
   if (!workspace) return;
 

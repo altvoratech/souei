@@ -9,10 +9,10 @@ export function label(n: UINode): [text: string, cls: string] {
     case 'text':
       return [`“${text}”`, 'text'];
     case 'condition':
-      return [`se ${text}`, 'condition'];
+      return [`if ${text}`, 'condition'];
     case 'expression': {
       const loop = loopOf(n);
-      return [loop ? `para cada item de ${loop}` : text, 'expression'];
+      return [loop ? `for each item of ${loop}` : text, 'expression'];
     }
     case 'component':
       return [n.Tag, 'component'];
@@ -33,14 +33,14 @@ export function isExternal(n: UINode): boolean {
 export function badges(n: UINode, stack: string[], otherwise: boolean): HTMLElement[] {
   const out: HTMLElement[] = [];
   const add = (text: string, color = '') => out.push(el('span', color ? `badge ${color}` : 'badge', text));
-  if (otherwise) add('senão', 'b-amber');
-  else if (n.Props.branch) add('então', 'b-amber');
-  if (n.Props.return) add(n.Props.return === 'null' ? 'não mostra nada' : 'retorna aqui', 'b-amber');
+  if (otherwise) add('else', 'b-amber');
+  else if (n.Props.branch) add('then', 'b-amber');
+  if (n.Props.return) add(n.Props.return === 'null' ? 'renders nothing' : 'returns here', 'b-amber');
   if (n.Kind === 'instance') {
-    if (n.Target && stack.includes(n.Target)) add('recursivo', 'b-red');
-    else add('componente', 'b-blue');
+    if (n.Target && stack.includes(n.Target)) add('recursive', 'b-red');
+    else add('component', 'b-blue');
   }
-  if (isExternal(n)) add('externo');
+  if (isExternal(n)) add('external');
   if (n.InferredRegion) add(n.InferredRegion, 'b-purple');
   if (n.Composition) add(n.Composition, 'b-purple');
   return out;

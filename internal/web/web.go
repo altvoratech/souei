@@ -37,7 +37,7 @@ func StampDocument(doc, hash string) string { return "<!-- project-map:" + hash 
 func Render(dest string, page []byte, data any, hash string) error {
 	before, after, ok := bytes.Cut(page, []byte("{{MAP_DATA}}"))
 	if !ok {
-		return fmt.Errorf("template sem marcador")
+		return fmt.Errorf("template without marker")
 	}
 	b, e := json.Marshal(data)
 	if e != nil {
@@ -61,7 +61,7 @@ func Outdated(names []string, hash string) (diag.List, error) {
 		n, _ := f.Read(buf)
 		f.Close()
 		if !bytes.Contains(buf[:n], []byte("project-map:"+hash)) {
-			d.Add("WARNING", name, "STALE: exportação desatualizada")
+			d.Add("WARNING", name, "STALE: outdated export")
 		}
 	}
 	return d, nil

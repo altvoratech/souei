@@ -51,10 +51,10 @@ export function blocks(): void {
     return block;
   }
   const list = composer.roots(state.key).map(box);
-  const cut = left < 0 ? ` Mostrando os primeiros ${MAX_BLOCKS} blocos.` : '';
+  const cut = left < 0 ? ` Showing the first ${MAX_BLOCKS} blocks.` : '';
   pane.canvas.append(
     el('h2', '', state.key),
-    el('div', 'tools', kindChips(), el('span', 'muted', `Esboço da estrutura, sem o CSS real.${cut}`)),
+    el('div', 'tools', kindChips(), el('span', 'muted', `Sketch of the structure, without the real CSS.${cut}`)),
     ...list.filter((b) => b !== null),
   );
 }

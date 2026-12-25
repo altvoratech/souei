@@ -32,11 +32,11 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           version=$(node -p 'require("./npm/souei/package.json").version')
-          test "$GITHUB_REF_NAME" = "v$version" || { echo "a tag $GITHUB_REF_NAME não corresponde à versão $version"; exit 1; }
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
           # The main package goes last, when everything it depends on already exists.
           for file in $(ls dist/*.tgz | grep -v "altvoratech-souei-$version.tgz") "dist/altvoratech-souei-$version.tgz"; do
             # Lets a release that stopped halfway run again.
             id=$(tar -xzOf "$file" package/package.json | jq -r '.name + "@" + .version')
-            if npm view "$id" version >/dev/null 2>&1; then echo "$id já publicado"; continue; fi
+            if npm view "$id" version >/dev/null 2>&1; then echo "$id already published"; continue; fi
             npm publish "./$file" --provenance --access public
           done

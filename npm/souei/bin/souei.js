@@ -9,8 +9,8 @@ try {
   binary = require.resolve(`@altvoratech/souei-${target}/bin/souei${process.platform === "win32" ? ".exe" : ""}`);
 } catch {
   console.error(
-    `souei: nenhum binário instalado para ${target}.\n` +
-      "Reinstale sem --omit=optional. Se o sistema não for suportado, compile com Go: https://github.com/altvoratech/souei#build-from-source",
+    `souei: no binary installed for ${target}.\n` +
+      "Reinstall without --omit=optional. If the system is not supported, build it with Go: https://github.com/altvoratech/souei#build-from-source",
   );
   process.exit(1);
 }

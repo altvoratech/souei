@@ -33,7 +33,7 @@ type coreOptions struct {
 func parseCore(cmd string, args []string) (*coreOptions, error) {
 	help, ok := commandHelp[cmd]
 	if !ok {
-		return nil, fmt.Errorf("comando desconhecido: %s\nVeja os comandos com souei --help", cmd)
+		return nil, fmt.Errorf("unknown command: %s\nSee the commands with souei --help", cmd)
 	}
 	o := &coreOptions{cmd: cmd, help: help + commonOptions}
 	out := ""
@@ -54,7 +54,7 @@ func parseCore(cmd string, args []string) (*coreOptions, error) {
 		flags.Func("commits", "", func(value string) error {
 			n, err := strconv.Atoi(value)
 			if err != nil || n < 1 || n > 10 {
-				return errors.New("use de 1 a 10 commits")
+				return errors.New("use 1 to 10 commits")
 			}
 			o.commits = n
 			return nil
@@ -87,10 +87,10 @@ func (o *coreOptions) check() error {
 			return errors.New(o.help)
 		}
 		if o.noHistory && o.note != "" {
-			return errors.New("--note precisa do histórico. Remova --no-history para registrar a nota.")
+			return errors.New("--note needs the history. Remove --no-history to record the note.")
 		}
 		if o.noHistory && o.commits > 0 {
-			return errors.New("--commits precisa do histórico. Remova --no-history para importar commits.")
+			return errors.New("--commits needs the history. Remove --no-history to import commits.")
 		}
 		if len(o.args) == 1 {
 			o.root = o.args[0]
@@ -126,12 +126,12 @@ func (o *coreOptions) locate(out string) error {
 		return err
 	}
 	if o.dest == o.dir || strings.HasPrefix(o.dir, o.dest+string(filepath.Separator)) {
-		return errors.New("use uma pasta de saída separada da raiz")
+		return errors.New("use an output folder other than the root")
 	}
 	o.jsonPath = filepath.Join(o.dest, "project-map.json")
 	if o.input != "" {
 		if o.refresh || o.cmd == "scan" {
-			return errors.New("--input incompatível com scan e --refresh")
+			return errors.New("--input cannot be used with scan or --refresh")
 		}
 		o.jsonPath = o.input
 	}
@@ -193,7 +193,7 @@ func runCore(cmd string, args []string) error {
 		}
 	}
 	if p.Workspaces[target] == nil && p.Files[target] == nil {
-		return fmt.Errorf("arquivo ou pacote não encontrado no mapa: %s", target)
+		return fmt.Errorf("file or package not found in the map: %s", target)
 	}
 	if cmd == "inspect" {
 		return showEntry(p, target)
@@ -212,7 +212,7 @@ func (o *coreOptions) scan() error {
 		return err
 	}
 	if o.commits > 0 && p.Meta.Commit == "" {
-		return errors.New("--commits requer um repositório Git com pelo menos um commit local")
+		return errors.New("--commits requires a Git repository with at least one local commit")
 	}
 	if err := os.MkdirAll(o.dest, 0755); err != nil {
 		return err
@@ -237,19 +237,19 @@ func (o *coreOptions) scan() error {
 		return err
 	}
 	status.Stop()
-	fmt.Printf("Conteúdo SHA-256: %.12s", p.Meta.ContentHash)
+	fmt.Printf("Content SHA-256: %.12s", p.Meta.ContentHash)
 	if h != nil {
 		last := h.Snapshots[len(h.Snapshots)-1]
-		fmt.Printf(" · registro #%d", last.ID)
+		fmt.Printf(" · record #%d", last.ID)
 		if last.ReturnTo > 0 {
-			fmt.Printf(" · retorno ao conteúdo de #%d", last.ReturnTo)
+			fmt.Printf(" · return to the content of #%d", last.ReturnTo)
 		}
 	}
 	fmt.Println()
 	if o.commits > 0 {
-		fmt.Printf("Histórico / Diff · commits Git: %d · scans locais: %d\n", len(h.Commits), len(h.Snapshots))
+		fmt.Printf("History / Diff · Git commits: %d · local scans: %d\n", len(h.Commits), len(h.Snapshots))
 	}
-	fmt.Printf("%s · %d pacotes · %d arquivos · %d linhas · %d imports locais não resolvidos\n%s\n%s\n", p.Meta.Project, len(p.Workspaces), p.Meta.Totals.Files, p.Meta.Totals.Lines, p.Meta.Totals.Unresolved, o.htmlPath(), o.jsonPath)
+	fmt.Printf("%s · packages: %d · files: %d · lines: %d · unresolved local imports: %d\n%s\n%s\n", p.Meta.Project, len(p.Workspaces), p.Meta.Totals.Files, p.Meta.Totals.Lines, p.Meta.Totals.Unresolved, o.htmlPath(), o.jsonPath)
 	return nil
 }
 
@@ -299,27 +299,27 @@ func (o *coreOptions) export(p *project.Project) error {
 func showTrace(p *project.Project, start, end string) error {
 	for _, name := range []string{start, end} {
 		if p.Files[name] == nil {
-			return fmt.Errorf("arquivo não encontrado no mapa: %s", name)
+			return fmt.Errorf("file not found in the map: %s", name)
 		}
 	}
 	steps := p.Trace(start, end)
 	if len(steps) == 0 {
-		return fmt.Errorf("nenhum caminho de dependências detectado de %s até %s", start, end)
+		return fmt.Errorf("no dependency path detected from %s to %s", start, end)
 	}
 	fmt.Println(start)
 	for i, name := range steps[1:] {
-		label := "dependência"
+		label := "dependency"
 		for _, edge := range p.Files[steps[i]].Build {
 			if edge.Path != name {
 				continue
 			}
 			switch edge.Kind {
 			case "entry":
-				label = "entrada de build"
+				label = "build entry"
 			case "read":
-				label = "leitura"
+				label = "file read"
 			case "generated":
-				label = "gerador de " + edge.Output
+				label = "generator of " + edge.Output
 			}
 			break
 		}
@@ -346,7 +346,7 @@ func showRelations(p *project.Project, target string, reverse, all bool) {
 	}
 	if reverse && w != nil {
 		for _, name := range w.References {
-			fmt.Printf("%s [referência de caminho]\n", name)
+			fmt.Printf("%s [path reference]\n", name)
 		}
 	}
 }

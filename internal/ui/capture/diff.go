@@ -57,7 +57,7 @@ func Diff(ref, target, views string) ([]diag.Difference, error) {
 			return nil, e
 		}
 		if x.Bounds() != y.Bounds() || int64(x.Bounds().Dx()) != w || int64(x.Bounds().Dy()) != h {
-			return nil, fmt.Errorf("imagem incompatível: %s", v)
+			return nil, fmt.Errorf("incompatible image: %s", v)
 		}
 		count := 0
 		for row := 0; row < int(h); row++ {

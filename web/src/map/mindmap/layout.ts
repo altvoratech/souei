@@ -55,7 +55,7 @@ function size(node: TreeNode, depth: number): { w: number; h: number; label: str
   const label = fit(node.name, 26);
   if (depth === 0) return { w: clamp(label.length * 8 + 54, 150, 280), h: 40, label };
   if (node.type === 'dir') {
-    return { w: clamp(label.length * 7.2 + String(node.stats.files).length * 6.5 + 52, 115, 285), h: 30, label };
+    return { w: clamp(label.length * 7.2 + String(node.stats.files).length * 6.5 + 64, 127, 297), h: 30, label };
   }
   return { w: clamp(label.length * 6.9 + roleTag(node.file.role).length * 6.5 + 46, 120, 340), h: 26, label };
 }

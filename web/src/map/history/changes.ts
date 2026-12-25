@@ -13,8 +13,8 @@ function changeBadges(entry: ChangedFile): string {
   const { lines, exports, imports, signals } = entry;
   const content = contentChange(entry);
   return [
-    ...(content === 'eol' ? [badge('b-service', 'conteúdo: só LF/CRLF')] : []),
-    ...(content === 'content' ? [badge('diff-mod', 'conteúdo alterado')] : []),
+    ...(content === 'eol' ? [badge('b-service', 'content: only LF/CRLF')] : []),
+    ...(content === 'content' ? [badge('diff-mod', 'content changed')] : []),
     ...(lines ? [badge(lines > 0 ? 'diff-add' : 'diff-del', signed(lines, ' ln'))] : []),
     ...exports.added.map((x) => badge('diff-add', `+exp ${x}`)),
     ...exports.removed.map((x) => badge('diff-del', `-exp ${x}`)),
@@ -30,10 +30,10 @@ function roleBadges({ before, file }: ChangedFile): string {
   const out: string[] = [];
   if (before.role !== file.role) out.push(badge('diff-role', change(before.role, file.role)));
   if ((before.directive ?? '') !== (file.directive ?? '')) {
-    out.push(badge('b-client', `diretiva: ${change(before.directive, file.directive, 'server')}`));
+    out.push(badge('b-client', `directive: ${change(before.directive, file.directive, 'server')}`));
   }
   if ((before.route ?? '') !== (file.route ?? '')) {
-    out.push(badge('b-route', `rota: ${change(before.route, file.route, '-')}`));
+    out.push(badge('b-route', `route: ${change(before.route, file.route, '-')}`));
   }
   return out.join('');
 }
@@ -57,19 +57,19 @@ function fileInfo(role: string, lines: string | number): string {
 
 export function changesHtml(diff: Diff): string {
   return (
-    group('+ Arquivos adicionados', diff.added, ({ path, file }) =>
-      row(path, badge('diff-add', '+ novo'), fileInfo(file.role, file.lines)),
+    group('+ Added files', diff.added, ({ path, file }) =>
+      row(path, badge('diff-add', '+ new'), fileInfo(file.role, file.lines)),
     ) +
-    group('− Arquivos removidos', diff.removed, ({ path, file }) =>
-      row(path, badge('diff-del', '− removido'), fileInfo(file.role, file.lines), '', 'data-hist-removed'),
+    group('− Removed files', diff.removed, ({ path, file }) =>
+      row(path, badge('diff-del', '− removed'), fileInfo(file.role, file.lines), '', 'data-hist-removed'),
     ) +
-    group('⇄ Mudanças de papel / fronteira / rota', diff.roleChanged, (entry) =>
-      row(entry.path, badge('diff-role', '⇄ papel'), '', roleBadges(entry) + changeBadges(entry)),
+    group('⇄ Role / boundary / route changes', diff.roleChanged, (entry) =>
+      row(entry.path, badge('diff-role', '⇄ role'), '', roleBadges(entry) + changeBadges(entry)),
     ) +
-    group('~ Arquivos alterados', diff.modified, (entry) =>
+    group('~ Changed files', diff.modified, (entry) =>
       row(
         entry.path,
-        badge('diff-mod', '~ alterado'),
+        badge('diff-mod', '~ changed'),
         fileInfo(entry.file.role, `${entry.before.lines} → ${entry.file.lines}`),
         changeBadges(entry),
       ),

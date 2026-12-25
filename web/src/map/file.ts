@@ -1,4 +1,4 @@
-import { byId, escapeHtml } from '../shared/dom.ts';
+import { byId, escapeHtml, plural } from '../shared/dom.ts';
 import { clearFilters } from './filters.ts';
 import { focusConnections } from './mindmap/focus.ts';
 import { renderMindMap, setMode } from './mindmap/index.ts';
@@ -36,28 +36,28 @@ export function inspectFile(file: SourceFile): void {
   aside.scrollTop = 0;
   aside.innerHTML =
     `<div class="detail-title">${escapeHtml(path)}</div>` +
-    `<div class="pill-list">${roleBadge(file.role)}<span class="badge b-server">${file.lines} linhas</span><span class="badge b-server">${(file.bytes / 1024).toFixed(1)} KB</span></div>` +
+    `<div class="pill-list">${roleBadge(file.role)}<span class="badge b-server">${plural(file.lines, 'line', 'lines')}</span><span class="badge b-server">${(file.bytes / 1024).toFixed(1)} KB</span></div>` +
     '<div class="inspector-actions">' +
-    '<button type="button" data-trace="from">Usar como origem</button>' +
-    '<button type="button" data-trace="to">Usar como destino</button>' +
-    '<button type="button" id="btn-inspect-conn">Focar em Conexões (Mapa Mental)</button>' +
-    (state.tab === 'tree' ? '' : '<button type="button" id="btn-inspect-tree">Revelar na Árvore</button>') +
+    '<button type="button" data-trace="from">Use as source</button>' +
+    '<button type="button" data-trace="to">Use as destination</button>' +
+    '<button type="button" id="btn-inspect-conn">Show connections (mind map)</button>' +
+    (state.tab === 'tree' ? '' : '<button type="button" id="btn-inspect-tree">Show in the tree</button>') +
     '</div>' +
-    (file.workspace ? section('Pacote', escapeHtml(project.workspaces[file.workspace].name)) : '') +
-    section('Sinais detectados', pills(file.signals, 'b-signal', 'Nenhum sinal especial')) +
-    section('Exports', pills(file.exports, 'b-accent', 'Nenhum export identificado')) +
+    (file.workspace ? section('Package', escapeHtml(project.workspaces[file.workspace].name)) : '') +
+    section('Detected signals', pills(file.signals, 'b-signal', 'No special signals')) +
+    section('Exports', pills(file.exports, 'b-accent', 'No exports identified')) +
     section(
-      `Usado por (${importedBy.length})`,
-      links(importedBy, 'Nenhum consumidor interno detectado', (p) => edgeLabel(p, path)),
+      `Used by (${importedBy.length})`,
+      links(importedBy, 'No internal consumers detected', (p) => edgeLabel(p, path)),
     ) +
     section(
-      `Dependências internas (${importsInternal.length})`,
-      links(importsInternal, 'Nenhuma dependência interna', (p) => edgeLabel(path, p)),
+      `Internal dependencies (${importsInternal.length})`,
+      links(importsInternal, 'No internal dependencies', (p) => edgeLabel(path, p)),
     ) +
     (importsUnresolved.length
-      ? section(`Imports internos não resolvidos (${importsUnresolved.length})`, pills(importsUnresolved, 'b-gated'))
+      ? section(`Unresolved internal imports (${importsUnresolved.length})`, pills(importsUnresolved, 'b-gated'))
       : '') +
-    section(`Pacotes externos (${importsExternal.length})`, pills(importsExternal, 'b-server', 'Nenhum pacote externo'));
+    section(`External packages (${importsExternal.length})`, pills(importsExternal, 'b-server', 'No external packages'));
 
   for (const b of aside.querySelectorAll<HTMLElement>('[data-trace]')) {
     b.onclick = () => useInTrace(path, b.dataset.trace === 'from' ? 'from' : 'to');

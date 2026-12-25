@@ -1,58 +1,58 @@
 package cli
 
-const usage = `Souei — descubra como os arquivos e pacotes do projeto se conectam.
+const usage = `Souei — find out how the files and packages of your project connect.
 
-Primeiro uso, na raiz do projeto:
+First use, at the root of the project:
   souei scan .
   xdg-open project-map/out/project-map.html
 
-O HTML funciona offline. As consultas leem o último mapa salvo.
-Depois de mudar o código, rode scan novamente para atualizar o mapa.
+The HTML works offline. Queries read the last saved map.
+After changing the code, run scan again to update the map.
 
-Uso: souei <comando> [opções] [alvo]
+Usage: souei <command> [options] [target]
 
-  ui                 Mapeia interfaces JSX/TSX. Veja souei help ui.
-  scan [diretório]   Gera HTML, JSON e histórico na raiz do projeto.
-  export             Recria o HTML offline a partir do mapa salvo.
-  validate           Verifica integridade e HTML desatualizado.
-  inspect <alvo>     Mostra os detalhes de um arquivo ou pacote em JSON.
-  deps <alvo>        De que o alvo depende?
-  impact <alvo>      Quem depende do alvo e pode ser afetado por uma mudança?
-  trace <de> <até>   Explica o menor caminho de dependências entre dois arquivos.
-  orphans            Lista arquivos sem consumidores detectados para revisão.
-  history            Mostra impressões SHA-256 e retornos a estados anteriores.
-  diff               Compara scans locais ou, com --git, commits importados.
+  ui                 Maps JSX/TSX interfaces. See souei help ui.
+  scan [directory]   Generates HTML, JSON and history at the project root.
+  export             Rebuilds the offline HTML from the saved map.
+  validate           Checks integrity and outdated HTML.
+  inspect <target>   Shows the details of a file or package in JSON.
+  deps <target>      What does the target depend on?
+  impact <target>    Who depends on the target and may be affected by a change?
+  trace <from> <to>  Explains the shortest dependency path between two files.
+  orphans            Lists files without detected consumers for review.
+  history            Shows SHA-256 fingerprints and returns to earlier states.
+  diff               Compares local scans or, with --git, imported commits.
 
-O alvo pode ser um arquivo relativo à raiz, a pasta de um pacote ou seu nome.
-Coloque as opções antes do alvo. Use --all em deps ou impact para seguir
-também as dependências indiretas.
+The target can be a file relative to the root, a package folder or its name.
+Put the options before the target. Use --all in deps or impact to follow
+indirect dependencies too.
 
-Para incluir os 5 últimos commits de outro projeto sem sair daqui:
-  souei scan --commits 5 ~/projetos/app
-  souei inspect --root ~/projetos/app main.go
+To include the last 5 commits of another project without leaving this one:
+  souei scan --commits 5 ~/projects/app
+  souei inspect --root ~/projects/app main.go
 
-Por padrão, scan e ui scan analisam o projeto inteiro e salvam em
-project-map/out/ na raiz do repositório Git, mesmo a partir de uma subpasta.
-Sem Git, a raiz é o diretório indicado.
-Para salvar em outro lugar, use --out DIR no scan e nas consultas.
+By default, scan and ui scan analyze the whole project and save to
+project-map/out/ at the root of the Git repository, even from a subfolder.
+Without Git, the root is the given directory.
+To save somewhere else, use --out DIR in scan and in the queries.
 
-Ajuda por comando: souei help scan  ou  souei impact --help`
+Help for a command: souei help scan  or  souei impact --help`
 
-const uiHelp = `Uso: souei ui <comando> [alvo] [opções]
-  scan [diretório]              Salva em project-map/out/, na raiz do projeto:
-                                project-map-ui.html, ui/index.json e
-                                ui/components/ (um JSON por arquivo-fonte)
-  scan [diretório] --out DIR    Analisa só o diretório e grava os arquivos em DIR
-  scan . --all                  Inclui validação, índices e previews estáticos
-  export [--input mapa.json] [--out arquivo.html | --stdout]
+const uiHelp = `Usage: souei ui <command> [target] [options]
+  scan [directory]              Saves to project-map/out/, at the project root:
+                                project-map-ui.html, ui/index.json and
+                                ui/components/ (one JSON per source file)
+  scan [directory] --out DIR    Analyzes only the directory and writes to DIR
+  scan . --all                  Adds validation, indexes and static previews
+  export [--input map.json] [--out file.html | --stdout]
   export --route / --region hero --portable --include-source
   export --component HomePage --include-snapshots --snapshots DIR
   export --reference A --target B [--visual]
   validate [--strict] [--format html]
   indexes --routes --tokens --components --assets | --all
-  search "termos" [--limit 10]  Procura em nomes, tags, textos e classes
-  read <componente|arquivo>     Mostra a estrutura salva em texto
-                                Ambos: --max-bytes 24000 (0 = sem limite)
+  search "terms" [--limit 10]   Searches names, tags, text and classes
+  read <component|file>         Shows the saved structure as text
+                                Both: --max-bytes 24000 (0 = no limit)
   components | tokens
   preview / --mode reconstructed|wireframe|captured [--embed-assets]
   verify --reference DIR --preview home.html --views 390x844
@@ -64,148 +64,148 @@ const uiHelp = `Uso: souei ui <comando> [alvo] [opções]
   diff --reference DIR --target DIR --route /
   capture --url http://localhost:3000 --views 390x844,1366x768 --out DIR
   check --visual --reference DIR --target DIR --views 390x844,1366x768
-Consultas UI leem o mapa salvo. Use --input DIR/ui/index.json ou --refresh. Use uma rota ou nome de componente.
-A captura executa a página no Chromium. check sai com erro em divergências.
-Exemplo: souei ui context / --region hero --budget 16000`
+UI queries read the saved map. Use --input DIR/ui/index.json or --refresh. Use a route or a component name.
+Capture runs the page in Chromium. check exits with an error on differences.
+Example: souei ui context / --region hero --budget 16000`
 
 const commonOptions = `
 
-Opções comuns (antes do alvo):
-  --root DIR   Projeto ou uma subpasta dele. Padrão: diretório atual.
-  --out DIR    Pasta de relatórios (em export, arquivo HTML).
-  --input ARQ  Usa JSON salvo. Não combine com --refresh.
-  --refresh    Atualiza o mapa antes de consultar.
-  -h, --help   Mostra esta ajuda.`
+Common options (before the target):
+  --root DIR    Project or one of its subfolders. Default: current directory.
+  --out DIR     Reports folder (in export, the HTML file).
+  --input FILE  Uses a saved JSON. Do not combine with --refresh.
+  --refresh     Updates the map before the query.
+  -h, --help    Shows this help.`
 
 const targetHelp = `
-Use o caminho do arquivo ou da pasta do pacote relativo à raiz analisada,
-ou o nome do pacote local. A consulta usa o último scan salvo.`
+Use the path of the file or package folder relative to the analyzed root,
+or the name of the local package. The query uses the last saved scan.`
 
 var commandHelp = map[string]string{
-	"export":   "Uso: souei export [--input mapa.json] [--out arquivo.html | --stdout]",
-	"validate": "Uso: souei validate [--input mapa.json]",
-	"scan": `Uso: souei scan [opções] [diretório]
+	"export":   "Usage: souei export [--input map.json] [--out file.html | --stdout]",
+	"validate": "Usage: souei validate [--input map.json]",
+	"scan": `Usage: souei scan [options] [directory]
 
-Analisa o projeto do diretório indicado ou, se omitido, o de --root.
-A raiz é a do repositório Git; sem Git, é o próprio diretório. Com --out,
-analisa exatamente o diretório indicado, mesmo que seja uma subpasta.
-Em project-map/out/ na raiz do projeto, você encontra:
-  project-map.html   Mapa visual. Abra no navegador, funciona offline.
-  project-map.json   Dados usados por inspect, deps, impact, trace e orphans.
-  history.json       Registro de passagens e até 10 mapas de cada origem.
+Analyzes the project of the given directory or, if omitted, of --root.
+The root is that of the Git repository; without Git, the directory itself.
+With --out, analyzes exactly the given directory, even if it is a subfolder.
+In project-map/out/ at the project root, you will find:
+  project-map.html   Visual map. Open it in the browser, it works offline.
+  project-map.json   Data used by inspect, deps, impact, trace and orphans.
+  history.json       Scan log and up to 10 maps from each source.
 
-  --note "texto"   Uma nota diferente cria outro snapshot, mesmo sem edições.
-  --commits N      Reconstrói os últimos 1 a 10 commits, incluindo HEAD.
-                   Segue o primeiro pai dos merges. Cada versão nova exige
-                   uma análise. Repita a opção para atualizar a seleção.
-  --no-history     Não lê nem atualiza o histórico.
+  --note "text"    A different note creates another snapshot, even without edits.
+  --commits N      Rebuilds the last 1 to 10 commits, including HEAD.
+                   Follows the first parent of merges. Each new version needs
+                   an analysis. Repeat the option to update the selection.
+  --no-history     Does not read or update the history.
 
-Exemplos:
+Examples:
   souei scan .
   souei scan --commits 5 .
   xdg-open project-map/out/project-map.html
-  souei scan --note "antes da refatoração" .
+  souei scan --note "before the refactoring" .
   souei history
 
-Para testar outro projeto sem gravar nele, use uma saída separada:
-  souei scan --out /tmp/mapa-app ~/projetos/app
-  souei inspect --out /tmp/mapa-app main.go`,
+To try another project without writing to it, use a separate output:
+  souei scan --out /tmp/app-map ~/projects/app
+  souei inspect --out /tmp/app-map main.go`,
 
-	"inspect": `Uso: souei inspect [opções] <arquivo-ou-pacote>
+	"inspect": `Usage: souei inspect [options] <file-or-package>
 
-Exibe em JSON os imports, exports e consumidores de um arquivo ou os
-vínculos e referências de um pacote.` + targetHelp + `
+Shows in JSON the imports, exports and consumers of a file, or the
+links and references of a package.` + targetHelp + `
 
-Exemplos:
+Examples:
   souei inspect src/index.ts
   souei inspect packages/client
   souei inspect @opencode/client`,
 
-	"deps": `Uso: souei deps [opções] <arquivo-ou-pacote>
+	"deps": `Usage: souei deps [options] <file-or-package>
 
-Lista as dependências locais diretas do alvo. Se A importa B e B importa C,
-deps A mostra B; deps --all A mostra B e C.` + targetHelp + `
+Lists the direct local dependencies of the target. If A imports B and B
+imports C, deps A shows B; deps --all A shows B and C.` + targetHelp + `
 
-  --all   Segue também as dependências indiretas.
+  --all   Also follows indirect dependencies.
 
-Exemplos:
+Examples:
   souei deps src/index.ts
   souei deps --all packages/cli
 
-Nos pacotes, runtime, dev, peer e optional vêm do package.json.
-import, test e script indicam usos encontrados no código; build indica
-um caminho usado na compilação.`,
+In packages, runtime, dev, peer and optional come from package.json.
+import, test and script are uses found in the code; build is a path
+used in the build.`,
 
-	"impact": `Uso: souei impact [opções] <arquivo-ou-pacote>
+	"impact": `Usage: souei impact [options] <file-or-package>
 
-Lista quem depende do alvo. Se A importa B e B importa C, impact C
-mostra B; impact --all C mostra A e B.` + targetHelp + `
+Lists who depends on the target. If A imports B and B imports C, impact C
+shows B; impact --all C shows A and B.` + targetHelp + `
 
-  --all   Segue também os consumidores indiretos.
+  --all   Also follows indirect consumers.
 
-Exemplos:
+Examples:
   souei impact src/utils.ts
   souei impact --all @opencode/client
 
-Para pacotes, confira também as referências de caminho: um script ou
-workflow pode usar a pasta mesmo sem importar o pacote.`,
+For packages, check the path references too: a script or workflow may
+use the folder without importing the package.`,
 
-	"trace": `Uso: souei trace [opções] <origem> <destino>
+	"trace": `Usage: souei trace [options] <source> <destination>
 
-Mostra um caminho mínimo da origem até o destino, seguindo dependências
-do último scan. Use dois arquivos relativos à raiz, na ordem consumidor → recurso.
-Inclui vínculos estáticos de leitura, entradas de build e geradores detectados.
-É uma relação estrutural, não um registro de execução.
+Shows a shortest path from source to destination, following dependencies
+of the last scan. Use two files relative to the root, in consumer → resource order.
+Includes static read links, build entries and detected generators.
+It is a structural relation, not a record of execution.
 
-Exemplo:
+Example:
   souei trace src/index.ts src/lib/format.ts`,
 
-	"orphans": `Uso: souei orphans [opções]
+	"orphans": `Usage: souei orphans [options]
 
-Lista módulos JS/TS, componentes e arquivos Python sem dependentes internos
-detectados no último scan. Entradas dinâmicas e convenções de frameworks
-podem passar despercebidas. Revise os candidatos antes de remover arquivos.
+Lists JS/TS modules, components and Python files without internal dependents
+detected in the last scan. Dynamic entries and framework conventions may go
+unnoticed. Review the candidates before removing files.
 
-Exemplos:
+Examples:
   souei orphans
-  souei inspect src/arquivo.ts`,
+  souei inspect src/file.ts`,
 
-	"history": `Uso: souei history [opções]
+	"history": `Usage: souei history [options]
 
-Lista os scans e commits importados em ordem de registro. Cada passagem
-tem um número e uma impressão SHA-256 dos caminhos e bytes mapeados.
-Se os scans mostrarem A → B → A, o terceiro aponta o retorno ao primeiro.
-Um scan idêntico ao anterior, no mesmo commit, não duplica a passagem.
+Lists scans and imported commits in the order they were recorded. Each one
+has a number and a SHA-256 fingerprint of the mapped paths and bytes.
+If the scans show A → B → A, the third one points out the return to the first.
+A scan identical to the previous one, on the same commit, is not recorded again.
 
   souei scan .
-  # Depois de alterar ou restaurar arquivos, rode outro scan.
+  # After changing or restoring files, run another scan.
   souei scan .
   souei history
 
-O registro local fica em history.json mesmo quando um mapa detalhado expira.
-Ele não guarda os arquivos nem observa mudanças entre scans.`,
+The local log stays in history.json even when a detailed map expires.
+It does not store the files or watch for changes between scans.`,
 
-	"diff": `Uso: souei diff [opções]
+	"diff": `Usage: souei diff [options]
 
-Compara os dois últimos scans distintos. Se houver só um scan, usa como
-base o último commit importado com conteúdo ou estrutura diferente.
-  +  arquivo criado
-  -  arquivo removido
-  ~  mudança de conteúdo ou estrutura
+Compares the last two distinct scans. If there is only one scan, its base
+is the last imported commit with different content or structure.
+  +  file created
+  -  file removed
+  ~  change in content or structure
 
-  --git   Compara os dois commits mais recentes importados pelo scan.
+  --git   Compares the two most recent commits imported by scan.
 
-Para consultar versões anteriores ao primeiro scan:
+To look at versions from before the first scan:
   souei scan --commits 5 .
   souei diff --git
-  # No HTML, escolha qualquer par em Histórico / Diff.
+  # In the HTML, choose any pair in History / Diff.
 
-Exemplo:
-  souei scan --note "antes" .
-  # Faça uma alteração na estrutura do projeto.
-  souei scan --note "depois" .
+Example:
+  souei scan --note "before" .
+  # Change the structure of the project.
+  souei scan --note "after" .
   souei diff
 
-Versões antigas sem SHA-256 só permitem comparar a estrutura.
-Para comparar o conteúdo das linhas, use git diff.`,
+Old versions without SHA-256 only allow comparing the structure.
+To compare the content of the lines, use git diff.`,
 }

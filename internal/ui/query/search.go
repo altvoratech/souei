@@ -20,11 +20,11 @@ func brief(n *graph.Node) string {
 	case "condition":
 		switch n.Props["return"] {
 		case "null":
-			text += " [não mostra nada]"
+			text += " [renders nothing]"
 		case "value":
-			text += " [retorna aqui]"
+			text += " [returns here]"
 		}
-		return "se " + text
+		return "if " + text
 	case "expression":
 		return text
 	}
@@ -116,19 +116,19 @@ func search(g *graph.Graph, query string) []hit {
 func SearchText(g *graph.Graph, query string, limit int) string {
 	hits := search(g, query)
 	if len(hits) == 0 {
-		return "Nenhum resultado encontrado.\n"
+		return "No results found.\n"
 	}
 	var buf strings.Builder
 	for i, h := range hits[:min(limit, len(hits))] {
 		s := g.Components[h.Key].Source
-		fmt.Fprintf(&buf, "[%d] %s (L%d–L%d · %d pontos)\n", i+1, h.Key, s.Line, s.EndLine, h.Score)
+		fmt.Fprintf(&buf, "[%d] %s (L%d–L%d · score %d)\n", i+1, h.Key, s.Line, s.EndLine, h.Score)
 		for _, line := range h.Snippets {
 			buf.WriteString("    " + line + "\n")
 		}
 	}
 	if len(hits) > limit {
-		fmt.Fprintf(&buf, "%d de %d resultados. Use --limit para ver mais.\n", limit, len(hits))
+		fmt.Fprintf(&buf, "%d of %d results. Use --limit to see more.\n", limit, len(hits))
 	}
-	buf.WriteString("Abra um deles com: souei ui read '<componente>'\n")
+	buf.WriteString("Open one of them with: souei ui read '<component>'\n")
 	return buf.String()
 }

@@ -34,7 +34,7 @@ func Start(project string) *Progress {
 	}, project)
 	start := time.Now()
 	stop, done := make(chan struct{}), make(chan struct{})
-	p := &Progress{phase: "Inventariando"}
+	p := &Progress{phase: "Listing files"}
 	p.stopRender = sync.OnceFunc(func() {
 		close(stop)
 		<-done

@@ -32,5 +32,5 @@ export function styles(): void {
     shown++;
     pane.canvas.append(details);
   }
-  if (!shown) pane.canvas.append(el('p', 'empty', 'Nenhum token de CSS encontrado.'));
+  if (!shown) pane.canvas.append(el('p', 'empty', 'No CSS tokens found.'));
 }

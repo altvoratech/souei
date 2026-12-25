@@ -10,9 +10,9 @@ if (page.Other) {
 } else {
   const { routes, components } = index;
   byId('status').textContent = [
-    plural(routes.length, 'rota', 'rotas'),
-    plural(components.length, 'componente', 'componentes'),
-    plural(problems.length, 'problema', 'problemas'),
+    plural(routes.length, 'route', 'routes'),
+    plural(components.length, 'component', 'components'),
+    plural(problems.length, 'problem', 'problems'),
   ].join(' · ');
   pane.search.oninput = list;
   scopes();

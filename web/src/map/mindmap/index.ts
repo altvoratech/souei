@@ -21,7 +21,7 @@ export function renderMindMap(fit: boolean): void {
       drawDirectories(viewport, tree);
     } else {
       viewport.append(
-        text('Nenhum arquivo encontrado para esse filtro/busca.', 0, 0, 'var(--ink-faint)', 13, { anchor: 'middle', font: 'sans' }),
+        text('No files match this filter or search.', 0, 0, 'var(--ink-faint)', 13, { anchor: 'middle', font: 'sans' }),
       );
       mind.placed = [{ x: -120, y: -20, w: 240, h: 40 }];
     }

@@ -138,16 +138,16 @@ func TestUIViewerNavigation(t *testing.T) {
 	// The page opens on "/", with the page inside the layout and the card opened around its JSX.
 	outline := `[...canvas.querySelectorAll('.node-row')].map(r=>r.dataset.path.split('.').length+r.querySelector('.name').textContent).join('|')`
 	for _, c := range []struct{ name, js, want string }{
-		{"rota inicial", `canvas.querySelector('h2').textContent`, "/"},
-		{"layout, página e slot", outline, `1Layout|2<body>|3<nav>|3Page|4<main>|5se open|6<Card>|7<section>|8<h2>|9{title}|8“Texto interno”|5se open|6<b>|7“sim”|6<i>|7“não”|5para cada item de items|6<Card>|7<section>|8<h2>|9{title}`},
-		{"filtro de textos", `(()=>{[...canvas.querySelectorAll('.chips button')][0].click();const s=canvas.textContent;[...canvas.querySelectorAll('.chips button')][0].click();return String(s.includes('Texto interno'))+canvas.textContent.includes('Texto interno')})()`, "falsetrue"},
-		{"busca por texto", `(()=>{search.value='texto interno';search.dispatchEvent(new Event('input'));return [...tree.querySelectorAll('[data-key]')].map(b=>b.dataset.key).join()})()`, "app/page.tsx#Page"},
-		{"abre o resultado", `(()=>{tree.querySelector('.hit').click();return canvas.querySelector('h2').textContent+' '+canvas.querySelector('.chosen .name').textContent})()`, "app/page.tsx#Page “Texto interno”"},
-		{"filtro sem rota", `(()=>{search.value='';[...document.querySelectorAll('#scope button')].find(b=>b.textContent==='Sem rota').click();return [...tree.querySelectorAll('[data-key]')].map(b=>b.dataset.key).join()})()`, "ui/old/gone.tsx#Gone"},
-		{"recursão e comentário", `(()=>{[...document.querySelectorAll('#scope button')].find(b=>b.textContent==='Todos').click();tree.querySelector('[data-key="/loop"]').click();return ` + outline + `+canvas.querySelectorAll('.b-red').length+canvas.textContent.includes('nota interna')})()`, "1Layout|2<body>|3<nav>|3Loop|4se !ok|5<p>|6“Vazio”|4<div>|5<Loop>1false"},
-		{"retorno antecipado", `[...canvas.querySelectorAll('.node-row')].filter(r=>r.querySelector('.b-amber')).map(r=>r.querySelector('.name').textContent+' '+[...r.querySelectorAll('.b-amber')].map(b=>b.textContent).join()).join('|')`, "se !ok retorna aqui|<p> então|<div> senão"},
-		{"usado por", `(()=>{tree.querySelector('[data-key="ui/card.tsx#Card"]').click();return String(info.textContent.includes('Usado porapp/page.tsx#Page'))})()`, "true"},
-		{"diagnóstico leva ao nó", `(()=>{document.querySelector('[data-tab=issues]').click();const d=[...canvas.querySelectorAll('details')].find(d=>d.textContent.startsWith('condição'));d.open=true;d.ontoggle();d.querySelector('.link').click();return canvas.querySelector('.chosen .name').textContent})()`, "se !ok"},
+		{"first route", `canvas.querySelector('h2').textContent`, "/"},
+		{"layout, page and slot", outline, `1Layout|2<body>|3<nav>|3Page|4<main>|5if open|6<Card>|7<section>|8<h2>|9{title}|8“Texto interno”|5if open|6<b>|7“sim”|6<i>|7“não”|5for each item of items|6<Card>|7<section>|8<h2>|9{title}`},
+		{"text filter", `(()=>{[...canvas.querySelectorAll('.chips button')][0].click();const s=canvas.textContent;[...canvas.querySelectorAll('.chips button')][0].click();return String(s.includes('Texto interno'))+canvas.textContent.includes('Texto interno')})()`, "falsetrue"},
+		{"text search", `(()=>{search.value='texto interno';search.dispatchEvent(new Event('input'));return [...tree.querySelectorAll('[data-key]')].map(b=>b.dataset.key).join()})()`, "app/page.tsx#Page"},
+		{"open a result", `(()=>{tree.querySelector('.hit').click();return canvas.querySelector('h2').textContent+' '+canvas.querySelector('.chosen .name').textContent})()`, "app/page.tsx#Page “Texto interno”"},
+		{"no route filter", `(()=>{search.value='';[...document.querySelectorAll('#scope button')].find(b=>b.textContent==='No route').click();return [...tree.querySelectorAll('[data-key]')].map(b=>b.dataset.key).join()})()`, "ui/old/gone.tsx#Gone"},
+		{"recursion and comment", `(()=>{[...document.querySelectorAll('#scope button')].find(b=>b.textContent==='All').click();tree.querySelector('[data-key="/loop"]').click();return ` + outline + `+canvas.querySelectorAll('.b-red').length+canvas.textContent.includes('nota interna')})()`, "1Layout|2<body>|3<nav>|3Loop|4if !ok|5<p>|6“Vazio”|4<div>|5<Loop>1false"},
+		{"early return", `[...canvas.querySelectorAll('.node-row')].filter(r=>r.querySelector('.b-amber')).map(r=>r.querySelector('.name').textContent+' '+[...r.querySelectorAll('.b-amber')].map(b=>b.textContent).join()).join('|')`, "if !ok returns here|<p> then|<div> else"},
+		{"used by", `(()=>{tree.querySelector('[data-key="ui/card.tsx#Card"]').click();return String(info.textContent.includes('Used byapp/page.tsx#Page'))})()`, "true"},
+		{"diagnostic leads to node", `(()=>{document.querySelector('[data-tab=issues]').click();const d=[...canvas.querySelectorAll('details')].find(d=>d.textContent.startsWith('run-time condition'));d.open=true;d.ontoggle();d.querySelector('.link').click();return canvas.querySelector('.chosen .name').textContent})()`, "if !ok"},
 	} {
 		var got string
 		if e := chromedp.Run(ctx, chromedp.Evaluate(c.js, &got)); e != nil || got != c.want {
@@ -175,7 +175,7 @@ func TestUIViewer(t *testing.T) {
 		t.Fatal(info)
 	}
 	var ok bool
-	if e := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const tab=id=>document.querySelector('[data-tab='+id+']').click();if(!document.querySelector('#canvas .chosen')||!info.textContent.includes('Camadas'))return false;tab('blocks');document.querySelector('#canvas .box .box .box').click();if(!info.textContent.includes('<img>'))return false;tab('tokens');if(!canvas.textContent.includes('Nenhum token'))return false;tab('issues');return canvas.textContent.includes('missing')&&canvas.textContent.includes('/cover.png')})()`, &ok)); e != nil || !ok {
+	if e := chromedp.Run(ctx, chromedp.Evaluate(`(()=>{const tab=id=>document.querySelector('[data-tab='+id+']').click();if(!document.querySelector('#canvas .chosen')||!info.textContent.includes('Layers'))return false;tab('blocks');document.querySelector('#canvas .box .box .box').click();if(!info.textContent.includes('<img>'))return false;tab('tokens');if(!canvas.textContent.includes('No CSS tokens'))return false;tab('issues');return canvas.textContent.includes('missing')&&canvas.textContent.includes('/cover.png')})()`, &ok)); e != nil || !ok {
 		t.Fatal(e, ok)
 	}
 }

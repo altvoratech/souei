@@ -16,31 +16,31 @@ func (g *Graph) Validate() diag.List {
 	var visit func(*Node, string, int)
 	visit = func(n *Node, parent string, depth int) {
 		if n == nil || depth > 512 {
-			d.Add("ERROR", parent, "nó nulo ou profundidade excessiva")
+			d.Add("ERROR", parent, "null node or excessive depth")
 			return
 		}
 		s := n.Source
 		if n.ID == "" || ids[n.ID] || n.Parent != parent || n.Tag == "" || n.Kind == "" || !filepath.IsLocal(s.File) || s.Line < 1 || s.Column < 1 || s.EndColumn < 1 || s.EndLine < s.Line || s.Line == s.EndLine && s.EndColumn < s.Column {
-			d.Add("ERROR", n.ID, "ID, pai ou intervalo inválido")
+			d.Add("ERROR", n.ID, "invalid ID, parent or range")
 			return
 		}
 		ids[n.ID] = true
 		if n.Target != "" && g.Components[n.Target] == nil {
-			d.Add("ERROR", n.ID, "referência quebrada: "+n.Target)
+			d.Add("ERROR", n.ID, "broken reference: "+n.Target)
 		}
 		if n.Kind == "condition" {
-			d.Add("UNRESOLVED", n.ID, "condição em tempo de execução")
+			d.Add("UNRESOLVED", n.ID, "run-time condition")
 		} else if n.Style["unresolved"] != "" || n.Style["inline-expression"] != "" {
-			d.Add("UNRESOLVED", n.ID, "estilo dinâmico")
+			d.Add("UNRESOLVED", n.ID, "dynamic style")
 		}
 		if n.Kind == "element" && n.Tag != "Fragment" && n.Tag[0] >= 'A' && n.Tag[0] <= 'Z' {
-			d.Add("UNRESOLVED", n.ID, "componente externo: "+n.Tag)
+			d.Add("UNRESOLVED", n.ID, "external component: "+n.Tag)
 		}
 		if n.Composition == "layered" && len(Layers(n)) < 2 {
-			d.Add("CRITICAL", n.ID, "camadas incompletas")
+			d.Add("CRITICAL", n.ID, "incomplete layers")
 		}
 		if n.InferredRegion == "hero" && n.Composition == "" {
-			d.Add("WARNING", n.ID, "geometria indeterminada")
+			d.Add("WARNING", n.ID, "undetermined geometry")
 		}
 		for _, c := range n.Children {
 			visit(c, n.ID, depth+1)
@@ -51,7 +51,7 @@ func (g *Graph) Validate() diag.List {
 	}
 	for _, k := range slices.Sorted(maps.Keys(g.Routes)) {
 		if !strings.HasPrefix(k, "/") || len(g.Routes[k]) == 0 {
-			d.Add("ERROR", k, "rota inválida")
+			d.Add("ERROR", k, "invalid route")
 		}
 	}
 	for _, k := range slices.Sorted(maps.Keys(g.Assets)) {

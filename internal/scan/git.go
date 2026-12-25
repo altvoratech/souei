@@ -75,14 +75,14 @@ func Commit(root, out, id, date string) (*project.Project, error) {
 			return nil, err
 		}
 		if header != oid+"\n" {
-			return nil, fmt.Errorf("git cat-file: objeto indisponível para %s", name)
+			return nil, fmt.Errorf("git cat-file: object unavailable for %s", name)
 		}
 		b, err := readContent(files[name], reader)
 		if err != nil {
 			return nil, err
 		}
 		if end, err := reader.ReadByte(); err != nil || end != '\n' {
-			return nil, fmt.Errorf("git cat-file: resposta incompleta para %s", name)
+			return nil, fmt.Errorf("git cat-file: incomplete response for %s", name)
 		}
 		return b, nil
 	}
@@ -113,7 +113,7 @@ func RecentCommits(root string, count int) ([]CommitInfo, error) {
 		id, rest, _ := strings.Cut(entry, "\t")
 		date, subject, ok := strings.Cut(rest, "\t")
 		if !ok || len(id) < 8 {
-			return nil, fmt.Errorf("registro inesperado em git log: %q", entry)
+			return nil, fmt.Errorf("unexpected record in git log: %q", entry)
 		}
 		out = append(out, CommitInfo{id, date, subject})
 	}

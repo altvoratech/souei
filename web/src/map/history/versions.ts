@@ -20,9 +20,9 @@ export const base = previous >= 0 ? previous : Math.max(0, current - 1);
 
 export function versionLabel(i: number): string {
   if (i < commits.length) return `Git · ${versions[i].commit?.slice(0, 8)}`;
-  return `Scan #${versions[i].id}${i === current ? ' · atual' : ''}`;
+  return `Scan #${versions[i].id}${i === current ? ' · current' : ''}`;
 }
 
 export function shortDate(timestamp: string): string {
-  return new Date(timestamp).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  return new Date(timestamp).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
 }

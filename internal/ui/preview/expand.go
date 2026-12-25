@@ -18,7 +18,7 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 	if len(keys) == 0 {
 		keys = g.Select(route)
 		if len(keys) == 0 {
-			return nil, nil, fmt.Errorf("rota ausente: %s", route)
+			return nil, nil, fmt.Errorf("missing route: %s", route)
 		}
 		keys = keys[:1]
 	}
@@ -51,7 +51,7 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 				return []*element{{ID: n.ID, Text: v}}
 			}
 			if expr != "" {
-				warnings = append(warnings, n.ID+": expressão não resolvida")
+				warnings = append(warnings, n.ID+": unresolved expression")
 			}
 			return nil
 		}
@@ -61,11 +61,11 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 			// The path after an early return is the usual one.
 			holds := cond == "true" || cond != "false" && n.Props["return"] == ""
 			if cond != "true" && cond != "false" {
-				assumed := "verdadeira"
+				assumed := "true"
 				if !holds {
-					assumed = "falsa"
+					assumed = "false"
 				}
-				warnings = append(warnings, n.ID+": condição presumida "+assumed+": "+cond)
+				warnings = append(warnings, n.ID+": condition assumed "+assumed+": "+cond)
 			}
 			if n.Tag == "ternary_expression" || n.Tag == "if_statement" {
 				branch := "consequence"
@@ -99,7 +99,7 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 		}
 		if n.Target != "" {
 			if active[n.Target] {
-				warnings = append(warnings, "recursão: "+n.Target)
+				warnings = append(warnings, "recursion: "+n.Target)
 				return nil
 			}
 			active[n.Target] = true
@@ -124,7 +124,7 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 		}
 	}
 	if budget < 0 {
-		return nil, nil, fmt.Errorf("limite de expansão excedido")
+		return nil, nil, fmt.Errorf("expansion limit exceeded")
 	}
 	return out, warnings, nil
 }

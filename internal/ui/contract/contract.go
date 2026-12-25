@@ -39,7 +39,7 @@ func Of(g *graph.Graph, route, region string) (Contract, error) {
 		})
 	}
 	if len(c.Required) == 0 {
-		return c, fmt.Errorf("sem regiões verificáveis")
+		return c, fmt.Errorf("no regions to check")
 	}
 	for origin, m := range g.TokensByOrigin() {
 		for k, v := range m {

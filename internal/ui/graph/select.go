@@ -23,7 +23,7 @@ func (g *Graph) Nodes(query, region string) ([]*Node, error) {
 		}
 	}
 	if len(roots) == 0 {
-		return nil, fmt.Errorf("alvo ou região não encontrado: %s %s", query, region)
+		return nil, fmt.Errorf("target or region not found: %s %s", query, region)
 	}
 	return roots, nil
 }

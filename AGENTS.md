@@ -43,7 +43,7 @@ A [arquitetura](docs/architecture.md) explica as dependências entre os pacotes.
 
 ## Código
 
-- Nomes em inglês: arquivos, pastas, identificadores, comandos e seções do changelog. A ajuda da CLI e as páginas HTML são em português.
+- Nomes em inglês: arquivos, pastas, identificadores, comandos e seções do changelog. A ajuda da CLI, as mensagens e as páginas HTML também são em inglês.
 - Um pacote por responsabilidade, com nome do que ele faz. Nada de `utils` ou `common`.
 - Prefira o parser ao regex para ler código, CSS ou JSX.
 - Uma inferência aparece como inferência na saída. O que a análise não resolve vira diagnóstico, nunca palpite.

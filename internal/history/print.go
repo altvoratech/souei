@@ -24,14 +24,14 @@ func Print(name string) error {
 		}
 		digest := entry.ContentHash
 		if digest == "" {
-			digest = "sem SHA-256"
+			digest = "no SHA-256"
 		}
 		fmt.Printf("#%d  %s  %s  %.12s", entry.ID, source, entry.Timestamp, digest)
 		if entry.Commit != "" {
 			fmt.Printf("  git:%.10s", entry.Commit)
 		}
 		if entry.ReturnTo != 0 {
-			fmt.Printf("  ↩ retorno a #%d", entry.ReturnTo)
+			fmt.Printf("  ↩ return to #%d", entry.ReturnTo)
 		}
 		if entry.Subject != "" || entry.Note != "" {
 			fmt.Print("  ", entry.Subject, entry.Note)
@@ -51,7 +51,7 @@ func PrintDiff(name string, gitDiff bool) error {
 	if gitDiff {
 		versions = h.Commits
 		if len(versions) < 2 {
-			return errors.New("importe pelo menos dois commits com souei scan --commits 2 .")
+			return errors.New("import at least two commits with souei scan --commits 2 .")
 		}
 	} else if len(versions) > 0 {
 		// Match the viewer: skip identical trees, including a clean HEAD.
@@ -66,7 +66,7 @@ func PrintDiff(name string, gitDiff bool) error {
 	}
 	n := len(versions)
 	if n < 2 {
-		return errors.New("faltam versões para comparar; use souei scan --commits 2 . ou faça outro scan após mudanças")
+		return errors.New("not enough versions to compare; use souei scan --commits 2 . or scan again after a change")
 	}
 	a, b := versions[n-2].Files, versions[n-1].Files
 	for _, file := range set.Sorted(append(slices.Collect(maps.Keys(a)), slices.Collect(maps.Keys(b))...)) {
@@ -83,7 +83,7 @@ func PrintDiff(name string, gitDiff bool) error {
 		case !remains:
 			fmt.Println("-", file)
 		case eol:
-			fmt.Println("~", file, "[conteúdo: só LF/CRLF]")
+			fmt.Println("~", file, "[content: only LF/CRLF]")
 		case !before.Equal(after):
 			fmt.Println("~", file)
 		}

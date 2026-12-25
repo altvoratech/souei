@@ -3,10 +3,10 @@ import { project } from '../project.ts';
 import { count, type ChangeKind, type Diff } from './diff.ts';
 
 const KINDS: [kind: ChangeKind, title: string, color: string][] = [
-  ['added', 'Criados', 'green'],
-  ['modified', 'Modificados', 'blue'],
-  ['roleChanged', 'Mudança de papel', 'purple'],
-  ['removed', 'Removidos', 'red'],
+  ['added', 'Created', 'green'],
+  ['modified', 'Modified', 'blue'],
+  ['roleChanged', 'Role changed', 'purple'],
+  ['removed', 'Removed', 'red'],
 ];
 
 /** The package that holds a file or, outside of packages, its first folder. */
@@ -38,7 +38,7 @@ export function areasHtml(diff: Diff, selected: string): string {
   const rows = [...areas].sort(([a, x], [b, y]) => y.total - x.total || a.localeCompare(b));
   const largest = rows[0][1].total;
   const buttons = rows.map(([name, area]) => {
-    const label = escapeHtml(name === '.' ? 'Raiz do projeto' : name);
+    const label = escapeHtml(name === '.' ? 'Project root' : name);
     const details = KINDS.map(([kind, title]) => `${title}: ${area[kind]}`).join(' · ');
     const bars = KINDS.map(([kind, , color]) => `<em style="--kind:var(--${color});width:${(100 * area[kind]) / largest}%"></em>`);
     return `<button type="button" data-area="${escapeHtml(name)}" aria-pressed="${name === selected}"
@@ -46,8 +46,8 @@ export function areasHtml(diff: Diff, selected: string): string {
           <span>${label}</span><i>${bars.join('')}</i><b>${area.total}</b></button>`;
   });
   const legend = KINDS.map(([kind, title, color]) => `<span style="--kind:var(--${color})">${title} · ${diff[kind].length}</span>`);
-  return `<section class="changes"><div class="changes-title"><h2>Onde o projeto mudou</h2>
-        ${selected ? '<button type="button" data-area="">Ver todas as áreas</button>' : ''}</div>
-        <p>${plural(total, 'arquivo', 'arquivos')} em ${plural(rows.length, 'área', 'áreas')} · Selecione uma barra para filtrar a lista.</p>
+  return `<section class="changes"><div class="changes-title"><h2>Where the project changed</h2>
+        ${selected ? '<button type="button" data-area="">See all areas</button>' : ''}</div>
+        <p>${plural(total, 'file', 'files')} in ${plural(rows.length, 'area', 'areas')} · Select a bar to filter the list.</p>
         <div class="changes-list">${buttons.join('')}</div><div class="changes-legend">${legend.join('')}</div></section>`;
 }

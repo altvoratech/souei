@@ -20,7 +20,7 @@ func Verify(original, address, file, views string) ([]diag.Difference, error) {
 	defer os.RemoveAll(tmp)
 	if address != "" {
 		if original != "" {
-			return nil, fmt.Errorf("escolha --reference ou --url")
+			return nil, fmt.Errorf("choose --reference or --url")
 		}
 		original = filepath.Join(tmp, "reference")
 		if e = Capture(address, views, original); e != nil {
@@ -28,7 +28,7 @@ func Verify(original, address, file, views string) ([]diag.Difference, error) {
 		}
 	}
 	if original == "" {
-		return nil, fmt.Errorf("informe --reference ou --url")
+		return nil, fmt.Errorf("--reference or --url is required")
 	}
 	doc, e := os.ReadFile(file)
 	if e != nil {

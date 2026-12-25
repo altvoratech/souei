@@ -130,7 +130,7 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 				if name == "package.json" {
 					return nil, fmt.Errorf("%s: %w", name, err)
 				}
-				f.Signals = append(f.Signals, "manifesto inválido")
+				f.Signals = append(f.Signals, "invalid manifest")
 				continue
 			}
 			r.packages[dir] = m
@@ -142,7 +142,7 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 				}
 			}
 			if json.Unmarshal(jsonc.ToJSON(b), &cfg) != nil {
-				f.Signals = append(f.Signals, "configuração inválida")
+				f.Signals = append(f.Signals, "invalid config")
 				continue
 			}
 			for _, targets := range cfg.CompilerOptions.Paths {
@@ -169,7 +169,7 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 	defer parsers.close()
 	content := sha256.New()
 	for i, name := range names {
-		status.Update("Arquivos", i+1, len(p.Files))
+		status.Update("Files", i+1, len(p.Files))
 		f := p.Files[name]
 		dir := r.owner(name)
 		if w := p.Workspaces[dir]; w != nil {
@@ -187,14 +187,14 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 		// Sorted relative paths, entry kind and raw bytes, independent of Git and time.
 		fmt.Fprintf(content, "%s\x00%t\x00%s\n", name, f.Role == "link", f.Digest)
 		if f.Bytes > project.ParseLimit {
-			f.Signals = append(f.Signals, "acima de 4 MiB")
+			f.Signals = append(f.Signals, "over 4 MiB")
 			continue
 		}
 		if f.Role == "link" {
 			target := filepath.ToSlash(string(b))
 			dest := path.Join(path.Dir(name), target)
 			if p.Files[dest] == nil || filepath.IsAbs(target) {
-				f.Signals = append(f.Signals, "destino fora do mapa")
+				f.Signals = append(f.Signals, "target outside the map")
 				continue
 			}
 			r.connect(f, target, []string{dest})
@@ -214,7 +214,7 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 		r.findReferences(f, b)
 	}
 	p.Meta.ContentHash = fmt.Sprintf("%x", content.Sum(nil))
-	status.Update("Ligando dependências", 0, 0)
+	status.Update("Linking dependencies", 0, 0)
 	r.linkGenerated()
 	for _, f := range p.Files {
 		f.UsedBy = set.Sorted(f.UsedBy)
@@ -223,7 +223,7 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 		f.Unresolved = set.Sorted(f.Unresolved)
 		f.Exports = set.Sorted(f.Exports)
 		f.Signals = set.Sorted(f.Signals)
-		f.Orphan = len(f.UsedBy) == 0 && (f.Role == "module" || f.Role == "component" || f.Role == "python") && !slices.Contains(f.Signals, "entrada") && !strings.HasPrefix(path.Base(f.Path), "__")
+		f.Orphan = len(f.UsedBy) == 0 && (f.Role == "module" || f.Role == "component" || f.Role == "python") && !slices.Contains(f.Signals, "entry point") && !strings.HasPrefix(path.Base(f.Path), "__")
 		p.Meta.Totals.Files++
 		p.Meta.Totals.Bytes += f.Bytes
 		p.Meta.Totals.Lines += f.Lines

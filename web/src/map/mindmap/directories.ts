@@ -1,4 +1,4 @@
-import { byId } from '../../shared/dom.ts';
+import { byId, plural } from '../../shared/dom.ts';
 import { inspectFile, showConnections } from '../file.ts';
 import { isFiltering } from '../filters.ts';
 import { inspectFolder } from '../folder.ts';
@@ -87,7 +87,7 @@ function drawRoot(g: SVGGElement, { w, h, label }: PlacedNode, folder: Folder, s
   g.append(
     box(w, h, 10, 'var(--ink)', selected ? 'var(--accent)' : 'var(--ink)', 2),
     text(label, w / 2, 17, 'var(--surface)', 13, { weight: 700, anchor: 'middle', font: 'sans' }),
-    text(`${files} arq · ${(lines / 1000).toFixed(1)}k ln`, w / 2, 31, 'var(--surface)', 10, { anchor: 'middle', opacity: 0.78 }),
+    text(`${plural(files, 'file', 'files')} · ${(lines / 1000).toFixed(1)}k ln`, w / 2, 31, 'var(--surface)', 10, { anchor: 'middle', opacity: 0.78 }),
   );
   onClick(g, () => selectFolder(folder));
 }
@@ -112,7 +112,7 @@ function drawFolder(g: SVGGElement, placed: PlacedNode, folder: Folder, selected
     box(w, h, 7, selected ? 'var(--accent-bg)' : 'var(--surface)', selected ? 'var(--accent)' : color, selected ? 2 : 1.6),
     svg('rect', { width: 4, height: h, rx: 2, fill: color }),
     text(label, 11, h / 2 + 4, 'var(--ink)', 11.5, { weight: 700 }),
-    text(`${folder.stats.files} arq`, w - 10, h / 2 + 3.5, 'var(--ink-faint)', 10, { anchor: 'end' }),
+    text(plural(folder.stats.files, 'file', 'files'), w - 10, h / 2 + 3.5, 'var(--ink-faint)', 10, { anchor: 'end' }),
   );
   onClick(g, () => selectFolder(folder));
   onDoubleClick(g, () => {
@@ -164,5 +164,5 @@ export function drawDirectories(viewport: SVGGElement, tree: Folder): void {
   viewport.append(nodeGroup);
   mind.placed = nodes;
   byId('mm-hint').textContent =
-    `${nodes.length} nós visíveis · Clique para inspecionar · Duplo clique em pasta para abrir ou em arquivo para ver conexões`;
+    `${plural(nodes.length, 'visible node', 'visible nodes')} · Click to inspect · Double-click a folder to open it or a file to see its connections`;
 }

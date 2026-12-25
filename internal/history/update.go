@@ -15,7 +15,7 @@ import (
 // Update records p in the history saved at name and returns it. It also sets the
 // structural hash of p. With disabled, nothing is read or saved and it returns nil.
 func Update(p *project.Project, name, note string, disabled bool, commits int, status *progress.Progress) (*History, error) {
-	status.Update("Preparando histórico", 0, 0)
+	status.Update("Preparing history", 0, 0)
 	s, err := Of(p)
 	if err != nil {
 		return nil, err
@@ -23,7 +23,7 @@ func Update(p *project.Project, name, note string, disabled bool, commits int, s
 	s.Note = note
 	p.Meta.SnapshotHash = s.Hash
 	if disabled {
-		status.Update("Gravando mapa", 0, 0)
+		status.Update("Saving map", 0, 0)
 		return nil, nil
 	}
 	h, err := Load(name)
@@ -41,7 +41,7 @@ func Update(p *project.Project, name, note string, disabled bool, commits int, s
 		}
 		h.recordCommits()
 	}
-	status.Update("Gravando mapa", 0, 0)
+	status.Update("Saving map", 0, 0)
 	if h.Status == "unchanged" && commits == 0 && !h.needsSave {
 		return h, nil
 	}

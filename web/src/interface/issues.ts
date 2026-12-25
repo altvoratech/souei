@@ -9,8 +9,8 @@ export const problems = all.filter((d) => d.Level !== 'UNRESOLVED');
 const limits = all.filter((d) => d.Level === 'UNRESOLVED');
 
 function groupName({ Message }: Issue): string {
-  if (Message === 'dynamic') return 'recurso dinâmico';
-  if (Message === 'external') return 'recurso externo';
+  if (Message === 'dynamic') return 'dynamic asset';
+  if (Message === 'external') return 'external asset';
   return Message.split(': ')[0];
 }
 
@@ -47,16 +47,16 @@ function show(list: Issue[], open: boolean): void {
 
 export function diagnostics(): void {
   const { canvas } = pane;
-  canvas.append(el('h3', '', `Problemas (${problems.length})`));
+  canvas.append(el('h3', '', `Problems (${problems.length})`));
   if (problems.length) show(problems, true);
-  else canvas.append(el('p', 'empty', 'PASS · Nenhum problema encontrado.'));
+  else canvas.append(el('p', 'empty', 'PASS · No problems found.'));
   if (!limits.length) return;
   canvas.append(
     el(
       'div',
       'section',
-      el('h3', '', `Limites da análise estática (${limits.length})`),
-      el('p', 'empty', 'Comuns em React. Dependem de dados ou de pacotes externos e não indicam erro.'),
+      el('h3', '', `Limits of static analysis (${limits.length})`),
+      el('p', 'empty', 'Common in React. They depend on data or external packages and do not mean an error.'),
     ),
   );
   show(limits, false);

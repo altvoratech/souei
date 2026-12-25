@@ -3,10 +3,10 @@ import { table } from './inspector.ts';
 import { graph, pane } from './page.ts';
 
 function status(value: string): [text: string, color: string] {
-  if (value === 'external') return ['externo', ''];
-  if (value === 'dynamic') return ['dinâmico', 'b-amber'];
-  if (value.startsWith('missing:')) return ['ausente', 'b-red'];
-  return ['encontrado', 'b-green'];
+  if (value === 'external') return ['external', ''];
+  if (value === 'dynamic') return ['dynamic', 'b-amber'];
+  if (value.startsWith('missing:')) return ['missing', 'b-red'];
+  return ['found', 'b-green'];
 }
 
 export function assets(): void {
@@ -14,5 +14,5 @@ export function assets(): void {
     const [text, color] = status(v);
     return [k, el('span', '', el('span', `badge ${color}`, text), ` ${v.split(' sha256:')[0]}`)];
   });
-  pane.canvas.append(rows.length ? table(rows) : el('p', 'empty', 'Nenhum recurso encontrado.'));
+  pane.canvas.append(rows.length ? table(rows) : el('p', 'empty', 'No assets found.'));
 }

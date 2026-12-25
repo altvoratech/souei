@@ -24,12 +24,12 @@ func HTML(g *graph.Graph, route, region, mode string, images graph.Map, shot []b
 	head := `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'"><title>Souei · ` + html.EscapeString(mode) + `</title>`
 	if mode == "captured" {
 		if len(shot) == 0 {
-			return "", fmt.Errorf("snapshot ausente")
+			return "", fmt.Errorf("missing snapshot")
 		}
 		return head + `<body style="margin:0"><img style="max-width:100%" src="data:image/png;base64,` + base64.StdEncoding.EncodeToString(shot) + `">`, nil
 	}
 	if mode != "wireframe" && mode != "reconstructed" {
-		return "", fmt.Errorf("modo inválido: %s", mode)
+		return "", fmt.Errorf("invalid mode: %s", mode)
 	}
 	nodes, warnings, e := expandRoute(g, route, region)
 	if e != nil {

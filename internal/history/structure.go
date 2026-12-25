@@ -91,18 +91,31 @@ func Of(p *project.Project) (Snapshot, error) {
 	for k, f := range p.Files {
 		s.Files[k] = Structure{Role: f.Role, Lines: f.Lines, Exports: nonEmpty(f.Exports), Imports: nonEmpty(f.Imports), Signals: nonEmpty(f.Signals)}
 	}
-	data, err := json.Marshal(s.Files)
-	if err != nil {
+	var err error
+	if s.Hash, err = structuralHash(s.Files); err != nil {
 		return Snapshot{}, err
 	}
-	s.Hash = fmt.Sprintf("%x", sha256.Sum256(data))[:16]
-	// Keep the structural hash comparable with maps created before content tracking.
 	for name, entry := range s.Files {
 		entry.Digest = p.Files[name].Digest
 		entry.LFDigest = p.Files[name].LFDigest
 		s.Files[name] = entry
 	}
 	return s, nil
+}
+
+// structuralHash leaves the content digests out, to stay comparable with maps created
+// before content tracking.
+func structuralHash(files map[string]Structure) (string, error) {
+	bare := make(map[string]Structure, len(files))
+	for name, entry := range files {
+		entry.Digest, entry.LFDigest = "", ""
+		bare[name] = entry
+	}
+	data, err := json.Marshal(bare)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(data))[:16], nil
 }
 
 func (s Structure) normalizedDigest() string {

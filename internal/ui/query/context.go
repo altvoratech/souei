@@ -52,7 +52,7 @@ func PrintContext(g *graph.Graph, root string, nodes []*graph.Node, budget int) 
 		}
 		lines := strings.Split(string(b), "\n")
 		if s.Line == 0 || s.Line > s.EndLine || int(s.EndLine) > len(lines) {
-			return fmt.Errorf("origem alterada: %s", s.File)
+			return fmt.Errorf("source changed: %s", s.File)
 		}
 		fmt.Fprintf(&buf, "\n## %s:%d\n~~~tsx\n%s\n~~~\n", s.File, s.Line, strings.Join(lines[s.Line-1:s.EndLine], "\n"))
 	}
@@ -60,7 +60,7 @@ func PrintContext(g *graph.Graph, root string, nodes []*graph.Node, budget int) 
 	buf.Write(b)
 	r := []rune(buf.String())
 	if budget > 0 && len(r) > budget {
-		fmt.Println(string(r[:budget]), "\n[truncado]")
+		fmt.Println(string(r[:budget]), "\n[truncated]")
 	} else {
 		fmt.Println(buf.String())
 	}

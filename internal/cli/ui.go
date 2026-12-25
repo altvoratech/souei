@@ -76,7 +76,7 @@ func parseUI(cmd string, args []string) (*uiOptions, error) {
 		return nil, e
 	}
 	if fs.NArg() > 1 || o.pos != "" && fs.NArg() > 0 {
-		return nil, fmt.Errorf("alvo duplicado")
+		return nil, fmt.Errorf("duplicate target")
 	}
 	if o.pos == "" {
 		o.pos = fs.Arg(0)
@@ -101,10 +101,10 @@ func (o *uiOptions) locate() error {
 	}
 	if o.cmd == "search" || o.cmd == "read" {
 		if strings.TrimSpace(o.pos) == "" {
-			return fmt.Errorf("uso: souei ui %s <alvo>", o.cmd)
+			return fmt.Errorf("usage: souei ui %s <target>", o.cmd)
 		}
 		if o.limit < 1 || o.maxBytes < 0 {
-			return fmt.Errorf("--limit deve ser positivo e --max-bytes, zero ou mais")
+			return fmt.Errorf("--limit must be positive and --max-bytes zero or more")
 		}
 	}
 	if o.cmd != "export" && o.target != "" {
@@ -154,7 +154,7 @@ func runUI(args []string) error {
 	cmd := args[0]
 	command := uiQueries[cmd]
 	if command == nil && cmd != "scan" && cmd != "verify" && cmd != "capture" {
-		return fmt.Errorf("comando ui desconhecido: %s", cmd)
+		return fmt.Errorf("unknown ui command: %s", cmd)
 	}
 	o, e := parseUI(cmd, args[1:])
 	if e != nil {
@@ -170,7 +170,7 @@ func runUI(args []string) error {
 	case cmd == "capture":
 		return o.capture()
 	case o.input != "" && (o.refresh || cmd == "scan"):
-		return fmt.Errorf("--input incompatível com scan e --refresh")
+		return fmt.Errorf("--input cannot be used with scan or --refresh")
 	case cmd == "scan":
 		return o.scan()
 	}
@@ -456,11 +456,11 @@ func (o *uiOptions) compare(g *graph.Graph) error {
 			return e
 		}
 		if a.Version != 1 || len(a.Required) == 0 {
-			return fmt.Errorf("contrato inválido")
+			return fmt.Errorf("invalid contract")
 		}
 	} else {
 		if o.reference == "" {
-			return fmt.Errorf("informe --reference")
+			return fmt.Errorf("--reference is required")
 		}
 		ref, e := store.Load(o.reference)
 		if e != nil {
@@ -503,7 +503,7 @@ func showDiff(d []diag.Difference) error {
 	if e := files.EmitJSON("", d); e != nil {
 		return e
 	}
-	return fmt.Errorf("%d divergências", len(d))
+	return fmt.Errorf("differences: %d", len(d))
 }
 
 func showDiagnostics(d diag.List, strict bool) error {
