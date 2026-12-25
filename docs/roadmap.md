@@ -1,19 +1,19 @@
-# Roadmap: pacotes Go
+# Roadmap: Go packages
 
 [← Souei](../README.md)
 
-**Planejado.** A primeira etapa é mostrar os pacotes Go e suas dependências na aba **Pacotes** e nas consultas `inspect`, `deps` e `impact`.
+**Planned.** The first step is to show Go packages and their dependencies in the **Pacotes** (Packages) tab and in the `inspect`, `deps` and `impact` queries.
 
-1. **Registrar a referência antes de alterar o scanner.** Comparar scans do mesmo conteúdo em saídas separadas. Guardar os nomes dos pacotes JS/TS, seus arquivos, vínculos e resultados das consultas, além dos totais.
-2. **Descobrir pacotes Go.** Combinar o `go.mod` mais próximo, o diretório relativo ao módulo e a declaração `package`. Por exemplo, `package auth` em `internal/auth/` no módulo `example.org/app` terá caminho `example.org/app/internal/auth`. Distinguir executáveis, bibliotecas e testes, inclusive testes externos (`auth_test`).
-3. **Integrar os resultados.** Usar os imports locais já resolvidos para ligar pacotes. Identificar a linguagem no registro e no inspetor, permitir filtrar por Go ou JS/TS e tratar pacotes que compartilham uma pasta. A finalização do grafo em `internal/scan/scan.go` hoje presume que todo pacote tem `package.json`; essa etapa precisa aceitar pacotes Go.
-4. **Validar antes de publicar.** Cobrir módulos aninhados, projetos mistos, exclusões de `.agents/` e `.claude/`, mapas antigos e snapshots imutáveis. Verificar `trace`, `deps` e `impact` por arquivo e confirmar que os vínculos e a composição dos pacotes JS/TS permanecem iguais.
+1. **Record a baseline before changing the scanner.** Compare scans of the same content in separate outputs. Keep the names of the JS/TS packages, their files, links and query results, in addition to the totals.
+2. **Discover Go packages.** Combine the nearest `go.mod`, the directory relative to the module and the `package` declaration. For example, `package auth` in `internal/auth/` of the module `example.org/app` gets the path `example.org/app/internal/auth`. Distinguish executables, libraries and tests, including external tests (`auth_test`).
+3. **Integrate the results.** Use the local imports already resolved to link packages. Identify the language in the record and in the inspector, allow filtering by Go or JS/TS, and handle packages that share a folder. The graph finalization in `internal/scan/scan.go` currently assumes that every package has a `package.json`; this step must accept Go packages.
+4. **Validate before publishing.** Cover nested modules, mixed projects, the `.agents/` and `.claude/` exclusions, old maps and immutable snapshots. Check `trace`, `deps` and `impact` per file and confirm that the links and composition of JS/TS packages stay the same.
 
-| Projeto de referência | Resultado esperado para o conteúdo analisado em 16/12/2026 |
+| Reference project | Expected result for the content analyzed on 2026-12-16 |
 |---|---|
-| Souei | Reconhecer 1 pacote Go na raiz: `souei` (`main`) |
-| Ciel Agent | Preservar 40 pacotes JS/TS |
-| Oh My Pi | Preservar 17 pacotes JS/TS |
-| Editorial Manager | Preservar 3 pacotes JS/TS |
+| Souei | Recognize 1 Go package at the root: `souei` (`main`) |
+| Ciel Agent | Preserve 40 JS/TS packages |
+| Oh My Pi | Preserve 17 JS/TS packages |
+| Editorial Manager | Preserve 3 JS/TS packages |
 
-Uma etapa posterior poderá usar `go/types` para resolver chamadas entre funções de arquivos do mesmo pacote. Compartilhar um pacote, por si só, não comprova uma chamada. O suporte a pacotes Python e Rust fica para etapas independentes.
+A later step may use `go/types` to resolve calls between functions in files of the same package. Sharing a package does not, by itself, prove a call. Support for Python and Rust packages is left for separate steps.

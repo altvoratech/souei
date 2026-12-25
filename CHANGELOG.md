@@ -1,71 +1,78 @@
-# Changelog do Souei
+# Souei changelog
 
-Mudanças que afetam quem usa o Souei. O formato segue o [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e as versões, o [versionamento semântico](https://semver.org/lang/pt-BR/).
+Changes that affect people who use Souei. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - 2026-12-24
-
-Primeira versão numerada. O Project Map passa a se chamar **Souei**.
-
-### Breaking Changes
-
-- O comando `project-map` agora é `souei`. A pasta `project-map/out/` e os nomes dos relatórios continuam iguais.
-- `scan` e `ui scan` analisam sempre o projeto inteiro e salvam na raiz do repositório Git, mesmo quando executados em uma subpasta. Antes, criavam um `project-map/out/` ali. Com `--out`, a análise continua restrita ao diretório indicado.
-- O mapa de interface mudou de formato. Rode `souei ui scan .` para gerar o novo, que substitui `ui/manifest.json` por `ui/index.json`, um JSON por arquivo em `ui/components/` e `ui/styles.json`.
-- `ui components` e `indexes --components` listam só linhas e dependências. A árvore completa está em `ui read` e `ui inspect`.
-
-### Added
-
-- **Mapa de interfaces React e Next.js.** `souei ui scan .` gera uma página com rotas, componentes, blocos, estilos, recursos e diagnósticos. A página expande componentes no lugar, encaixa cada rota nos layouts e tem busca, filtros e inspetor.
-- `ui search` e `ui read` localizam e abrem componentes no terminal, com limite de bytes na saída.
-- `ui contract` e `ui check` verificam se uma interface mantém a estrutura combinada. Com `--visual`, `ui check` compara a renderização das duas versões no Chromium.
-- `export` recria o HTML a partir do mapa salvo, sem nova análise.
-- `if (...) return` e `switch` aparecem como condições na estrutura; o que vem depois do retorno é marcado como "senão".
-- Pacote npm `@altvoratech/souei`, com binários para Linux, macOS e Windows.
-- `souei --version` e licença MIT.
+## [Unreleased]
 
 ### Changed
 
-- As páginas HTML ficaram menores: a do mapa passa de 121 KB para 64 KB, sem contar os dados do projeto.
-- As consultas, `--target` e `--reference` encontram o mapa na raiz do projeto, de qualquer subpasta.
-- O CSS é lido por um parser próprio, que preserva a ordem das regras e os blocos `@media`, `@supports` e `@layer`, com aninhamento e diretivas do Tailwind.
+- The README, the documentation, this changelog and the npm package descriptions are now in English. The README is also available [in Portuguese](README.pt-BR.md).
+
+## [0.1.0] - 2026-12-24
+
+First numbered version. Project Map is now called **Souei**.
+
+### Breaking Changes
+
+- The `project-map` command is now `souei`. The `project-map/out/` folder and the report names stay the same.
+- `scan` and `ui scan` always analyze the whole project and save at the root of the Git repository, even when run from a subfolder. Before, they created a `project-map/out/` there. With `--out`, the analysis is still limited to the given directory.
+- The interface map has a new format. Run `souei ui scan .` to generate it. It replaces `ui/manifest.json` with `ui/index.json`, one JSON per file in `ui/components/` and `ui/styles.json`.
+- `ui components` and `indexes --components` list only lines and dependencies. The full tree is in `ui read` and `ui inspect`.
+
+### Added
+
+- **Map of React and Next.js interfaces.** `souei ui scan .` generates a page with routes, components, blocks, styles, assets and diagnostics. The page expands components in place, fits each route into its layouts and has search, filters and an inspector.
+- `ui search` and `ui read` find and open components in the terminal, with a byte limit on the output.
+- `ui contract` and `ui check` verify that an interface keeps the agreed structure. With `--visual`, `ui check` compares the rendering of both versions in Chromium.
+- `export` rebuilds the HTML from the saved map, without a new analysis.
+- `if (...) return` and `switch` appear as conditions in the structure; what comes after the return is marked as "senão" (otherwise).
+- npm package `@altvoratech/souei`, with binaries for Linux, macOS and Windows.
+- `souei --version` and the MIT license.
+
+### Changed
+
+- The HTML pages are smaller: the map page goes from 121 KB to 64 KB, not counting the project data.
+- Queries, `--target` and `--reference` find the map at the project root from any subfolder.
+- CSS is read by a dedicated parser, which preserves the order of the rules and the `@media`, `@supports` and `@layer` blocks, with nesting and Tailwind directives.
 
 ### Fixed
 
-- A prévia de interface aplicava regras condicionais de CSS como se valessem sempre.
-- `ui` com um comando inexistente dizia "alvo não encontrado". Agora informa que o comando não existe.
+- The interface preview applied conditional CSS rules as if they were always active.
+- `ui` with a nonexistent command said the target was not found. It now says the command does not exist.
 
 ---
 
-As entradas abaixo são de quando o projeto se chamava Project Map. Não havia versões numeradas, e os comandos aparecem com o nome da época.
+The entries below date from when the project was called Project Map. There were no numbered versions, and commands appear with the name they had at the time.
 
 ## 2026-12-17
 
 ### Changed
 
-- `project-map.json` guarda só o mapa atual, sem repetir o histórico nem gravar listas vazias. `inspect` continua mostrando o JSON completo.
-- `history.json` guarda a versão mais recente inteira e as anteriores como diferenças. Históricos antigos são convertidos no próximo `scan`.
-- Scans e commits importados ignoram também `.venv/`, `__pycache__/`, `.turbo/`, `.next/`, `.astro/` e `.wrangler/`.
-- Qualquer pasta indicada em `--out` dentro do projeto recebe um `.gitignore`.
+- `project-map.json` holds only the current map, without repeating the history or writing empty lists. `inspect` still shows the full JSON.
+- `history.json` stores the latest version in full and the earlier ones as differences. Old histories are converted on the next `scan`.
+- Scans and imported commits also ignore `.venv/`, `__pycache__/`, `.turbo/`, `.next/`, `.astro/` and `.wrangler/`.
+- Any folder given in `--out` inside the project receives a `.gitignore`.
 
 ### Fixed
 
-- A numeração das passagens não se repete mais depois que os mapas antigos expiram.
+- Scan numbers no longer repeat after old maps expire.
 
 ## 2026-12-16
 
-Primeira versão independente. O projeto nasceu no Editorial Manager e ganhou o motor em Go durante a análise do Ciel Agent.
+First standalone version. The project was born in Editorial Manager and gained its Go engine during the analysis of Ciel Agent.
 
 ### Added
 
-- `scan` gera JSON e HTML offline a partir do inventário do Git, ou do diretório quando não há repositório.
-- Leitura de imports em TypeScript, JavaScript, Python, Go, Astro e MDX, com workspaces, aliases do `tsconfig.json`, `exports`, `imports` condicionais e imports dinâmicos literais.
-- Leituras de arquivos e entradas de build em JS/TS entram no mapa como vínculos.
-- `inspect`, `deps`, `impact` e `orphans` consultam o último mapa. `--all` segue os vínculos indiretos.
-- `trace` e a aba **Rastrear** mostram um caminho mínimo entre dois arquivos.
-- Página com pacotes, árvore, mapa mental de diretórios e conexões, busca, filtros e inspetor.
-- `scan --commits N` lê de 1 a 10 commits sem checkout. `diff --git` compara os dois últimos.
-- `history` e a aba **Histórico / Diff** registram cada estado analisado, com notas, e apontam quando o projeto volta a um estado anterior.
-- O diff separa mudanças só de fim de linha (LF/CRLF) das mudanças de conteúdo.
-- Ajuda em português por comando e progresso no terminal. `NO_COLOR=1` desativa as cores.
+- `scan` generates JSON and offline HTML from the Git inventory, or from the directory when there is no repository.
+- Reading of imports in TypeScript, JavaScript, Python, Go, Astro and MDX, with workspaces, `tsconfig.json` aliases, `exports`, conditional `imports` and literal dynamic imports.
+- File reads and build entries in JS/TS appear in the map as links.
+- `inspect`, `deps`, `impact` and `orphans` query the last map. `--all` follows indirect links.
+- `trace` and the **Rastrear** (Trace) tab show a shortest path between two files.
+- Page with packages, tree, mind map of directories and connections, search, filters and an inspector.
+- `scan --commits N` reads 1 to 10 commits without a checkout. `diff --git` compares the latest two.
+- `history` and the **Histórico / Diff** (History / Diff) tab record each analyzed state, with notes, and point out when the project returns to an earlier state.
+- The diff separates line-ending changes (LF/CRLF) from content changes.
+- Help in Portuguese for each command and progress in the terminal. `NO_COLOR=1` turns colors off.
 
+[Unreleased]: https://github.com/altvoratech/souei/compare/v0.1.0...main
 [0.1.0]: https://github.com/altvoratech/souei/tree/v0.1.0

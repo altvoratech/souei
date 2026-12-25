@@ -43,7 +43,7 @@ A [arquitetura](docs/architecture.md) explica as dependências entre os pacotes.
 
 ## Código
 
-- Nomes em inglês: arquivos, pastas, identificadores, comandos e seções do changelog. Os textos para quem usa são em português.
+- Nomes em inglês: arquivos, pastas, identificadores, comandos e seções do changelog. A ajuda da CLI e as páginas HTML são em português.
 - Um pacote por responsabilidade, com nome do que ele faz. Nada de `utils` ou `common`.
 - Prefira o parser ao regex para ler código, CSS ou JSX.
 - Uma inferência aparece como inferência na saída. O que a análise não resolve vira diagnóstico, nunca palpite.
@@ -52,7 +52,8 @@ A [arquitetura](docs/architecture.md) explica as dependências entre os pacotes.
 
 ## Documentação
 
-- Escreva em português, para quem usa. Detalhes internos ficam em `docs/architecture.md`.
+- README, `docs/`, changelog e descrições do npm são em inglês, para quem usa. Detalhes internos ficam em `docs/architecture.md`.
+- Mudou o `README.md`? Atualize também o `README.pt-BR.md`.
 - Mudança visível entra no `CHANGELOG.md`, em **[Unreleased]**, sob Breaking Changes, Added, Changed, Fixed ou Removed.
 - O README só apresenta. Comandos vão em `docs/usage.md` e `docs/interfaces.md`.
 

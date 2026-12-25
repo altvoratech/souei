@@ -1,13 +1,13 @@
-# Interfaces React e Next.js
+# React and Next.js interfaces
 
 [← Souei](../README.md)
 
-As consultas `ui` leem o último mapa salvo. Para atualizar, execute `ui scan` ou use `--refresh`. O Tree-sitter identifica JSX/TSX, instâncias, props, condições e rotas do App Router. Regiões e composição são inferências, não medições. Cada regra de CSS guarda a posição e as condições ao redor, como `@media` e `@supports`. As classes originais ficam nas props; o extrator cobre um subconjunto de Tailwind e CSS, sem simular a cascata. Expressões dinâmicas, componentes indiretos e layouts dependentes de dados podem ficar sem resolução.
+The `ui` queries read the last saved map. To update it, run `ui scan` or use `--refresh`. Tree-sitter identifies JSX/TSX, instances, props, conditions and App Router routes. Regions and composition are inferences, not measurements. Each CSS rule keeps its position and the conditions around it, such as `@media` and `@supports`. The original classes stay in the props; the extractor covers a subset of Tailwind and CSS, without simulating the cascade. Dynamic expressions, indirect components and data-dependent layouts may stay unresolved.
 
 ```sh
 souei ui scan .
 souei ui routes
-souei ui search "botão salvar"
+souei ui search "save button"
 souei ui read HomeContent
 souei ui tree /
 souei ui inspect / --region hero
@@ -19,12 +19,12 @@ souei ui check --contract home.ui.json --target .
 souei ui diff --reference ../original --target . --route /
 ```
 
-## Arquivos gerados
+## Generated files
 
-- `scan` gera o HTML, o mapa em JSON e o histórico. `export` recria o HTML a partir do mapa salvo, sem reanalisar o projeto.
-- `ui scan` gera `project-map/out/project-map-ui.html` e o mapa em `project-map/out/ui/`: `index.json` (rotas, recursos e, por arquivo, os componentes com linhas e dependências), `components/<arquivo>.json` (a árvore de cada arquivo-fonte) e `styles.json`. Para encontrar algo, leia o índice e abra só a parte necessária, ou use `ui search` e `ui read`. O índice guarda o hash de cada parte: se elas não forem do mesmo scan, a consulta pede um novo `ui scan`. `ui scan . --all` inclui índices, relatório de validação e previews estáticos, sem navegador.
-- Use `--input arquivo.json` para consultar sem reanalisar a origem. Em `ui diff` e `ui check`, os projetos precisam ter um `ui scan` salvo. Para saídas personalizadas, informe o caminho de `ui/index.json`.
-- `--root DIR` localiza código e recursos. Mapas no formato antigo (`ui/manifest.json`) exigem um novo `ui scan`, que remove esse arquivo. O orçamento do contexto é em caracteres (0 desativa). Revise os dados antes de compartilhar.
+- `scan` generates the HTML, the JSON map and the history. `export` rebuilds the HTML from the saved map, without analyzing the project again.
+- `ui scan` generates `project-map/out/project-map-ui.html` and the map in `project-map/out/ui/`: `index.json` (routes, assets and, per file, the components with their lines and dependencies), `components/<file>.json` (the tree of each source file) and `styles.json`. To find something, read the index and open only the part you need, or use `ui search` and `ui read`. The index stores the hash of each part: if they do not come from the same scan, the query asks for a new `ui scan`. `ui scan . --all` adds indexes, a validation report and static previews, without a browser.
+- Use `--input file.json` to query without analyzing the source again. For `ui diff` and `ui check`, the projects need a saved `ui scan`. For custom outputs, pass the path of `ui/index.json`.
+- `--root DIR` locates code and assets. Maps in the old format (`ui/manifest.json`) need a new `ui scan`, which removes that file. The context budget is in characters (0 disables it). Review the data before sharing it.
 
 ```sh
 souei ui indexes --routes --components
@@ -41,21 +41,27 @@ souei ui preview / --mode reconstructed --embed-assets
 souei ui export --reference ../original --target . --route /
 ```
 
-O HTML dedicado abre cada rota com os componentes expandidos no lugar, dentro dos layouts. **Estrutura** mostra a árvore e **Blocos**, um esboço das caixas. A busca procura em nomes, textos, classes e arquivos. **Diagnósticos** separa problemas de limites da análise estática. Um `if (...) return` ou `switch` aparece como condição, e o que vem depois do retorno, como "senão". A prévia reconstruída é uma aproximação: não executa React, presume o ramo verdadeiro de condições desconhecidas (e falso no retorno antecipado) e resolve parte do CSS. Regras em `@media` entram nela só quando a condição é a largura mínima de um breakpoint padrão do Tailwind. `--portable` incorpora recursos locais suportados sem baixar fontes externas. Para incluir capturas, use `--include-snapshots --snapshots DIR --views 390x844`. Os índices ficam em `ui/indexes/`; as prévias em `ui/previews/`. A validação sinaliza HTMLs padrão desatualizados sem regenerá-los.
+The interface page opens each route with its components expanded in place, inside the layouts. The tabs are in Portuguese for now:
 
-O contrato v1 verifica requisitos da referência, incluindo classes, camadas e tokens globais. Texto e URL da imagem podem mudar. A comparação estática é sensível a mudanças de estrutura e classes mesmo quando o resultado visual é equivalente. Um PASS não prova equivalência visual.
+- **Estrutura** (Structure) shows the tree, and **Blocos** (Blocks) a sketch of the boxes. Search looks in names, text, classes and files.
+- **Diagnósticos** (Diagnostics) separates problems from the limits of static analysis.
+- An `if (...) return` or a `switch` appears as a condition, and what comes after the return as "senão" (otherwise).
 
-## Comparar renderizações
+The reconstructed preview is an approximation: it does not run React, assumes the true branch of unknown conditions (and the false one for an early return) and resolves part of the CSS. Rules in `@media` only apply when the condition is the minimum width of a default Tailwind breakpoint. `--portable` embeds supported local assets without downloading external fonts. To include captures, use `--include-snapshots --snapshots DIR --views 390x844`. Indexes go to `ui/indexes/` and previews to `ui/previews/`. Validation flags outdated default HTML files without rebuilding them.
 
-`ui capture` e `ui verify` precisam de Chrome/Chromium. A captura executa a página sem iniciar a aplicação. A verificação serve a prévia em um servidor temporário local com scripts da página bloqueados. Use aplicações confiáveis já em execução, no mesmo estado, com dados e fontes estáveis.
+The v1 contract checks the requirements of the reference, including classes, layers and global tokens. Text and image URLs may change. The static comparison is sensitive to changes in structure and classes even when the visual result is equivalent. A PASS does not prove visual equivalence.
+
+## Compare renderings
+
+`ui capture` and `ui verify` need Chrome or Chromium. Capture runs the page but does not start the application. Verification serves the preview from a temporary local server with page scripts blocked. Use trusted applications that are already running, in the same state, with stable data and fonts.
 
 ```sh
-souei ui capture --url http://localhost:3000 --route / --views 390x844,1366x768 --out referencia
-souei ui capture --url http://localhost:3001 --route / --views 390x844,1366x768 --out destino
-souei ui check --visual --reference referencia --target destino --views 390x844,1366x768
-souei ui export --visual --reference referencia --target destino --views 390x844,1366x768
-souei ui preview / --mode captured --snapshots referencia --views 390x844 --out real.html
-souei ui verify --reference referencia --preview project-map/out/ui/previews/home.html --views 390x844
+souei ui capture --url http://localhost:3000 --route / --views 390x844,1366x768 --out reference
+souei ui capture --url http://localhost:3001 --route / --views 390x844,1366x768 --out target
+souei ui check --visual --reference reference --target target --views 390x844,1366x768
+souei ui export --visual --reference reference --target target --views 390x844,1366x768
+souei ui preview / --mode captured --snapshots reference --views 390x844 --out real.html
+souei ui verify --reference reference --preview project-map/out/ui/previews/home.html --views 390x844
 ```
 
-Cada resolução gera PNG e JSON com a imagem, caixas e estilos computados. A comparação é estrita: até um pixel diferente reprova. Sem `--views`, os perfis são 390x844, 768x1024, 1366x768, 1440x900 e 1920x1080. Se houver divergências, a CLI retorna código não zero. Para incluir os testes de navegador: `UI_BROWSER=1 go test ./...`.
+Each resolution produces a PNG and a JSON file with the image, boxes and computed styles. The comparison is strict: a single different pixel fails it. Without `--views`, the profiles are 390x844, 768x1024, 1366x768, 1440x900 and 1920x1080. If there are differences, the CLI returns a non-zero code. To include the browser tests: `UI_BROWSER=1 go test ./...`.

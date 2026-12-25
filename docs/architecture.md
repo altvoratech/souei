@@ -1,69 +1,69 @@
-# Arquitetura
+# Architecture
 
 [← Souei](../README.md)
 
-O Go lê o projeto e gera os dados; o TypeScript desenha as páginas. Cada diretório em `internal` é um pacote Go com uma responsabilidade. As dependências vão só de cima para baixo.
+Go reads the project and produces the data; TypeScript draws the pages. Each directory in `internal` is a Go package with one responsibility. Dependencies only go from top to bottom.
 
-| Pasta | Responsabilidade |
+| Folder | Responsibility |
 |---|---|
-| `cmd/souei` | Ponto de entrada |
-| `internal/cli` | Lê os comandos e liga os pacotes |
-| `internal/scan` | Inventário, análise de imports e leitura de commits |
-| `internal/project` | Modelo do mapa, consultas de dependência e validação |
-| `internal/history` | Versões, deltas e comparação |
-| `internal/web` | Páginas prontas e a inserção dos dados |
-| `internal/ui/extract` | Lê JSX, rotas e estilos durante a análise |
-| `internal/ui/graph` | Modelo do mapa de interface |
-| `internal/ui/css`, `tailwind` | Leitura de CSS e das classes |
-| `internal/ui/store` | Índice e partes em JSON |
-| `internal/ui/query`, `contract`, `preview`, `capture`, `page` | Consultas, contratos, prévias, Chromium e dados da página |
-| `internal/files`, `set`, `diag`, `progress` | Apoio |
-| `web` | Código das páginas, em TypeScript |
-| `npm` | Pacotes para o npm |
+| `cmd/souei` | Entry point |
+| `internal/cli` | Reads the commands and connects the packages |
+| `internal/scan` | Inventory, import analysis and commit reading |
+| `internal/project` | Map model, dependency queries and validation |
+| `internal/history` | Versions, deltas and comparison |
+| `internal/web` | Built pages and the insertion of the data |
+| `internal/ui/extract` | Reads JSX, routes and styles during the analysis |
+| `internal/ui/graph` | Interface map model |
+| `internal/ui/css`, `tailwind` | Reading of CSS and classes |
+| `internal/ui/store` | Index and parts in JSON |
+| `internal/ui/query`, `contract`, `preview`, `capture`, `page` | Queries, contracts, previews, Chromium and page data |
+| `internal/files`, `set`, `diag`, `progress` | Support |
+| `web` | Source of the pages, in TypeScript |
+| `npm` | npm packages |
 
-## Caminho dos dados
+## Data flow
 
 ```mermaid
 flowchart LR
-  A[Arquivos ou commits] --> B[scan]
+  A[Files or commits] --> B[scan]
   B --> C[project]
   B --> D[ui/extract]
   C --> E[history]
   D --> F[ui/graph]
   C & E --> G[web]
   F --> G
-  G --> H[HTML offline]
+  G --> H[Offline HTML]
   C --> I[JSON]
   F --> J[ui/store] --> I
 ```
 
-- `scan`, `project` e `history` não conhecem a interface. `ui/extract` participa da análise como visitante (`scan.Visitor`), por isso cada arquivo é lido uma só vez.
-- As páginas em `internal/web` recebem apenas JSON, no lugar de `{{MAP_DATA}}`. Elas não buscam nada na rede.
-- O Tree-sitter é compilado em C dentro do binário. Por isso o build exige `CGO_ENABLED=1`.
+- `scan`, `project` and `history` know nothing about the interface. `ui/extract` joins the analysis as a visitor (`scan.Visitor`), so each file is read only once.
+- The pages in `internal/web` receive only JSON, in place of `{{MAP_DATA}}`. They fetch nothing from the network.
+- Tree-sitter is compiled in C into the binary. That is why the build requires `CGO_ENABLED=1`.
 
-## Páginas
+## Pages
 
-| Pasta | Página |
+| Folder | Page |
 |---|---|
-| `web/src/map` | `project-map.html`: árvore, pacotes, `mindmap/` e `history/` |
-| `web/src/interface` | `project-map-ui.html`: estrutura, blocos, estilos, recursos e comparação |
-| `web/src/shared` | Funções de DOM usadas pelas duas |
+| `web/src/map` | `project-map.html`: tree, packages, `mindmap/` and `history/` |
+| `web/src/interface` | `project-map-ui.html`: structure, blocks, styles, assets and comparison |
+| `web/src/shared` | DOM functions used by both |
 
-`web/build.mjs` junta cada página em um único HTML dentro de `internal/web`, que o Go embute no binário. Esses arquivos ficam no repositório, para que `go build` e `go install` não dependam do Node. O CI recusa um HTML diferente do que o código gera.
+`web/build.mjs` bundles each page into a single HTML file in `internal/web`, which Go embeds in the binary. These files are committed so that `go build` and `go install` do not depend on Node. CI rejects an HTML file that differs from what the source generates.
 
-Os tipos em `web/src/*/types.ts` descrevem o JSON que o Go entrega. O teste `TestWebSamples` grava amostras reais em `web/test/samples`, e o verificador do TypeScript as compara com esses tipos. Mudar um lado sem o outro quebra o teste.
+The types in `web/src/*/types.ts` describe the JSON that Go delivers. The `TestWebSamples` test writes real samples to `web/test/samples`, and the TypeScript checker compares them with those types. Changing one side without the other breaks the test.
 
 ```sh
 cd web
 npm ci
-npm run build   # gera internal/web/*.html
-npm run check   # tipos, testes e páginas atualizadas
+npm run build   # generates internal/web/*.html
+npm run check   # types, tests and up-to-date pages
 ```
 
-## Nomes que continuam os antigos
+## Names that stay the same
 
-A pasta `project-map/out/` e os relatórios (`project-map.json`, `project-map.html`, `project-map-ui.html`) mantêm o nome anterior do projeto. Trocá-los quebraria mapas, históricos e scripts existentes.
+The `project-map/out/` folder and the reports (`project-map.json`, `project-map.html`, `project-map-ui.html`) keep the project's former name. Changing them would break existing maps, histories and scripts.
 
-## Distribuição
+## Distribution
 
-`npm/souei` traz só um lançador em JavaScript. Os binários ficam em pacotes por sistema e arquitetura, declarados em `optionalDependencies`, e o npm instala apenas o que serve à máquina. `npm/pack.mjs` monta os pacotes e os avisos de licença. O CI compila e instala os seis alvos antes de publicar.
+`npm/souei` contains only a JavaScript launcher. The binaries live in packages per system and architecture, declared in `optionalDependencies`, and npm installs only the one that fits the machine. `npm/pack.mjs` builds the packages and the license notices. CI builds and installs all six targets before publishing.

@@ -39,9 +39,9 @@ for (const target of found) {
   copyFileSync(join(binaries, target, file), join(dir, "bin", file));
   chmodSync(join(dir, "bin", file), 0o755); // Artifact downloads drop the executable bit.
   writeFileSync(join(dir, "THIRD_PARTY_NOTICES"), notices);
-  writeFileSync(join(dir, "README.md"), `# ${main.name}-${target}\n\nBinário do [Souei](${homepage}) para ${target}. Instale \`${main.name}\`.\n`);
+  writeFileSync(join(dir, "README.md"), `# ${main.name}-${target}\n\n[Souei](${homepage}) binary for ${target}. Install \`${main.name}\` instead.\n`);
   finish(dir, {
-    name: `${main.name}-${target}`, version, description: `Binário do Souei para ${target}.`,
+    name: `${main.name}-${target}`, version, description: `Souei binary for ${target}.`,
     license, homepage, bugs, repository, os: [os], cpu: [cpu], files: ["bin", "THIRD_PARTY_NOTICES"], publishConfig,
     // Yarn PnP runs packages from archives, where a binary cannot execute.
     preferUnplugged: true,
@@ -52,7 +52,7 @@ cpSync(join(root, "npm/souei"), dir, { recursive: true });
 // Relative links only work inside the repository.
 const readme = readFileSync(join(root, "README.md"), "utf8")
   .replace(/((?:src|srcset)=")(docs\/)/g, `$1https://raw.githubusercontent.com/altvoratech/souei/main/$2`)
-  .replace(/(href="|\]\()(docs\/|CHANGELOG\.md|LICENSE)/g, `$1${homepage.replace(/#.*/, "")}/blob/main/$2`);
+  .replace(/(href="|\]\()(docs\/|README\.pt-BR\.md|CHANGELOG\.md|LICENSE)/g, `$1${homepage.replace(/#.*/, "")}/blob/main/$2`);
 writeFileSync(join(dir, "README.md"), readme);
 finish(dir, { ...main, engines, optionalDependencies: Object.fromEntries(found.map((t) => [`${main.name}-${t}`, version])) });
 rmSync(stage, { recursive: true });

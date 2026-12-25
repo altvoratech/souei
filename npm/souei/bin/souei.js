@@ -10,7 +10,7 @@ try {
 } catch {
   console.error(
     `souei: nenhum binário instalado para ${target}.\n` +
-      "Reinstale sem --omit=optional. Se o sistema não for suportado, compile com Go: https://github.com/altvoratech/souei#compilar",
+      "Reinstale sem --omit=optional. Se o sistema não for suportado, compile com Go: https://github.com/altvoratech/souei#build-from-source",
   );
   process.exit(1);
 }
