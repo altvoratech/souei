@@ -20,8 +20,10 @@ go build -o "$HOME/.local/bin/souei" ./cmd/souei
 
 ## Proteção
 
-O [Argos](https://github.com/altvoratech/argos) confere cada commit e cada push, em qualquer branch, com as regras do [argos.toml](argos.toml). Num clone novo, ligue os hooks: `git config core.hooksPath .githooks`. O comando `argos` precisa estar no `PATH`.
+Este repositório é protegido pelo Argos, uma ferramenta interna. Os hooks de `.githooks` chamam o comando `argos` em cada commit e cada push, em qualquer branch, e recusam o que quebra as regras do [argos.toml](argos.toml): segredos, links, estrutura e arquivos que mudam juntos. O push também roda os testes.
 
+- Recusou? A mensagem diz a regra. Corrija a causa e tente de novo.
+- Num clone novo, ligue os hooks: `git config core.hooksPath .githooks`. O comando `argos` precisa estar no `PATH`; sem ele, deixe os hooks desligados e rode os testes à mão.
 - Não use `--no-verify`. Uma exceção vai na mensagem do commit, com o motivo: `Argos-Allow: together/changelog - só move código`.
 
 ## Onde fica cada coisa
