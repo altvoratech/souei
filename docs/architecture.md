@@ -22,6 +22,7 @@ Go reads the project and produces the data; TypeScript draws the pages. Each dir
 | `internal/files`, `set`, `diag`, `progress` | Support |
 | `web` | Source of the pages, in TypeScript |
 | `npm` | npm packages |
+| `skills/souei` | Skill for coding agents, included in the npm package |
 
 ## Data flow
 

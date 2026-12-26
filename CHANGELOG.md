@@ -16,11 +16,13 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 - **Interface in the main page.** Routes, components, blocks, styles, assets and diagnostics are in the **Interface** tab, with the same search and inspector. A component leads to its file, and a file to its components and routes.
 - **History of the interface.** The History / Diff tab and `souei diff` show the routes, components and CSS tokens that were added, removed or changed.
 - `souei diff A B` compares any two records of `souei history` that still have their maps.
+- **Skill for coding agents.** The npm package includes a guide that teaches agents when to use each query and how to read the answers. See [how to install it](docs/usage.md#teach-coding-agents-to-use-it).
 - `scan --all` adds validation, indexes and static previews, as `ui scan --all` did.
 
 ### Changed
 
 - Scans are much faster. Files are read in parallel, and the next scan or `--refresh` only parses what changed, with the help of `cache.db`. In a project with 12,000 files, mapping dependencies and interface went from 43 s to 5 s, and to 1 s when repeated.
+- `--refresh` in a query updates the maps without adding a record to the history, so frequent queries do not push your scans out of it. `scan`, `diff --refresh` and `history --refresh` record as before.
 - The page is smaller in projects with a long history, because the current version is no longer repeated in it.
 
 ### Fixed

@@ -15,7 +15,7 @@ xdg-open souei/out/souei.html
 
 During the scan, the animation shows the current step, the file counter, the elapsed time and the project. Use `NO_COLOR=1 souei scan .` to turn colors off. The animation only appears when `stderr` is an interactive terminal.
 
-Queries use the **last scan**. Run `scan` again after changing the project. Examples from Ciel Agent:
+Queries use the **last scan**. Run `scan` again after changing the project, or add `--refresh` to a query to update the maps without recording a scan in the history. Examples from Ciel Agent:
 
 ```sh
 souei scan --note "before the cleanup" .
@@ -64,6 +64,23 @@ Versions up to 0.1.1 saved to `project-map/out/`. The first `scan` or `--refresh
 `cache.db` keeps what the last scan read from each file, so the next one only parses what changed. You can delete it at any time. A new version of Souei does not use the cache of another one.
 
 Use `--no-history` for a one-off query. It does not use the cache either. Keep one output folder per project.
+
+## Teach coding agents to use it
+
+Souei comes with an [agent skill](https://agentskills.io/): a short guide that tells Claude Code, Codex, Gemini CLI and others when to use each query and how to read the answers.
+
+With Souei installed in the project, link the skill that came with it. It then follows the installed version:
+
+```sh
+npx library-skills --skill souei            # .agents/skills
+npx library-skills --skill souei --claude   # .claude/skills too
+```
+
+pnpm 12.11 or newer offers it during the installation. To install only the skill, from GitHub:
+
+```sh
+npx skills add altvoratech/souei
+```
 
 ## Scan log
 

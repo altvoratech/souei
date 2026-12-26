@@ -91,6 +91,16 @@ Os relatórios ficam em `souei/out/`, na raiz do repositório:
 
 O primeiro `scan` cria as regras para o Git ignorar essa pasta.
 
+### Agentes de código
+
+O Souei vem com uma skill que ensina os agentes quando usar cada consulta. Com o Souei instalado no projeto:
+
+```sh
+npx library-skills --skill souei
+```
+
+Veja as [outras formas de instalar](docs/usage.md#teach-coding-agents-to-use-it).
+
 ## Comandos mais usados
 
 | Pergunta | Comando |

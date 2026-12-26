@@ -250,6 +250,18 @@ func create(name string) (*sql.DB, error) {
 	return db, nil
 }
 
+// Convert brings the history of a former version, if there is one, without recording a scan.
+func Convert(name string) error {
+	if _, err := os.Stat(filepath.Join(filepath.Dir(name), files.FormerHistoryFile)); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	db, err := create(name)
+	if err != nil {
+		return err
+	}
+	return db.Close()
+}
+
 func convertFormer(db *sql.DB, name string) error {
 	h := new(History)
 	if err := files.ReadJSON(name, h); errors.Is(err, os.ErrNotExist) {

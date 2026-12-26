@@ -39,6 +39,7 @@ Este repositório é protegido pelo Argos, uma ferramenta interna. Os hooks de `
 | Páginas HTML, em TypeScript | `web/src/map` e `web/src/interface` |
 | Inserção dos dados nas páginas | `internal/web` |
 | Pacotes npm | `npm` |
+| Skill que ensina os agentes a usar o Souei | `skills/souei` |
 
 A [arquitetura](docs/architecture.md) explica as dependências entre os pacotes. `scan`, `project` e `history` não importam nada de `internal/ui`.
 
@@ -64,6 +65,7 @@ A [arquitetura](docs/architecture.md) explica as dependências entre os pacotes.
 - README, `docs/`, changelog e descrições do npm são em inglês, para quem usa. Detalhes internos ficam em `docs/architecture.md`.
 - Mudou o `README.md`? Atualize também o `README.pt-BR.md`.
 - Mudança visível entra no `CHANGELOG.md`, em **[Unreleased]**, sob Breaking Changes, Added, Changed, Fixed ou Removed.
+- Mudou um comando, uma opção ou um limite da análise? Confira `skills/souei/SKILL.md`: ela vai no pacote npm e os agentes seguem o que está lá.
 - O README só apresenta. Comandos vão em `docs/usage.md` e `docs/interfaces.md`.
 
 ## Commits e versões

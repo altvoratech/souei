@@ -157,7 +157,9 @@ func runCore(cmd string, args []string) error {
 		return o.scan()
 	}
 	if o.refresh {
-		if err := o.analysis().run(nil); err != nil {
+		a := o.analysis()
+		a.mapOnly = cmd != "diff" && cmd != "history"
+		if err := a.run(nil); err != nil {
 			return err
 		}
 	}

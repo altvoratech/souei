@@ -9,7 +9,7 @@ entry_points = ["npm/*.mjs", "npm/souei/bin/souei.js", "web/build.mjs", "web/src
 required = ["README.md", "README.pt-BR.md", "CHANGELOG.md", "AGENTS.md", "LICENSE", "docs/usage.md", "docs/interfaces.md", "docs/architecture.md", "docs/roadmap.md"]
 root = [
   "README.md", "README.pt-BR.md", "CHANGELOG.md", "AGENTS.md", "LICENSE", "argos.toml", "go.mod", "go.sum", ".gitattributes", ".gitignore",
-  ".githooks/", ".github/", "cmd/", "docs/", "internal/", "npm/", "web/",
+  ".githooks/", ".github/", "cmd/", "docs/", "internal/", "npm/", "skills/", "web/",
 ]
 
 [[verify.together]]
@@ -29,7 +29,7 @@ message = "Write what changes for the user, in [Unreleased]."
 name = "usage"
 when = ["internal/cli/help*.go"]
 require = ["docs/usage.md", "docs/interfaces.md"]
-message = "Every command and option is in the guides."
+message = "Every command and option is in the guides. Check skills/souei/SKILL.md too."
 
 # The pages are generated. Nobody edits them by hand, and they never fall behind.
 [[verify.together]]

@@ -28,6 +28,8 @@ const check = (ok, what, r) => {
   console.error("✗", what, "\n", r?.stdout, r?.stderr, r?.error ?? "");
   process.exit(1);
 };
+const skill = join(app, "node_modules", "@altvoratech", "souei");
+check(["skills", ".agents/skills"].every((d) => existsSync(join(skill, d, "souei", "SKILL.md"))), "skill for agents");
 let r = souei("--version");
 check(r.stdout.trim() === `souei ${version}`, "version", r);
 r = souei("scan", ".");

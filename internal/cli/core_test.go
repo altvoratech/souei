@@ -624,3 +624,30 @@ func TestScanAdoptsFormerReports(t *testing.T) {
 		}
 	})
 }
+
+// Agents refresh the map on every edit. That must not push out the scans of a person.
+func TestQueriesRefreshTheMapWithoutRecording(t *testing.T) {
+	root, out := testStore(t)
+	mustRun(t, "scan", "--note", "mine", root)
+	page := filepath.Join(root, "app/page.tsx")
+	for i, args := range [][]string{
+		{"inspect", "--refresh", "--root", root, "app/page.tsx"},
+		{"ui", "tree", "/", "--refresh", "--root", root},
+	} {
+		if e := os.WriteFile(page, fmt.Appendf(nil, "export const v%d = 1; export default function Page(){return <p>v%d</p>}", i, i), 0600); e != nil {
+			t.Fatal(e)
+		}
+		mustRun(t, args...)
+		p, e := project.Load(filepath.Join(out, "souei.json"))
+		if e != nil || !slices.Contains(p.Files["app/page.tsx"].Exports, fmt.Sprint("v", i)) {
+			t.Fatalf("%v did not update the map: %v", args, e)
+		}
+		if h := savedHistory(t, out); len(h.Journal) != 1 || h.Journal[0].Note != "mine" {
+			t.Fatalf("%v recorded a scan: %+v", args, h.Journal)
+		}
+	}
+	mustRun(t, "diff", "--refresh", "--root", root)
+	if h := savedHistory(t, out); len(h.Journal) != 2 {
+		t.Fatalf("diff compares the current state: %+v", h.Journal)
+	}
+}

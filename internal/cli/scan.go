@@ -24,6 +24,9 @@ type analysis struct {
 	note      string
 	commits   int
 	noHistory bool
+	// mapOnly updates the maps for a query. Recording each one would push the scans that
+	// someone asked for out of the history.
+	mapOnly bool
 	// ui saves the interface map even when the project has none.
 	ui bool
 
@@ -61,12 +64,19 @@ func (a *analysis) run(status *progress.Progress) error {
 		if err := a.cache.Save(); err != nil {
 			return err
 		}
+		if a.mapOnly {
+			return errors.Join(history.Convert(filepath.Join(a.out, files.HistoryFile)), a.saveMaps())
+		}
 		version.Note = a.note
 		commits := history.Commits{Root: a.root, Count: a.commits, Map: a.mapCommit}
 		if a.history, err = history.Update(filepath.Join(a.out, files.HistoryFile), version, commits, status); err != nil {
 			return err
 		}
 	}
+	return a.saveMaps()
+}
+
+func (a *analysis) saveMaps() error {
 	data, err := json.Marshal(a.project)
 	if err != nil {
 		return err

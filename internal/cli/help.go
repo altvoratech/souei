@@ -72,7 +72,8 @@ Common options (before the target):
   --root DIR    Project or one of its subfolders. Default: current directory.
   --out DIR     Reports folder (in export, the HTML file).
   --input FILE  Uses a saved JSON. Do not combine with --refresh.
-  --refresh     Updates the map before the query.
+  --refresh     Updates the map before the query. Only diff and history
+                record it: the other queries leave the history alone.
   -h, --help    Shows this help.`
 
 const targetHelp = `

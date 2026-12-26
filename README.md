@@ -88,6 +88,16 @@ The reports go to `souei/out/`, at the root of the repository:
 
 The first `scan` creates the rules that make Git ignore this folder.
 
+### Coding agents
+
+Souei comes with a skill that teaches agents when to use each query. With Souei installed in the project:
+
+```sh
+npx library-skills --skill souei
+```
+
+See the [other ways to install it](docs/usage.md#teach-coding-agents-to-use-it).
+
 ## Most used commands
 
 | Question | Command |

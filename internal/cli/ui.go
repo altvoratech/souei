@@ -172,7 +172,7 @@ func runUI(args []string) error {
 		return fmt.Errorf("--input cannot be used with --refresh")
 	}
 	if o.refresh {
-		a := analysis{root: o.root, out: o.dir, ui: true}
+		a := analysis{root: o.root, out: o.dir, ui: true, mapOnly: true}
 		if e := a.run(nil); e != nil {
 			return e
 		}
