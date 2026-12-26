@@ -74,5 +74,5 @@ func Project(t *testing.T) (string, string) {
 		"app/globals.css":  `:root{--accent:#f00}`,
 		"public/cover.png": "png",
 	})
-	return root, filepath.Join(root, "project-map/out")
+	return root, filepath.Join(root, "souei/out")
 }

@@ -42,7 +42,7 @@ func TestCSSPreviewConditions(t *testing.T) {
 	got := resolvedStyle(g, g.Components["app/page.tsx#Page"].Children[0])
 	for k, want := range (graph.Map{"color": "red", "margin": "0", "padding": "1px", "gap": "2px", "md:color": "blue", "lg:color": "green"}) {
 		if got[k] != want {
-			t.Errorf("%s: %q, esperado %q", k, got[k], want)
+			t.Errorf("%s: %q, want %q", k, got[k], want)
 		}
 	}
 	if len(got) != 6 {

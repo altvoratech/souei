@@ -128,19 +128,19 @@ func (o *coreOptions) locate(out string) error {
 	if o.dest == o.dir || strings.HasPrefix(o.dir, o.dest+string(filepath.Separator)) {
 		return errors.New("use an output folder other than the root")
 	}
-	o.jsonPath = filepath.Join(o.dest, "project-map.json")
+	o.jsonPath = filepath.Join(o.dest, files.MapFile)
 	if o.input != "" {
 		if o.refresh || o.cmd == "scan" {
 			return errors.New("--input cannot be used with scan or --refresh")
 		}
 		o.jsonPath = o.input
 	}
-	o.historyPath = filepath.Join(filepath.Dir(o.jsonPath), "history.json")
+	o.historyPath = filepath.Join(filepath.Dir(o.jsonPath), files.HistoryFile)
 	return nil
 }
 
 func (o *coreOptions) htmlPath() string {
-	return filepath.Join(filepath.Dir(o.jsonPath), "project-map.html")
+	return filepath.Join(filepath.Dir(o.jsonPath), files.MapPage)
 }
 
 func runCore(cmd string, args []string) error {
@@ -214,13 +214,8 @@ func (o *coreOptions) scan() error {
 	if o.commits > 0 && p.Meta.Commit == "" {
 		return errors.New("--commits requires a Git repository with at least one local commit")
 	}
-	if err := os.MkdirAll(o.dest, 0755); err != nil {
+	if err := files.PrepareReports(o.dir, o.dest); err != nil {
 		return err
-	}
-	if strings.HasPrefix(o.dest, o.dir+string(filepath.Separator)) {
-		if err := ignoreReports(o.dest); err != nil {
-			return err
-		}
 	}
 	h, err := history.Update(p, o.historyPath, o.note, o.noHistory, o.commits, status)
 	if err != nil {
@@ -253,26 +248,13 @@ func (o *coreOptions) scan() error {
 	return nil
 }
 
-// ignoreReports hides only our own generated files, without changing the project's rules.
-func ignoreReports(dest string) error {
-	f, err := os.OpenFile(filepath.Join(dest, ".gitignore"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
-	if os.IsExist(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	_, err = f.WriteString("/.gitignore\n/project-map.html\n/project-map.json\n/history.json\n/ui/\n/project-map-*.html\n")
-	return errors.Join(err, f.Close())
-}
-
 // updateMap refreshes the saved map and history before a query, without the page.
 func (o *coreOptions) updateMap() error {
 	p, err := scan.Run(o.dir, o.dest, nil)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(o.dest, 0755); err != nil {
+	if err := files.PrepareReports(o.dir, o.dest); err != nil {
 		return err
 	}
 	if _, err := history.Update(p, o.historyPath, "", o.noHistory, 0, nil); err != nil {

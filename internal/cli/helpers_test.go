@@ -59,10 +59,10 @@ func mustRun(t *testing.T, args ...string) {
 
 func testStore(t *testing.T) (string, string) {
 	root := testkit.Dir(t, map[string]string{"app/page.tsx": "export default function Page(){return <main>Hello</main>}"})
-	return root, filepath.Join(root, "project-map/out")
+	return root, filepath.Join(root, "souei/out")
 }
 
-// savedDocument is the payload embedded in project-map.html.
+// savedDocument is the payload embedded in souei.html.
 type savedDocument struct {
 	Files   map[string]*project.File
 	History *history.History

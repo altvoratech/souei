@@ -45,8 +45,8 @@ flowchart LR
 
 | Folder | Page |
 |---|---|
-| `web/src/map` | `project-map.html`: tree, packages, `mindmap/` and `history/` |
-| `web/src/interface` | `project-map-ui.html`: structure, blocks, styles, assets and comparison |
+| `web/src/map` | `souei.html`: tree, packages, `mindmap/` and `history/` |
+| `web/src/interface` | `souei-ui.html`: structure, blocks, styles, assets and comparison |
 | `web/src/shared` | DOM functions used by both |
 
 `web/build.mjs` bundles each page into a single HTML file in `internal/web`, which Go embeds in the binary. These files are committed so that `go build` and `go install` do not depend on Node. CI rejects an HTML file that differs from what the source generates.
@@ -60,9 +60,9 @@ npm run build   # generates internal/web/*.html
 npm run check   # types, tests and up-to-date pages
 ```
 
-## Names that stay the same
+## Reports folder
 
-The `project-map/out/` folder and the reports (`project-map.json`, `project-map.html`, `project-map-ui.html`) keep the project's former name. Changing them would break existing maps, histories and scripts.
+`internal/files/reports.go` holds the names of the folder (`souei/out/`) and of the reports. Versions up to 0.1.1 used `project-map`; the next scan moves what they saved, and the history continues.
 
 ## Distribution
 

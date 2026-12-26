@@ -15,11 +15,6 @@ import (
 	"github.com/altvoratech/souei/internal/web"
 )
 
-const (
-	InterfaceFile  = "project-map-ui.html"
-	ValidationFile = "project-map-validation.html"
-)
-
 // WriteAll writes the optional outputs of ui scan --all: indexes, validation and previews.
 func WriteAll(g *graph.Graph, p *Page, dir string) error {
 	if e := g.Validate().Result(false); e != nil {
@@ -29,7 +24,7 @@ func WriteAll(g *graph.Graph, p *Page, dir string) error {
 		return e
 	}
 	p.Mode = "validation"
-	if e := web.Render(filepath.Join(dir, ValidationFile), web.Interface, p, p.Hash); e != nil {
+	if e := web.Render(filepath.Join(dir, files.ValidationPage), web.Interface, p, p.Hash); e != nil {
 		return e
 	}
 	for _, route := range slices.Sorted(maps.Keys(g.Routes)) {
@@ -46,7 +41,7 @@ func WriteAll(g *graph.Graph, p *Page, dir string) error {
 
 // Stale checks the pages and previews saved in dir against the current map.
 func Stale(dir string, g *graph.Graph) (diag.List, error) {
-	names := []string{filepath.Join(dir, InterfaceFile), filepath.Join(dir, ValidationFile)}
+	names := []string{filepath.Join(dir, files.InterfacePage), filepath.Join(dir, files.ValidationPage)}
 	previews := filepath.Join(dir, "ui/previews")
 	entries, e := os.ReadDir(previews)
 	if e != nil && !os.IsNotExist(e) {

@@ -23,7 +23,7 @@ func BenchmarkStore(b *testing.B) {
 	if e != nil {
 		b.Fatal(e)
 	}
-	f := filepath.Join(d, "project-map.json")
+	f := filepath.Join(d, "souei.json")
 	if e = files.EmitJSON(f, p); e != nil {
 		b.Fatal(e)
 	}

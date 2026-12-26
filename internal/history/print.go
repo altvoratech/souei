@@ -14,7 +14,7 @@ import (
 func Print(name string) error {
 	var h History
 	if err := files.ReadJSON(name, &h); err != nil {
-		return err
+		return fmt.Errorf("%w (run souei scan first)", err)
 	}
 	h.indexLegacy()
 	for _, entry := range h.Journal {
@@ -45,7 +45,7 @@ func Print(name string) error {
 func PrintDiff(name string, gitDiff bool) error {
 	var h History
 	if err := files.ReadJSON(name, &h); err != nil {
-		return err
+		return fmt.Errorf("%w (run souei scan first)", err)
 	}
 	versions := h.Snapshots
 	if gitDiff {

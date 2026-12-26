@@ -22,7 +22,7 @@ souei ui diff --reference ../original --target . --route /
 ## Generated files
 
 - `scan` generates the HTML, the JSON map and the history. `export` rebuilds the HTML from the saved map, without analyzing the project again.
-- `ui scan` generates `project-map/out/project-map-ui.html` and the map in `project-map/out/ui/`: `index.json` (routes, assets and, per file, the components with their lines and dependencies), `components/<file>.json` (the tree of each source file) and `styles.json`. To find something, read the index and open only the part you need, or use `ui search` and `ui read`. The index stores the hash of each part: if they do not come from the same scan, the query asks for a new `ui scan`. `ui scan . --all` adds indexes, a validation report and static previews, without a browser.
+- `ui scan` generates `souei/out/souei-ui.html` and the map in `souei/out/ui/`: `index.json` (routes, assets and, per file, the components with their lines and dependencies), `components/<file>.json` (the tree of each source file) and `styles.json`. To find something, read the index and open only the part you need, or use `ui search` and `ui read`. The index stores the hash of each part: if they do not come from the same scan, the query asks for a new `ui scan`. `ui scan . --all` adds indexes, a validation report and static previews, without a browser.
 - Use `--input file.json` to query without analyzing the source again. For `ui diff` and `ui check`, the projects need a saved `ui scan`. For custom outputs, pass the path of `ui/index.json`.
 - `--root DIR` locates code and assets. Maps in the old format (`ui/manifest.json`) need a new `ui scan`, which removes that file. The context budget is in characters (0 disables it). Review the data before sharing it.
 
@@ -33,7 +33,7 @@ souei ui assets / --region hero
 souei ui validate --strict
 souei ui validate --format html
 souei ui export
-xdg-open project-map/out/project-map-ui.html
+xdg-open souei/out/souei-ui.html
 souei ui export --route / --region hero --portable --include-source --out hero.html
 souei ui export --stdout > interface.html
 souei ui preview / --mode wireframe
@@ -61,7 +61,7 @@ souei ui capture --url http://localhost:3001 --route / --views 390x844,1366x768 
 souei ui check --visual --reference reference --target target --views 390x844,1366x768
 souei ui export --visual --reference reference --target target --views 390x844,1366x768
 souei ui preview / --mode captured --snapshots reference --views 390x844 --out real.html
-souei ui verify --reference reference --preview project-map/out/ui/previews/home.html --views 390x844
+souei ui verify --reference reference --preview souei/out/ui/previews/home.html --views 390x844
 ```
 
 Each resolution produces a PNG and a JSON file with the image, boxes and computed styles. The comparison is strict: a single different pixel fails it. Without `--views`, the profiles are 390x844, 768x1024, 1366x768, 1440x900 and 1920x1080. If there are differences, the CLI returns a non-zero code. To include the browser tests: `UI_BROWSER=1 go test ./...`.

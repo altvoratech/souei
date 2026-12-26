@@ -25,7 +25,7 @@ func TestAllStatic(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	mustRun(t, "scan", r)
 	mustRun(t, "ui", "scan", r, "--all")
-	for _, name := range []string{"project-map.html", "project-map-ui.html", "project-map-validation.html", "ui/indexes/assets.json", "ui/indexes/routes.json", "ui/indexes/tokens.json", "ui/indexes/components.json", "ui/previews/home.html"} {
+	for _, name := range []string{"souei.html", "souei-ui.html", "souei-validation.html", "ui/indexes/assets.json", "ui/indexes/routes.json", "ui/indexes/tokens.json", "ui/indexes/components.json", "ui/previews/home.html"} {
 		if _, e := os.Stat(filepath.Join(d, name)); e != nil {
 			t.Fatal(e)
 		}
@@ -34,7 +34,7 @@ func TestAllStatic(t *testing.T) {
 		t.Fatal("browser")
 	}
 	for i := 0; i < 2; i++ {
-		p, e := project.Load(filepath.Join(d, "project-map.json"))
+		p, e := project.Load(filepath.Join(d, "souei.json"))
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -42,7 +42,7 @@ func TestAllStatic(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		core, e := web.Outdated([]string{filepath.Join(d, "project-map.html")}, web.Fingerprint(p))
+		core, e := web.Outdated([]string{filepath.Join(d, "souei.html")}, web.Fingerprint(p))
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -65,7 +65,7 @@ func TestLoadStores(t *testing.T) {
 	r, d := testStore(t)
 	mustRun(t, "scan", r)
 	mustRun(t, "ui", "scan", r)
-	if _, e := project.Load(filepath.Join(d, "project-map.json")); e != nil {
+	if _, e := project.Load(filepath.Join(d, "souei.json")); e != nil {
 		t.Fatal(e)
 	}
 	if _, e := store.Load(r); e != nil {
@@ -101,9 +101,9 @@ func TestMinimalUI(t *testing.T) {
 	if e != nil || strings.Join(saved, " ") != "ui/components/app/page.tsx.json ui/index.json ui/styles.json" {
 		t.Fatal(saved, e)
 	}
-	b, e := os.ReadFile(filepath.Join(d, "project-map-ui.html"))
+	b, e := os.ReadFile(filepath.Join(d, "souei-ui.html"))
 	if e != nil || !strings.Contains(string(b), "app/page.tsx#Page") {
-		t.Fatal("HTML da interface ausente ou sem dados", e)
+		t.Fatal("interface HTML missing or without data", e)
 	}
 }
 
@@ -198,17 +198,17 @@ func TestUIStoreDetectsMixedParts(t *testing.T) {
 		t.Fatal(e)
 	}
 	if _, e = store.Load(root); e == nil || !strings.Contains(e.Error(), "ui scan") {
-		t.Fatal("aceitou parte de outro scan:", e)
+		t.Fatal("accepted a part of another scan:", e)
 	}
 	if e = os.Remove(part); e != nil {
 		t.Fatal(e)
 	}
 	if _, e = store.Load(root); e == nil {
-		t.Fatal("aceitou parte ausente")
+		t.Fatal("accepted a missing part")
 	}
 	mustRun(t, "ui", "scan", root)
 	if _, e = store.Load(root); e != nil {
-		t.Fatal("novo scan não corrigiu:", e)
+		t.Fatal("a new scan did not fix it:", e)
 	}
 }
 
@@ -218,7 +218,7 @@ func TestUIStoreRemovesOnlyItsOwnFiles(t *testing.T) {
 	mustRun(t, "ui", "scan", root)
 	mine := filepath.Join(ui, "components/ui/button.tsx")
 	legacy := filepath.Join(ui, "manifest.json")
-	for name, text := range map[string]string{mine: "do usuário", legacy: `{"Version":1,"Components":{},"Routes":{}}`} {
+	for name, text := range map[string]string{mine: "by the user", legacy: `{"Version":1,"Components":{},"Routes":{}}`} {
 		if e := os.WriteFile(name, []byte(text), 0600); e != nil {
 			t.Fatal(e)
 		}
@@ -229,18 +229,18 @@ func TestUIStoreRemovesOnlyItsOwnFiles(t *testing.T) {
 	mustRun(t, "ui", "scan", root)
 	for _, name := range []string{store.PartPath(ui, "ui/old/gone.tsx"), filepath.Join(ui, "components/ui/old"), legacy} {
 		if _, e := os.Stat(name); !os.IsNotExist(e) {
-			t.Fatal("sobrou:", name)
+			t.Fatal("left behind:", name)
 		}
 	}
-	if b, e := os.ReadFile(mine); e != nil || string(b) != "do usuário" {
-		t.Fatal("apagou arquivo que não criou:", e)
+	if b, e := os.ReadFile(mine); e != nil || string(b) != "by the user" {
+		t.Fatal("removed a file it did not create:", e)
 	}
 	if e := os.WriteFile(legacy, []byte(`{"name":"outro app"}`), 0600); e != nil {
 		t.Fatal(e)
 	}
 	mustRun(t, "ui", "scan", root)
 	if _, e := os.Stat(legacy); e != nil {
-		t.Fatal("apagou manifest.json de outro formato")
+		t.Fatal("removed a manifest.json of another format")
 	}
 }
 
@@ -251,7 +251,7 @@ func TestUISearchAndReadFlags(t *testing.T) {
 	mustRun(t, "ui", "read", "Card", "--root", root, "--max-bytes", "0")
 	for _, args := range [][]string{{"search", "--root", root}, {"search", "card", "--root", root, "--limit", "0"}, {"read", "Card", "--root", root, "--max-bytes", "-1"}} {
 		if runUI(args) == nil {
-			t.Fatal("aceitou:", args)
+			t.Fatal("accepted:", args)
 		}
 	}
 }

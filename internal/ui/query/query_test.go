@@ -75,7 +75,7 @@ L26 if no other case of kind
 		}
 	}
 	if g.Components["a.tsx#Helper"] != nil {
-		t.Error("função sem JSX virou componente")
+		t.Error("function without JSX became a component")
 	}
 }
 
@@ -118,6 +118,6 @@ func TestUISearchAndRead(t *testing.T) {
 		t.Fatal(byFile, e)
 	}
 	if _, e = ReadText(g, "Nada"); e == nil {
-		t.Fatal("alvo inexistente")
+		t.Fatal("missing target")
 	}
 }

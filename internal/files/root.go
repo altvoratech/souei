@@ -25,6 +25,3 @@ func ProjectRoot(name string) (string, error) {
 		}
 	}
 }
-
-// ReportsDir is where a project keeps its maps unless --out says otherwise.
-func ReportsDir(root string) string { return filepath.Join(root, "project-map", "out") }

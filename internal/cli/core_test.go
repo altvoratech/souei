@@ -31,14 +31,14 @@ func TestHistoryAndHTML(t *testing.T) {
 		}
 	}
 	var p project.Project
-	if err := files.ReadJSON(filepath.Join(root, "result", "project-map.json"), &p); err != nil {
+	if err := files.ReadJSON(filepath.Join(root, "result", "souei.json"), &p); err != nil {
 		t.Fatal(err)
 	}
 	if len(p.Files) != 3 {
 		t.Fatalf("files=%d", len(p.Files))
 	}
 	if p.Files["a.ts"].Path != "a.ts" || p.Files["b.ts"].Exports == nil {
-		t.Fatalf("project-map.json did not hydrate file fields: %+v %+v", p.Files["a.ts"], p.Files["b.ts"])
+		t.Fatalf("souei.json did not hydrate file fields: %+v %+v", p.Files["a.ts"], p.Files["b.ts"])
 	}
 	var h history.History
 	if err := files.ReadJSON(filepath.Join(root, "result", "history.json"), &h); err != nil {
@@ -47,11 +47,11 @@ func TestHistoryAndHTML(t *testing.T) {
 	if len(h.Snapshots) != 2 {
 		t.Fatalf("snapshots=%d", len(h.Snapshots))
 	}
-	b, err := os.ReadFile(filepath.Join(root, "result", "project-map.html"))
+	b, err := os.ReadFile(filepath.Join(root, "result", "souei.html"))
 	if err != nil || bytes.Contains(b, []byte("</script><script>bad()")) || !bytes.Contains(b, []byte(`\u003c/script\u003e`)) {
-		t.Fatalf("HTML inválido: %v", err)
+		t.Fatalf("invalid HTML: %v", err)
 	}
-	const startTag = `<script id="project-map-data" type="application/json">`
+	const startTag = `<script id="souei-data" type="application/json">`
 	_, after, ok := bytes.Cut(b, []byte(startTag))
 	if !ok {
 		t.Fatal("missing embedded map data script tag")
@@ -279,13 +279,13 @@ func TestHistoryDeltaRoundTripAndSize(t *testing.T) {
 		t.Fatalf("history.json not compacted: raw=%d single=%d", len(rawHist), len(singleBytes))
 	}
 
-	rawMap, err := os.ReadFile(filepath.Join(out, "project-map.json"))
+	rawMap, err := os.ReadFile(filepath.Join(out, "souei.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, forbidden := range []string{`"history":`, `"exports":[]`, `"path":`} {
 		if bytes.Contains(rawMap, []byte(forbidden)) {
-			t.Fatalf("project-map.json still contains %s", forbidden)
+			t.Fatalf("souei.json still contains %s", forbidden)
 		}
 	}
 }
@@ -354,21 +354,21 @@ func TestGitInventoryExcludesCachesAndCustomOut(t *testing.T) {
 	}
 
 	var p project.Project
-	if err := files.ReadJSON(filepath.Join(root, "project-map", "out", "project-map.json"), &p); err != nil {
+	if err := files.ReadJSON(filepath.Join(root, "souei", "out", "souei.json"), &p); err != nil {
 		t.Fatal(err)
 	}
 	if len(p.Files) != 1 || p.Files["src/app.ts"] == nil {
-		t.Fatalf("unexpected files in project-map.json: %v", p.Files)
+		t.Fatalf("unexpected files in souei.json: %v", p.Files)
 	}
 	var h history.History
-	if err := files.ReadJSON(filepath.Join(root, "project-map", "out", "history.json"), &h); err != nil {
+	if err := files.ReadJSON(filepath.Join(root, "souei", "out", "history.json"), &h); err != nil {
 		t.Fatal(err)
 	}
 	if len(h.Snapshots[0].Files) != 1 || len(h.Commits[0].Files) != 1 {
 		t.Fatalf("excluded files leaked into history: snap=%v commit=%v", h.Snapshots[0].Files, h.Commits[0].Files)
 	}
 	status := gitRun("status", "--porcelain")
-	if strings.Contains(status, "custom-out") || strings.Contains(status, "project-map") {
+	if strings.Contains(status, "custom-out") || strings.Contains(status, "souei") {
 		t.Fatalf("output dirs should be gitignored, got status:\n%s", status)
 	}
 }
@@ -411,7 +411,7 @@ func TestViewerHTMLHydration(t *testing.T) {
 import { readFileSync } from "node:fs";
 process.stdout.write(JSON.stringify(hydrate(JSON.parse(readFileSync(0, "utf8")))));`
 	cmd := exec.Command("node", "--input-type=module", "-e", script)
-	cmd.Stdin = bytes.NewReader(pagePayload(t, filepath.Join(out, "project-map.html"), "project-map-data"))
+	cmd.Stdin = bytes.NewReader(pagePayload(t, filepath.Join(out, "souei.html"), "souei-data"))
 	nodeOut, err := cmd.CombinedOutput()
 	if bytes.Contains(nodeOut, []byte("ERR_UNKNOWN_FILE_EXTENSION")) {
 		t.Skip("this Node does not run TypeScript")
@@ -445,12 +445,12 @@ process.stdout.write(JSON.stringify(hydrate(JSON.parse(readFileSync(0, "utf8")))
 func TestCoreOutputs(t *testing.T) {
 	r, d := testStore(t)
 	mustRun(t, "scan", r)
-	for _, k := range []string{"history.json", "project-map.json", "project-map.html"} {
+	for _, k := range []string{"history.json", "souei.json", "souei.html"} {
 		if _, e := os.Stat(filepath.Join(d, k)); e != nil {
 			t.Fatal(e)
 		}
 	}
-	html := filepath.Join(d, "project-map.html")
+	html := filepath.Join(d, "souei.html")
 	if e := os.Remove(html); e != nil {
 		t.Fatal(e)
 	}
@@ -478,17 +478,17 @@ func TestScanSavesAtProjectRoot(t *testing.T) {
 		t.Helper()
 		var got []string
 		e := filepath.WalkDir(root, func(name string, d os.DirEntry, e error) error {
-			if e == nil && (d.Name() == "project-map.json" || d.Name() == "index.json") {
+			if e == nil && (d.Name() == "souei.json" || d.Name() == "index.json") {
 				rel, _ := filepath.Rel(root, name)
 				got = append(got, filepath.ToSlash(rel))
 			}
 			return e
 		})
 		if e != nil || strings.Join(got, " ") != strings.Join(want, " ") {
-			t.Fatalf("mapas salvos em %v, esperado %v: %v", got, want, e)
+			t.Fatalf("maps saved in %v, want %v: %v", got, want, e)
 		}
 	}
-	saved := []string{"project-map/out/project-map.json", "project-map/out/ui/index.json"}
+	saved := []string{"souei/out/souei.json", "souei/out/ui/index.json"}
 
 	t.Run("current subdirectory", func(t *testing.T) {
 		root, sub := setup(t)
@@ -528,12 +528,110 @@ func TestScanSavesAtProjectRoot(t *testing.T) {
 		root, sub := setup(t)
 		out := t.TempDir()
 		mustRun(t, "scan", "--out", out, sub)
-		p, e := project.Load(filepath.Join(out, "project-map.json"))
+		p, e := project.Load(filepath.Join(out, "souei.json"))
 		if e != nil || len(p.Files) != 1 || p.Files["util.ts"] == nil {
 			t.Fatal(p, e)
 		}
 		mustRun(t, "ui", "scan", filepath.Join(root, "app"), "--out", out)
 		mustRun(t, "ui", "context", "page.tsx#Page", "--root", filepath.Join(root, "app"), "--input", store.IndexPath(out))
 		check(t, root)
+	})
+}
+
+// Up to 0.1.1 the reports were in project-map/out, under the name project-map.
+func TestScanAdoptsFormerReports(t *testing.T) {
+	formerRules := "/.gitignore\n/project-map.html\n/project-map.json\n/history.json\n/ui/\n/project-map-*.html\n"
+	setup := func(t *testing.T, rules string) (root, former, out string) {
+		root, out = testStore(t)
+		former = filepath.Join(root, "project-map/out")
+		testkit.Git(t, root, "init", "-q")
+		mustRun(t, "scan", "--note", "first", root)
+		mustRun(t, "ui", "scan", root)
+		if e := os.MkdirAll(filepath.Dir(former), 0755); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.Rename(out, former); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.Remove(filepath.Dir(out)); e != nil {
+			t.Fatal(e)
+		}
+		for _, name := range []string{".json", ".html", "-ui.html"} {
+			if e := os.Rename(filepath.Join(former, "souei"+name), filepath.Join(former, "project-map"+name)); e != nil {
+				t.Fatal(e)
+			}
+		}
+		for name, text := range map[string]string{".gitignore": rules, "notes.txt": "mine"} {
+			if e := os.WriteFile(filepath.Join(former, name), []byte(text), 0644); e != nil {
+				t.Fatal(e)
+			}
+		}
+		return
+	}
+	names := func(t *testing.T, dir string) string {
+		entries, e := os.ReadDir(dir)
+		if e != nil {
+			t.Fatal(e)
+		}
+		var list []string
+		for _, f := range entries {
+			list = append(list, f.Name())
+		}
+		return strings.Join(list, " ")
+	}
+	for _, c := range []struct {
+		name, rules string
+		args        []string
+	}{
+		{"scan", formerRules, []string{"scan"}},
+		{"first versions of .gitignore", "/.gitignore\n/project-map.html\n/project-map.json\n/history.json\n", []string{"scan"}},
+		{"ui scan", formerRules, []string{"ui", "scan"}},
+		{"refresh", formerRules, []string{"deps", "--refresh", "--root"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root, former, out := setup(t, c.rules)
+			args := append(slices.Clone(c.args), root)
+			if c.name == "refresh" {
+				args = append(args, "app/page.tsx")
+			}
+			mustRun(t, args...)
+			if got := names(t, out); got != ".gitignore history.json notes.txt souei-ui.html souei.html souei.json ui" {
+				t.Fatal(got)
+			}
+			if _, e := os.Stat(filepath.Dir(former)); !os.IsNotExist(e) {
+				t.Fatal("former folder left behind:", e)
+			}
+			mustRun(t, "scan", root)
+			var h history.History
+			if e := files.ReadJSON(filepath.Join(out, "history.json"), &h); e != nil || len(h.Journal) != 1 || h.Journal[0].Note != "first" {
+				t.Fatalf("history did not continue: %+v %v", h.Journal, e)
+			}
+			// Only the file that is not ours shows up.
+			if got := testkit.Git(t, root, "status", "--porcelain", "-uall", "--", "souei"); strings.TrimSpace(got) != "?? souei/out/notes.txt" {
+				t.Fatal(got)
+			}
+		})
+	}
+	t.Run("new folder already in use", func(t *testing.T) {
+		root, former, out := setup(t, formerRules)
+		if e := os.MkdirAll(out, 0755); e != nil {
+			t.Fatal(e)
+		}
+		before := names(t, former)
+		mustRun(t, "scan", root)
+		if got := names(t, former); got != before {
+			t.Fatal("touched the former folder:", got)
+		}
+		var p project.Project
+		if e := files.ReadJSON(filepath.Join(out, "souei.json"), &p); e != nil || len(p.Files) != 1 {
+			t.Fatalf("former reports entered the map: %v %v", p.Files, e)
+		}
+	})
+	t.Run("rules of the user", func(t *testing.T) {
+		root, _, out := setup(t, "/project-map.json\n!/notes.txt\n")
+		mustRun(t, "scan", root)
+		if b, e := os.ReadFile(filepath.Join(out, ".gitignore")); e != nil || string(b) != "/souei.json\n!/notes.txt\n" {
+			t.Fatal(string(b), e)
+		}
 	})
 }

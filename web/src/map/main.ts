@@ -12,7 +12,7 @@ const { meta, workspaces } = project;
 const packages = Object.keys(workspaces).length;
 
 document.title += ` · ${meta.project}`;
-byId('project-title').textContent = `Project map · ${meta.project}`;
+byId('project-title').textContent = `Dependency map · ${meta.project}`;
 byId('project-meta').textContent = [
   plural(meta.totals.files, 'file', 'files'),
   `${meta.totals.lines.toLocaleString()} lines`,

@@ -30,7 +30,7 @@ func Fingerprint(v any) string {
 }
 
 // StampDocument marks a document with the map it came from.
-func StampDocument(doc, hash string) string { return "<!-- project-map:" + hash + " -->\n" + doc }
+func StampDocument(doc, hash string) string { return "<!-- souei:" + hash + " -->\n" + doc }
 
 // Render writes page with data embedded, stamped with the hash of its source
 // map. An empty dest prints it.
@@ -60,7 +60,7 @@ func Outdated(names []string, hash string) (diag.List, error) {
 		buf := make([]byte, 128)
 		n, _ := f.Read(buf)
 		f.Close()
-		if !bytes.Contains(buf[:n], []byte("project-map:"+hash)) {
+		if !bytes.Contains(buf[:n], []byte("souei:"+hash)) {
 			d.Add("WARNING", name, "STALE: outdated export")
 		}
 	}

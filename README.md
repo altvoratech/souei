@@ -79,13 +79,13 @@ souei scan .
 souei ui scan .
 ```
 
-The reports go to `project-map/out/`, at the root of the repository:
+The reports go to `souei/out/`, at the root of the repository:
 
 | File | Contents |
 |---|---|
-| `project-map.html` | Packages, tree, mind map, tracing and history |
-| `project-map-ui.html` | Routes, components, blocks, styles and assets |
-| `project-map.json`, `ui/` | The same data for scripts and agents |
+| `souei.html` | Packages, tree, mind map, tracing and history |
+| `souei-ui.html` | Routes, components, blocks, styles and assets |
+| `souei.json`, `ui/` | The same data for scripts and agents |
 
 The first `scan` creates the rules that make Git ignore this folder.
 

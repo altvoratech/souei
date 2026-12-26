@@ -9,7 +9,7 @@ type BuildEdge struct {
 	Output string `json:"output,omitempty"`
 }
 
-// Project is a complete map, as saved in project-map.json.
+// Project is a complete map, as saved in souei.json.
 type Project struct {
 	Meta       Metadata              `json:"meta"`
 	Files      map[string]*File      `json:"files"`

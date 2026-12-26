@@ -69,7 +69,7 @@ func FuzzCSS(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, s string) {
 		if len(blankComments(s)) != len(s) {
-			t.Fatal("deslocou posições")
+			t.Fatal("moved positions")
 		}
 		for _, r := range Parse("a.css", s) {
 			if len(r.Rules) == 0 || r.Selector == "" || r.Line < 1 || r.Line > 1+strings.Count(s, "\n") {

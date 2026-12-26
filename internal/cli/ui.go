@@ -204,6 +204,9 @@ func (o *uiOptions) updateMap() (*graph.Graph, error) {
 	if e != nil {
 		return nil, e
 	}
+	if e = files.PrepareReports(o.root, o.dir); e != nil {
+		return nil, e
+	}
 	return g, store.Save(g, o.dir)
 }
 
@@ -216,7 +219,7 @@ func (o *uiOptions) scan() error {
 	if e != nil {
 		return e
 	}
-	htmlPath := filepath.Join(o.dir, page.InterfaceFile)
+	htmlPath := filepath.Join(o.dir, files.InterfacePage)
 	if e = web.Render(htmlPath, web.Interface, doc, doc.Hash); e != nil {
 		return e
 	}
@@ -233,7 +236,10 @@ func (o *uiOptions) exportComparison() error {
 		return e
 	}
 	if o.out == "" && !o.stdout {
-		o.out = filepath.Join(o.dir, "project-map-comparison.html")
+		if e = files.PrepareReports(o.root, o.dir); e != nil {
+			return e
+		}
+		o.out = filepath.Join(o.dir, files.ComparisonPage)
 	}
 	return web.Render(o.out, web.Interface, doc, doc.Hash)
 }
@@ -318,6 +324,9 @@ func (o *uiOptions) address() string {
 
 func (o *uiOptions) capture() error {
 	if o.out == "" {
+		if e := files.PrepareReports(o.root, o.dir); e != nil {
+			return e
+		}
 		o.out = filepath.Join(o.dir, "ui/snapshots")
 	}
 	return capture.Capture(o.address(), o.views, o.out)
@@ -376,7 +385,7 @@ func (o *uiOptions) export(g *graph.Graph) error {
 	if filepath.Base(reports) == "ui" {
 		reports = filepath.Dir(reports)
 	}
-	name := page.InterfaceFile
+	name := files.InterfacePage
 	var stale diag.List
 	if o.cmd == "validate" {
 		var e error
@@ -386,7 +395,7 @@ func (o *uiOptions) export(g *graph.Graph) error {
 		if o.format != "html" {
 			return showDiagnostics(append(g.Validate(), stale...), o.strict)
 		}
-		name = page.ValidationFile
+		name = files.ValidationPage
 	}
 	selection := ""
 	if o.routeSet || o.region != "" {

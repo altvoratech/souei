@@ -63,7 +63,7 @@ func inventory(root string) ([]string, error) {
 // Excluded tells the files that never enter a map: caches, secrets and our own reports.
 func Excluded(root, out, name string) bool {
 	return name == "" || ignoredPath(name) ||
-		strings.HasPrefix(name, "project-map/out/") ||
+		strings.HasPrefix(name, "souei/out/") || strings.HasPrefix(name, "project-map/out/") ||
 		(out != "" && strings.HasPrefix(filepath.Join(root, name), out+string(filepath.Separator))) ||
 		strings.HasPrefix(name, "sessions/") || strings.HasPrefix(path.Base(name), ".env")
 }

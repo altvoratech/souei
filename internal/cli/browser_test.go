@@ -132,7 +132,7 @@ func TestUIViewerNavigation(t *testing.T) {
 	defer cancel()
 	ctx, end := context.WithTimeout(ctx, 20*time.Second)
 	defer end()
-	if e := chromedp.Run(ctx, chromedp.Navigate("file://"+filepath.Join(out, "project-map-ui.html"))); e != nil {
+	if e := chromedp.Run(ctx, chromedp.Navigate("file://"+filepath.Join(out, "souei-ui.html"))); e != nil {
 		t.Fatal(e)
 	}
 	// The page opens on "/", with the page inside the layout and the card opened around its JSX.
@@ -168,7 +168,7 @@ func TestUIViewer(t *testing.T) {
 	ctx, end := context.WithTimeout(ctx, 15*time.Second)
 	defer end()
 	var info string
-	if e := chromedp.Run(ctx, chromedp.Navigate("file://"+filepath.Join(out, "project-map-ui.html")), chromedp.Evaluate(`document.querySelector('#canvas .badge.b-purple').closest('.node-row').click()`, nil), chromedp.Text("#info", &info, chromedp.ByQuery)); e != nil {
+	if e := chromedp.Run(ctx, chromedp.Navigate("file://"+filepath.Join(out, "souei-ui.html")), chromedp.Evaluate(`document.querySelector('#canvas .badge.b-purple').closest('.node-row').click()`, nil), chromedp.Text("#info", &info, chromedp.ByQuery)); e != nil {
 		t.Fatal(e)
 	}
 	if !strings.Contains(info, "app/page.tsx:1") || !strings.Contains(info, "layered") {

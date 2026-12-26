@@ -4,7 +4,7 @@ const usage = `Souei — find out how the files and packages of your project con
 
 First use, at the root of the project:
   souei scan .
-  xdg-open project-map/out/project-map.html
+  xdg-open souei/out/souei.html
 
 The HTML works offline. Queries read the last saved map.
 After changing the code, run scan again to update the map.
@@ -32,15 +32,15 @@ To include the last 5 commits of another project without leaving this one:
   souei inspect --root ~/projects/app main.go
 
 By default, scan and ui scan analyze the whole project and save to
-project-map/out/ at the root of the Git repository, even from a subfolder.
+souei/out/ at the root of the Git repository, even from a subfolder.
 Without Git, the root is the given directory.
 To save somewhere else, use --out DIR in scan and in the queries.
 
 Help for a command: souei help scan  or  souei impact --help`
 
 const uiHelp = `Usage: souei ui <command> [target] [options]
-  scan [directory]              Saves to project-map/out/, at the project root:
-                                project-map-ui.html, ui/index.json and
+  scan [directory]              Saves to souei/out/, at the project root:
+                                souei-ui.html, ui/index.json and
                                 ui/components/ (one JSON per source file)
   scan [directory] --out DIR    Analyzes only the directory and writes to DIR
   scan . --all                  Adds validation, indexes and static previews
@@ -89,9 +89,9 @@ var commandHelp = map[string]string{
 Analyzes the project of the given directory or, if omitted, of --root.
 The root is that of the Git repository; without Git, the directory itself.
 With --out, analyzes exactly the given directory, even if it is a subfolder.
-In project-map/out/ at the project root, you will find:
-  project-map.html   Visual map. Open it in the browser, it works offline.
-  project-map.json   Data used by inspect, deps, impact, trace and orphans.
+In souei/out/ at the project root, you will find:
+  souei.html   Visual map. Open it in the browser, it works offline.
+  souei.json   Data used by inspect, deps, impact, trace and orphans.
   history.json       Scan log and up to 10 maps from each source.
 
   --note "text"    A different note creates another snapshot, even without edits.
@@ -103,7 +103,7 @@ In project-map/out/ at the project root, you will find:
 Examples:
   souei scan .
   souei scan --commits 5 .
-  xdg-open project-map/out/project-map.html
+  xdg-open souei/out/souei.html
   souei scan --note "before the refactoring" .
   souei history
 

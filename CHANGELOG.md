@@ -4,6 +4,19 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- The reports are now in `souei/out/`, instead of `project-map/out/`, and are called `souei.html`, `souei.json` and `souei-ui.html`. The next `scan`, `ui scan` or `--refresh` moves the former folder, and the history continues. If a script, `.prettierignore` or linter mentions `project-map/`, update it. With `--out`, the names of the reports change in the same way.
+
+### Changed
+
+- The page of `scan` is now titled **Dependency map**, next to the **Interface map** of `ui scan`.
+
+### Fixed
+
+- `ui scan` on its own also creates the `.gitignore` that keeps the reports out of Git.
+- `history` and `diff` say to run `souei scan` when there is no saved map.
+
 ## [0.1.1] - 2026-12-25
 
 ### Changed

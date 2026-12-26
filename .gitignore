@@ -1,8 +1,9 @@
+/souei
 /project-map
 /out/
 /dist/
 node_modules/
 
-# Exportações de sessões são privadas.
+# Session exports are private.
 /*session-*.html
 /digest-*.html

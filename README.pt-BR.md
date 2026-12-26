@@ -82,13 +82,13 @@ souei scan .
 souei ui scan .
 ```
 
-Os relatórios ficam em `project-map/out/`, na raiz do repositório:
+Os relatórios ficam em `souei/out/`, na raiz do repositório:
 
 | Arquivo | Conteúdo |
 |---|---|
-| `project-map.html` | Pacotes, árvore, mapa mental, rastreamento e histórico |
-| `project-map-ui.html` | Rotas, componentes, blocos, estilos e recursos |
-| `project-map.json`, `ui/` | Os mesmos dados para scripts e agentes |
+| `souei.html` | Pacotes, árvore, mapa mental, rastreamento e histórico |
+| `souei-ui.html` | Rotas, componentes, blocos, estilos e recursos |
+| `souei.json`, `ui/` | Os mesmos dados para scripts e agentes |
 
 O primeiro `scan` cria as regras para o Git ignorar essa pasta.
 

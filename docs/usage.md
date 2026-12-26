@@ -8,10 +8,10 @@ From any folder of the project you want to analyze:
 
 ```sh
 souei scan .
-xdg-open project-map/out/project-map.html
+xdg-open souei/out/souei.html
 ```
 
-`scan` and `ui scan` always analyze the whole project and save to `project-map/out/` at the root of the nearest Git repository, even when run from a subfolder or given one as the target. Queries find the map by the same rule. Without Git, the root is the given directory. The `xdg-open` command above assumes you are at the root.
+`scan` and `ui scan` always analyze the whole project and save to `souei/out/` at the root of the nearest Git repository, even when run from a subfolder or given one as the target. Queries find the map by the same rule. Without Git, the root is the given directory. The `xdg-open` command above assumes you are at the root.
 
 During the scan, the animation shows the current step, the file counter, the elapsed time and the project. Use `NO_COLOR=1 souei scan .` to turn colors off. The animation only appears when `stderr` is an interactive terminal.
 
@@ -56,7 +56,9 @@ souei scan --out /tmp/app-map ~/projects/app
 souei inspect --out /tmp/app-map backend/src/editorial_backend/posts/service.py
 ```
 
-By default, `<root>/project-map/out/` receives `project-map.html`, `project-map.json` and `history.json`. The command creates a `.gitignore` that keeps the reports out of Git in any output folder inside `<root>` (the default or `--out`), unless one already exists there. `project-map.json` holds only the current map, in compact form, without duplicating `history.json`.
+By default, `<root>/souei/out/` receives `souei.html`, `souei.json` and `history.json`. The command creates a `.gitignore` that keeps the reports out of Git in any output folder inside `<root>` (the default or `--out`), unless one already exists there. `souei.json` holds only the current map, in compact form, without duplicating `history.json`.
+
+Versions up to 0.1.1 saved to `project-map/out/`. The first `scan`, `ui scan` or `--refresh` moves that folder to `souei/out/` and renames the reports, so the history continues. If `souei/out/` already exists, the former folder is left as it is.
 
 Use `--no-history` for a one-off query. Keep one output folder per project.
 
@@ -66,7 +68,7 @@ Use `--no-history` for a one-off query. Keep one output folder per project.
 
 Run `scan` before and after a change. If the scans show **A → B → A**, the third one gets a new number and points out the return to A. This works with manual edits, `git restore`, `checkout` and also without Git. A new commit with identical content records the change of commit. Repeating the same scan does not duplicate the record.
 
-The **History / Diff** tab keeps the detailed maps of the last 10 distinct scans and of up to 10 imported commits. In `history.json`, and in the offline data of `project-map.html`, only the latest state is stored in full; earlier scans and imported commits are compacted into lossless reverse deltas and restored automatically when read. Old `history.json` files are compacted again on the next `scan`. The **Scan log** keeps identifiers, hashes, dates and notes even after those maps leave the selection. Old records without a content hash remain available for structural comparison.
+The **History / Diff** tab keeps the detailed maps of the last 10 distinct scans and of up to 10 imported commits. In `history.json`, and in the offline data of `souei.html`, only the latest state is stored in full; earlier scans and imported commits are compacted into lossless reverse deltas and restored automatically when read. Old `history.json` files are compacted again on the next `scan`. The **Scan log** keeps identifiers, hashes, dates and notes even after those maps leave the selection. Old records without a content hash remain available for structural comparison.
 
 Choose A and B on the timeline. The chart **Where the project changed** groups files by package of the current map or, outside packages, by the first folder. Search and filters affect the chart. Click a bar to limit the list to that area; click it again to undo. The project's file and line totals remain global.
 
@@ -79,7 +81,7 @@ The log depends on `history.json` being preserved. It does not save source code,
 ```sh
 souei scan --commits 5 .
 souei diff --git
-xdg-open project-map/out/project-map.html
+xdg-open souei/out/souei.html
 ```
 
 `--commits N` selects 1 to 10 local commits starting at `HEAD`, following the first parent in merges. The analyzer reads the files directly from Git, without a checkout. The local scan includes uncommitted edits. In **History / Diff**, choose the base (A) and the target (B) among the imported commits and the local scans. Two commits may have the same structure.
@@ -92,7 +94,7 @@ In analyzed UTF-8 text, **content: only LF/CRLF** means the bytes match after co
 
 ## Coverage and limits
 
-- **Git:** tracked files and new files that are not ignored. Without Git, it walks the directory, excluding build output and caches. It skips `.git/`, `.agents/`, `.claude/`, `node_modules/`, `.venv/`, `__pycache__/`, `.turbo/`, `.next/`, `.astro/` and `.wrangler/` at any level, `.env*`, `sessions/` at the root, `project-map/out/` and the map's `--out` folder. The same rule applies to imported commits. Binary files and files over 4 MiB are listed without content analysis.
+- **Git:** tracked files and new files that are not ignored. Without Git, it walks the directory, excluding build output and caches. It skips `.git/`, `.agents/`, `.claude/`, `node_modules/`, `.venv/`, `__pycache__/`, `.turbo/`, `.next/`, `.astro/` and `.wrangler/` at any level, `.env*`, `sessions/` at the root, `souei/out/`, the former `project-map/out/` and the map's `--out` folder. The same rule applies to imported commits. Binary files and files over 4 MiB are listed without content analysis.
 - **TS/JS:** imports, re-exports, `require` and literal `import()`. `package.json` workspaces, `exports`, `imports`, `paths` aliases in the nearest `tsconfig.json`, and TypeScript sources in place of `.js`. Conditional variants and type imports are included together. It does not simulate the bundler or resolve `tsconfig` inheritance.
 - **JS/TS resources:** recognizes direct reads such as `Bun.file(...).text()`, `fs.readFile[Sync]`, literal lists with `.map()`, and `Bun.build({entrypoints: [...]})`. It resolves `path.join` and `path.resolve` from `import.meta.dir`, `import.meta.dirname` and `__dirname`, including through a simple `const`. If a missing relative import matches the output of a single file that uses `Bun.write` or `fs.writeFile[Sync]`, it links the consumer to the likely generator, including a default directory with `??`. Ambiguous writers stay unresolved. Run-time values, function aliases and paths relative to the working directory may go unnoticed.
 - **Other languages:** Astro frontmatter and scripts. MDX imports on a single line outside code fences. Python local modules, relative imports and `src/` layout. Go local imports through `go.mod` and simple `go:embed` patterns. Everything else is only listed.

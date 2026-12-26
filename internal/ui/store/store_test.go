@@ -65,7 +65,7 @@ func TestUIStoreRoundTrip(t *testing.T) {
 		t.Fatal("o mapa salvo difere do original")
 	}
 	if web.Fingerprint(g) != web.Fingerprint(got) {
-		t.Fatal("impressão mudou após salvar")
+		t.Fatal("fingerprint changed after saving")
 	}
 }
 
@@ -82,7 +82,7 @@ func TestInvalidUI(t *testing.T) {
 		g := uitest.SampleGraph(t, "overlay")
 		change(g.Components["app/page.tsx#Page"])
 		if g.Validate().Result(false) == nil {
-			t.Fatal("aceitou árvore inválida")
+			t.Fatal("accepted an invalid tree")
 		}
 	}
 	for _, change := range []func(*graph.Node){func(n *graph.Node) { n.Children[0].ID = n.ID }, func(n *graph.Node) { n.Target = "missing" }, func(n *graph.Node) { n.Source.Line = 0 }} {
@@ -92,7 +92,7 @@ func TestInvalidUI(t *testing.T) {
 			t.Fatal(e)
 		}
 		if _, e := Load(IndexPath(dir)); e == nil {
-			t.Fatal("aceitou mapa inválido")
+			t.Fatal("accepted an invalid map")
 		}
 	}
 	g := uitest.SampleGraph(t, "overlay")

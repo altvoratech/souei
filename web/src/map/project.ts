@@ -3,7 +3,7 @@ import { hydrate } from './hydrate.ts';
 import { roleName } from './roles.ts';
 import type { SavedMap, SourceFile } from './types.ts';
 
-export const project = hydrate(payload<SavedMap>('project-map-data'));
+export const project = hydrate(payload<SavedMap>('souei-data'));
 
 export interface FileNode {
   type: 'file';
