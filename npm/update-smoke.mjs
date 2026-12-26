@@ -62,7 +62,9 @@ if (windows) env.Path = env.PATH;
 
 // The registry answers from this process, so nothing here may block it.
 const run = (cwd, command, args, extra) => new Promise((done) => {
-  execFile(command, args, { cwd, env: { ...env, ...extra }, encoding: "utf8", shell: windows }, (error, stdout, stderr) => done({ status: error ? error.code : 0, stdout, stderr }));
+  // The shell of Windows needs quotes around paths with spaces, such as the ones used here.
+  const [file, list] = windows ? [[command, ...args].map((a) => (a.includes(" ") ? `"${a}"` : a)).join(" "), []] : [command, args];
+  execFile(file, list, { cwd, env: { ...env, ...extra }, encoding: "utf8", shell: windows }, (error, stdout, stderr) => done({ status: error ? error.code : 0, stdout, stderr }));
 });
 const check = (ok, what, r) => {
   if (ok) return console.log("✓", what);
@@ -134,6 +136,12 @@ r = await run(app, join(app, local), ["update"], offline);
 check(r.status === 1 && r.stderr.includes("--no-install") && existsSync(join(app, "project-map")), "without the network, changes nothing and says what to do", r);
 r = await run(app, join(app, local), ["update", "--no-install"], offline);
 check(r.status === 0 && existsSync(join(app, "souei", "out", "souei.html")) && installed(app) === OLD, "--no-install updates only the reports", r);
+
+app = await project();
+await run(app, "npm", ["install"]);
+await former(app);
+r = await run(work, join(app, local), ["update", "--root", app]);
+check(r.status === 0 && installed(app) === version && existsSync(join(app, "souei", "out", "souei.html")), "updates the project given in --root", r);
 
 r = await run(work, "npm", ["install", "-g", `${NAME}@${OLD}`]);
 check(r.status === 0, "older version installed globally", r);

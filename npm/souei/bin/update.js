@@ -19,7 +19,9 @@ const ADD = {
   yarn: { verb: "add", devDependencies: "--dev", optionalDependencies: "--optional", exact: "--exact" },
   bun: { verb: "add", devDependencies: "--dev", optionalDependencies: "--optional", exact: "--exact" },
 };
-const here = dirname(__dirname);
+// Windows has short and long names for the same folder. The native call gives one of them.
+const real = realpathSync.native;
+const here = real(dirname(__dirname));
 // pnpm links its installations to a store, and only the path of the call tells them apart.
 const paths = [here, process.argv[1] ?? ""].map((p) => p.split(sep).join("/"));
 const under = (pattern) => paths.some((p) => pattern.test(p));
@@ -86,7 +88,7 @@ function declaring(start) {
 function installed(start) {
   for (const dir of parents(start)) {
     const at = join(dir, "node_modules", NAME);
-    if (existsSync(join(at, "package.json"))) return realpathSync(at);
+    if (existsSync(join(at, "package.json"))) return real(at);
   }
 }
 
@@ -119,7 +121,7 @@ function globalManager() {
   if (under(/\/pnpm\/(.*\/)?global\/|\/global\/v?\d+\/(.*\/)?node_modules\//)) return "pnpm";
   if (under(/\/yarn\/(Data\/)?global\//i)) return "yarn";
   const root = read("npm", ["root", "-g"], process.cwd()).stdout?.trim();
-  if (root && existsSync(join(root, NAME)) && realpathSync(join(root, NAME)) === here) return "npm";
+  if (root && existsSync(join(root, NAME)) && real(join(root, NAME)) === here) return "npm";
   throw new Stop(`could not tell how ${here} was installed. Update it the way you installed it, then run: souei update --no-install`);
 }
 
@@ -194,6 +196,6 @@ function call(command, args, cwd, script) {
 // On Windows, package managers are .cmd scripts, which only run through the shell.
 function spawn(command, args, options, script) {
   if (!script || process.platform !== "win32") return spawnSync(command, args, options);
-  const quote = (s) => (/^[\w@+=:,./\\~-]+$/.test(s) ? s : `"${s.replace(/"/g, '""')}"`);
+  const quote = (s) => (/^[\w@+=:,./\\~-]+$/.test(s) ? s : `"${s.replace(/"/g, '""').replace(/\\+$/, "$&$&")}"`);
   return spawnSync([command, ...args.map(quote)].join(" "), { ...options, shell: true });
 }
