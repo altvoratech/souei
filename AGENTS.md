@@ -44,8 +44,9 @@ A [arquitetura](docs/architecture.md) explica as dependências entre os pacotes.
 
 ## O que não pode mudar sem combinar
 
-- `scan` e `ui scan` **sempre** geram HTML e salvam em `souei/out/`, na raiz do repositório Git.
-- Os nomes dos relatórios (`souei.json`, `souei.html`, `souei-ui.html`) são lidos por outras ferramentas, como o Argos. Trocar um nome exige converter os mapas salvos, em `internal/files/reports.go`.
+- `scan` faz os dois mapas, dependências e interface, em uma só passada. **Sempre** gera HTML e salva em `souei/out/`, na raiz do repositório Git. `ui scan` é o mesmo comando.
+- O histórico fica em `souei.db`, em SQLite, com limite de versões. Nada de acumular histórico em JSON.
+- Os nomes dos relatórios (`souei.json`, `souei.html`, `ui/`) são lidos por outras ferramentas, como o Argos. Trocar um nome exige converter os mapas salvos, em `internal/files/reports.go`.
 - O Souei não executa o código analisado, não usa a rede e não chama modelos.
 - Mapas e históricos já salvos continuam legíveis. Se o formato precisar mudar, o próximo `scan` converte ou o comando diz o que rodar.
 

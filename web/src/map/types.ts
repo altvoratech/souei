@@ -1,6 +1,8 @@
 // What internal/project and internal/history send. test/contract.test.ts checks these
 // types against real output.
 
+import type { Page, SavedNode } from '../interface/types.ts';
+
 export interface BuildEdge {
   path: string;
   /** "read", "entry" or "generated". */
@@ -71,17 +73,32 @@ export interface Stamp {
   subject?: string;
 }
 
+/** What a version keeps of a route, a component or a group of CSS tokens. */
+export interface InterfaceElement {
+  /** "route", "component" or "tokens". */
+  kind: string;
+  uses?: string[];
+  nodes?: number;
+  tokens?: Partial<Record<string, string>>;
+  hash?: string;
+}
+
 /** With delta, files and absent hold only what differs from the next saved version. */
 export interface SavedSnapshot extends Stamp {
   totals: Totals;
   delta?: boolean;
   absent?: string[];
-  files?: Record<string, FileStructure>;
+  /** The files are those of the map, and only the digests come here. */
+  current?: boolean;
+  files?: Record<string, Partial<FileStructure>>;
+  interface?: { absent?: string[]; elements?: Record<string, InterfaceElement> };
 }
 
 export interface Snapshot extends Stamp {
   totals: Totals;
   files: Record<string, FileStructure>;
+  /** Absent in versions saved up to 0.1.1. */
+  interface?: Record<string, InterfaceElement>;
 }
 
 export interface History<S = Snapshot> {
@@ -96,6 +113,8 @@ export interface ProjectMap<F = SourceFile, S = Snapshot> {
   files: Record<string, F>;
   workspaces: Record<string, Workspace>;
   history?: History<S>;
+  /** Absent when the project has no React components or CSS. */
+  interface?: Page<SavedNode>;
 }
 
 export type SavedMap = ProjectMap<SavedFile, SavedSnapshot>;

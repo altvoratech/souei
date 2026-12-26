@@ -1,0 +1,39 @@
+/* The interface inside the main page. Only it uses nodes.css, so this comes after both. */
+body.tab-interface main { grid-template-columns: minmax(520px, 2.6fr) minmax(280px, 1fr); }
+body.tab-interface #filter-chips,
+body:not(.tab-interface) #scope { display: none; }
+#interface-pane {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.8fr) minmax(300px, 1.9fr);
+  height: calc(100vh - var(--header-h, 136px));
+  min-width: 0;
+}
+#interface-pane > * { overflow: auto; min-width: 0; }
+#tree { padding: 14px 14px 40px; background: var(--surface); border-right: 1px solid var(--border); }
+#tree > h3 { margin: 14px 0 6px; }
+#tree > h3:first-child { margin-top: 0; }
+#interface-pane h3, #info h3 {
+  font: 600 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft);
+}
+#interface-pane h2, #info h2 { margin: 0 0 6px; font: 700 14px/1.4 var(--mono); overflow-wrap: anywhere; }
+.interface-view { padding: 14px 16px 40px; }
+#tabs {
+  display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; margin-bottom: 14px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--panel);
+}
+#tabs button { border-color: transparent; background: none; color: var(--ink-soft); font-weight: 600; }
+#tabs button.active { background: var(--surface); color: var(--ink); border-color: var(--border); }
+#scope button, #canvas .chips button {
+  padding: 4px 9px; border-radius: 99px; background: var(--surface); color: var(--ink-soft); border-color: var(--border);
+}
+#scope button.active, #canvas .chips button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+#canvas .chips { margin: 0; }
+#canvas .muted, #info div.muted { margin: 0; white-space: normal; overflow-wrap: anywhere; }
+#canvas .badge:not([class*='b-']), #info .pills .badge:not([class*='b-']) { background: var(--panel); color: var(--ink-soft); flex: none; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.diff-row:not([data-interface], [data-hist-path], [data-hist-removed]) { cursor: default; }
+@media (max-width: 920px) {
+  body.tab-interface main { grid-template-columns: 1fr; }
+  #interface-pane { display: block; height: auto; }
+  #tree { max-height: 40vh; border-right: 0; }
+}

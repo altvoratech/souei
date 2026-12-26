@@ -10,7 +10,8 @@ Go reads the project and produces the data; TypeScript draws the pages. Each dir
 | `internal/cli` | Reads the commands and connects the packages |
 | `internal/scan` | Inventory, import analysis and commit reading |
 | `internal/project` | Map model, dependency queries and validation |
-| `internal/history` | Versions, deltas and comparison |
+| `internal/history` | Versions, their storage and comparison |
+| `internal/database` | Opening and compaction of SQLite files |
 | `internal/web` | Built pages and the insertion of the data |
 | `internal/ui/extract` | Reads JSX, routes and styles during the analysis |
 | `internal/ui/graph` | Interface map model |
@@ -32,12 +33,15 @@ flowchart LR
   D --> F[ui/graph]
   C & E --> G[web]
   F --> G
+  F --> E
   G --> H[Offline HTML]
   C --> I[JSON]
   F --> J[ui/store] --> I
+  E --> K[(souei.db)]
 ```
 
-- `scan`, `project` and `history` know nothing about the interface. `ui/extract` joins the analysis as a visitor (`scan.Visitor`), so each file is read only once.
+- One pass gives both maps. `scan`, `project` and `history` do not import the interface: `ui/extract` joins the analysis as a visitor (`scan.Visitor`), and the history receives a summary (`project.Interface`).
+- In `souei.db`, a version is a tree of objects identified by their content, as in Git. Files, components and folders that did not change are shared between versions.
 - The pages in `internal/web` receive only JSON, in place of `{{MAP_DATA}}`. They fetch nothing from the network.
 - Tree-sitter is compiled in C into the binary. That is why the build requires `CGO_ENABLED=1`.
 
@@ -45,8 +49,8 @@ flowchart LR
 
 | Folder | Page |
 |---|---|
-| `web/src/map` | `souei.html`: tree, packages, `mindmap/` and `history/` |
-| `web/src/interface` | `souei-ui.html`: structure, blocks, styles, assets and comparison |
+| `web/src/map` | `souei.html`: tree, packages, `mindmap/`, `history/` and the interface |
+| `web/src/interface` | The interface tab, and the page of `ui export` and of the comparison |
 | `web/src/shared` | DOM functions used by both |
 
 `web/build.mjs` bundles each page into a single HTML file in `internal/web`, which Go embeds in the binary. These files are committed so that `go build` and `go install` do not depend on Node. CI rejects an HTML file that differs from what the source generates.
@@ -62,7 +66,7 @@ npm run check   # types, tests and up-to-date pages
 
 ## Reports folder
 
-`internal/files/reports.go` holds the names of the folder (`souei/out/`) and of the reports. Versions up to 0.1.1 used `project-map`; the next scan moves what they saved, and the history continues.
+`internal/files/reports.go` holds the names of the folder (`souei/out/`) and of the reports. Versions up to 0.1.1 used `project-map`; the next scan moves what they saved. `history.json` is converted by `internal/history/store.go` and only then removed.
 
 ## Distribution
 

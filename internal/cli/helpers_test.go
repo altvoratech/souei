@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"github.com/altvoratech/souei/internal/files"
 	"io"
 	"os"
 	"path/filepath"
@@ -66,4 +67,14 @@ func testStore(t *testing.T) (string, string) {
 type savedDocument struct {
 	Files   map[string]*project.File
 	History *history.History
+}
+
+// savedHistory reads the history of a reports folder.
+func savedHistory(t *testing.T, out string) *history.History {
+	t.Helper()
+	h, e := history.Load(filepath.Join(out, files.HistoryFile))
+	if e != nil || h == nil {
+		t.Fatal("no history: ", e)
+	}
+	return h
 }

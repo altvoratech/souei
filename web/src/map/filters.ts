@@ -71,6 +71,6 @@ export function renderChips(): void {
 
 export function clearFilters(): void {
   state.filter = 'all';
-  state.search = byId<HTMLInputElement>('search-input').value = '';
+  state.search = byId<HTMLInputElement>('search').value = '';
   renderChips();
 }

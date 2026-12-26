@@ -1,5 +1,6 @@
 import { button, el } from '../shared/dom.ts';
 import { badges, isExternal, label } from './labels.ts';
+import { links as around } from './links.ts';
 import { go } from './navigation.ts';
 import { graph, index, page, pane } from './page.ts';
 import type { UINode } from './types.ts';
@@ -10,16 +11,26 @@ export function table(rows: [string, string | Node][]): HTMLTableElement {
 
 const NOT_PROPS = new Set(['className', 'branch', 'return']);
 
+let last: UINode | undefined;
+
+/** Shows the last node again, after the panel had something else. */
+export function inspectAgain(): void {
+  if (last) inspect(last);
+}
+
 /** Shows what is known about a node in the side panel. */
 export function inspect(n: UINode): void {
+  last = n;
   const { info } = pane;
   const links = (keys: Iterable<string>) => [...keys].map((k) => button(k, () => go(k), 'link'));
   const section = (title: string, ...content: Node[]) => info.append(el('div', 'section', el('h3', '', title), ...content));
 
   const [line, , endLine] = n.At;
+  const place = `${n.File}:${line}${endLine > line ? `–${endLine}` : ''}`;
+  const { openFile } = around;
   info.replaceChildren(
     el('h2', '', label(n)[0]),
-    el('div', 'muted', `${n.File}:${line}${endLine > line ? `–${endLine}` : ''}`),
+    openFile ? button(place, () => openFile(n.File), 'link') : el('div', 'muted', place),
     el('div', 'pills', ...badges(n, [], n.Props.branch === 'alternative')),
   );
 

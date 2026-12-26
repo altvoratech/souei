@@ -1,14 +1,16 @@
 package history
 
 import (
-	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
-	"github.com/altvoratech/souei/internal/files"
+	"github.com/altvoratech/souei/internal/project"
 	"github.com/altvoratech/souei/internal/scan"
 	"github.com/altvoratech/souei/internal/testkit"
 )
@@ -64,7 +66,7 @@ func TestLineEndingsKeepRawIdentity(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s, err := Of(p)
+		s, err := Of(p, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -77,7 +79,7 @@ func TestLineEndingsKeepRawIdentity(t *testing.T) {
 	}
 }
 
-func TestLegacyHistoryAutoCompactsOnUnchangedScan(t *testing.T) {
+func TestConvertsFormerHistory(t *testing.T) {
 	modules := map[string]string{}
 	for i := 0; i < 60; i++ {
 		modules[fmt.Sprintf("lib/f-%02d.ts", i)] = fmt.Sprintf("export const x%d = %d\n", i, i)
@@ -89,7 +91,7 @@ func TestLegacyHistoryAutoCompactsOnUnchangedScan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cur, err := Of(p)
+	cur, err := Of(p, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,49 +137,137 @@ func TestLegacyHistoryAutoCompactsOnUnchangedScan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	histPath := filepath.Join(out, "history.json")
-	if err := os.WriteFile(histPath, legacyBytes, 0600); err != nil {
+	former := filepath.Join(out, "history.json")
+	if err := os.WriteFile(former, legacyBytes, 0600); err != nil {
 		t.Fatal(err)
 	}
+	name := filepath.Join(out, "souei.db")
+	for range 2 {
+		h, err := Update(name, cur, Commits{}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(h.Snapshots) != 6 || !slices.Equal(h.Journal, journal) || h.Status != "unchanged" {
+			t.Fatalf("status %s, snapshots %d, log %+v", h.Status, len(h.Snapshots), h.Journal)
+		}
+		f0 := h.Snapshots[0].Files["lib/f-00.ts"]
+		if f0.Route != "/home" || f0.Directive != "use client" || !f0.Orphan || f0.Reach != "unknown" {
+			t.Fatalf("lost former fields: %+v", f0)
+		}
+		if _, err := os.Stat(former); !os.IsNotExist(err) {
+			t.Fatal("the former file is still there:", err)
+		}
+	}
+}
 
-	if _, err := Update(p, histPath, "", false, 0, nil); err != nil {
+func TestKeepsFormerHistoryThatCannotBeRead(t *testing.T) {
+	out := t.TempDir()
+	former := filepath.Join(out, "history.json")
+	if err := os.WriteFile(former, []byte(`{"snapshots":[{`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	compactedBytes, err := os.ReadFile(histPath)
-	if err != nil {
-		t.Fatal(err)
+	if _, err := Update(filepath.Join(out, "souei.db"), Snapshot{}, Commits{}, nil); err == nil {
+		t.Fatal("ignored a damaged history")
 	}
-	if len(compactedBytes) >= len(legacyBytes)/2 {
-		t.Fatalf("legacy history did not compact on unchanged scan: before=%d after=%d", len(legacyBytes), len(compactedBytes))
+	if b, err := os.ReadFile(former); err != nil || len(b) != 15 {
+		t.Fatal("changed the damaged file:", string(b), err)
 	}
-	if !bytes.Contains(compactedBytes, []byte(`"delta":true`)) {
-		t.Fatal("expected compacted history.json to contain delta entries")
-	}
-	var h History
-	if err := files.ReadJSON(histPath, &h); err != nil {
-		t.Fatal(err)
-	}
-	if len(h.Snapshots) != 6 {
-		t.Fatalf("snapshots=%d want=6", len(h.Snapshots))
-	}
-	f0 := h.Snapshots[0].Files["lib/f-00.ts"]
-	if f0.Route != "/home" || f0.Directive != "use client" || !f0.Orphan || f0.Reach != "unknown" {
-		t.Fatalf("lost legacy fields after compaction: %+v", f0)
-	}
-	info1, err := os.Stat(histPath)
-	if err != nil {
-		t.Fatal(err)
-	}
+}
 
-	if _, err := Update(p, histPath, "", false, 0, nil); err != nil {
-		t.Fatal(err)
+// numbered is a version with one file that changes, one that never does and one that
+// comes back every other time.
+func numbered(i int) Snapshot {
+	s := Snapshot{
+		Stamp: Stamp{Hash: fmt.Sprint("h", i), ContentHash: fmt.Sprint("c", i)}, Analyzer: analyzerVersion,
+		Files:     map[string]Structure{"src/a/changes.ts": {Role: "module", Digest: fmt.Sprint(i)}, "src/a-b.ts": {Role: "module"}, "src/a/same.ts": {Role: "module"}},
+		Interface: project.Interface{"/": {Kind: "route", Uses: []string{"src/a/same.ts#A"}}, "src/a/same.ts#A": {Kind: "component", Hash: fmt.Sprint(i / 2)}},
 	}
-	info2, err := os.Stat(histPath)
+	if i%2 == 0 {
+		s.Files["old/again.ts"] = Structure{Role: "module"}
+	}
+	return s
+}
+
+func TestExpiredMapsFreeOnlyWhatNoVersionUses(t *testing.T) {
+	name := filepath.Join(t.TempDir(), "souei.db")
+	total := keepScans + 7
+	var h *History
+	for i := range total {
+		var err error
+		if h, err = Update(name, numbered(i), Commits{}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(h.Journal) != total || len(h.Snapshots) != pageScans {
+		t.Fatalf("log %d, page %d", len(h.Journal), len(h.Snapshots))
+	}
+	err := read(name, func(tx *sql.Tx) error {
+		trees, err := newTreeReader(tx)
+		if err != nil {
+			return err
+		}
+		saved, err := readVersions(tx, trees, "WHERE root IS NOT NULL ORDER BY id")
+		if err != nil {
+			return err
+		}
+		if len(saved) != keepScans {
+			t.Fatalf("%d maps", len(saved))
+		}
+		for k, s := range saved {
+			want := numbered(total - keepScans + k)
+			if !maps.EqualFunc(s.Files, want.Files, Structure.Equal) || !maps.EqualFunc(s.Interface, want.Interface, project.Element.Equal) {
+				t.Fatalf("record #%d: %+v", s.ID, s)
+			}
+		}
+		objects, err := column(tx, "SELECT id FROM objects")
+		live := map[int64]bool{}
+		roots, _ := column(tx, "SELECT root FROM versions WHERE root IS NOT NULL")
+		for _, root := range roots {
+			if err := trees.reachable(root, live); err != nil {
+				return err
+			}
+		}
+		if len(objects) != len(live) {
+			t.Fatalf("%d objects, %d in use", len(objects), len(live))
+		}
+		return err
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !info1.ModTime().Equal(info2.ModTime()) {
-		t.Fatal("expected second unchanged scan not to rewrite already-compacted history.json")
+}
+
+func TestReimportMapsWhatChangedInTheAnalysis(t *testing.T) {
+	root := testkit.Dir(t, map[string]string{"a.ts": "export const a = 1"})
+	testkit.Git(t, root, "init", "-q")
+	testkit.Git(t, root, "add", ".")
+	testkit.Git(t, root, "commit", "-qm", "first")
+	name := filepath.Join(t.TempDir(), "souei.db")
+	mapped := 0
+	commits := Commits{Root: root, Count: 1}
+	version := Snapshot{Stamp: Stamp{Hash: "h", ContentHash: "c"}}
+	commits.Map = func(id, date string) (Snapshot, error) {
+		mapped++
+		s := version
+		s.Commit = id
+		return s, nil
+	}
+	for _, c := range []struct {
+		analyzer int
+		file     string
+		mapped   int
+	}{{1, "old.ts", 1}, {analyzerVersion, "a.ts", 2}, {analyzerVersion, "a.ts", 2}} {
+		version.Analyzer, version.Files = c.analyzer, map[string]Structure{c.file: {Role: "module"}}
+		h, err := Update(name, numbered(0), commits, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if mapped != c.mapped || len(h.Commits) != 1 || len(h.Commits[0].Files) != 1 || h.Commits[0].Files[c.file].Role == "" {
+			t.Fatalf("%+v: mapped %d times, %+v", c, mapped, h.Commits)
+		}
+	}
+	if h, err := Load(name); err != nil || h.Commits[0].Files["a.ts"].Role == "" {
+		t.Fatal("the new map of the commit was not saved:", h, err)
 	}
 }
 

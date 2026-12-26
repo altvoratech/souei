@@ -6,15 +6,25 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ### Breaking Changes
 
-- The reports are now in `souei/out/`, instead of `project-map/out/`, and are called `souei.html`, `souei.json` and `souei-ui.html`. The next `scan`, `ui scan` or `--refresh` moves the former folder, and the history continues. If a script, `.prettierignore` or linter mentions `project-map/`, update it. With `--out`, the names of the reports change in the same way.
+- One `scan` now maps the dependencies **and** the interface, and `ui scan` is the same command. Both are in `souei.html`, and `project-map-ui.html` no longer exists. `souei ui export` still writes the interface to a page of its own.
+- The reports are now in `souei/out/`, instead of `project-map/out/`, and are called `souei.html` and `souei.json`. The next `scan` moves the former folder, and the history continues. If a script, `.prettierignore` or linter mentions `project-map/`, update it. With `--out`, the names of the reports change in the same way.
+- The history moved from `history.json` to `souei.db`, a SQLite file. The next `scan` converts it. Files and components that did not change are stored once, and only the last 50 scans keep their full map.
+- Building from source requires Go 1.26.
+
+### Added
+
+- **Interface in the main page.** Routes, components, blocks, styles, assets and diagnostics are in the **Interface** tab, with the same search and inspector. A component leads to its file, and a file to its components and routes.
+- **History of the interface.** The History / Diff tab and `souei diff` show the routes, components and CSS tokens that were added, removed or changed.
+- `souei diff A B` compares any two records of `souei history` that still have their maps.
+- `scan --all` adds validation, indexes and static previews, as `ui scan --all` did.
 
 ### Changed
 
-- The page of `scan` is now titled **Dependency map**, next to the **Interface map** of `ui scan`.
+- The page is smaller in projects with a long history, because the current version is no longer repeated in it.
 
 ### Fixed
 
-- `ui scan` on its own also creates the `.gitignore` that keeps the reports out of Git.
+- `ui scan` also creates the `.gitignore` that keeps the reports out of Git.
 - `history` and `diff` say to run `souei scan` when there is no saved map.
 
 ## [0.1.1] - 2026-12-25

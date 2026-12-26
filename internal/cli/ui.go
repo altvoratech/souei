@@ -12,7 +12,6 @@ import (
 	"github.com/altvoratech/souei/internal/files"
 	"github.com/altvoratech/souei/internal/ui/capture"
 	"github.com/altvoratech/souei/internal/ui/contract"
-	"github.com/altvoratech/souei/internal/ui/extract"
 	"github.com/altvoratech/souei/internal/ui/graph"
 	"github.com/altvoratech/souei/internal/ui/page"
 	"github.com/altvoratech/souei/internal/ui/preview"
@@ -93,7 +92,7 @@ func parseUI(cmd string, args []string) (*uiOptions, error) {
 // locate decides what the positional argument means and where the reports are.
 func (o *uiOptions) locate() error {
 	if o.pos != "" {
-		if o.cmd == "scan" || o.cmd == "export" && !strings.HasPrefix(o.pos, "/") {
+		if o.cmd == "export" && !strings.HasPrefix(o.pos, "/") {
 			o.root = o.pos
 		} else {
 			o.route = o.pos
@@ -111,7 +110,7 @@ func (o *uiOptions) locate() error {
 		o.root = o.target
 	}
 	// Custom outputs and maps keep the given directory as the exact root.
-	if o.input == "" && (o.cmd != "scan" || o.out == "") {
+	if o.input == "" {
 		dir, e := files.ProjectRoot(o.root)
 		if e != nil {
 			return e
@@ -119,9 +118,6 @@ func (o *uiOptions) locate() error {
 		o.root = dir
 	}
 	o.dir = files.ReportsDir(o.root)
-	if o.cmd == "scan" && o.out != "" {
-		o.dir = o.out
-	}
 	return nil
 }
 
@@ -153,7 +149,10 @@ func runUI(args []string) error {
 	}
 	cmd := args[0]
 	command := uiQueries[cmd]
-	if command == nil && cmd != "scan" && cmd != "verify" && cmd != "capture" {
+	if cmd == "scan" {
+		return scanInterface(args[1:])
+	}
+	if command == nil && cmd != "verify" && cmd != "capture" {
 		return fmt.Errorf("unknown ui command: %s", cmd)
 	}
 	o, e := parseUI(cmd, args[1:])
@@ -169,13 +168,12 @@ func runUI(args []string) error {
 		return o.verify()
 	case cmd == "capture":
 		return o.capture()
-	case o.input != "" && (o.refresh || cmd == "scan"):
-		return fmt.Errorf("--input cannot be used with scan or --refresh")
-	case cmd == "scan":
-		return o.scan()
+	case o.input != "" && o.refresh:
+		return fmt.Errorf("--input cannot be used with --refresh")
 	}
 	if o.refresh {
-		if _, e := o.updateMap(); e != nil {
+		a := analysis{root: o.root, out: o.dir, ui: true}
+		if e := a.run(nil); e != nil {
 			return e
 		}
 	}
@@ -184,6 +182,16 @@ func runUI(args []string) error {
 		return e
 	}
 	return command(o, g)
+}
+
+// scanInterface is the same scan, which already gives both maps.
+func scanInterface(args []string) error {
+	o, e := parseCore("scan", args)
+	if e != nil {
+		return e
+	}
+	o.ui = true
+	return o.scan()
 }
 
 func (o *uiOptions) load() (*graph.Graph, error) {
@@ -198,37 +206,6 @@ func (o *uiOptions) load() (*graph.Graph, error) {
 
 // beside returns a path in the folder of the map in use.
 func (o *uiOptions) beside(name string) string { return filepath.Join(filepath.Dir(o.input), name) }
-
-func (o *uiOptions) updateMap() (*graph.Graph, error) {
-	g, e := extract.Scan(o.root, o.dir)
-	if e != nil {
-		return nil, e
-	}
-	if e = files.PrepareReports(o.root, o.dir); e != nil {
-		return nil, e
-	}
-	return g, store.Save(g, o.dir)
-}
-
-func (o *uiOptions) scan() error {
-	g, e := o.updateMap()
-	if e != nil {
-		return e
-	}
-	doc, e := page.New(g, "", "")
-	if e != nil {
-		return e
-	}
-	htmlPath := filepath.Join(o.dir, files.InterfacePage)
-	if e = web.Render(htmlPath, web.Interface, doc, doc.Hash); e != nil {
-		return e
-	}
-	fmt.Printf("%s\n%s\n", htmlPath, store.IndexPath(o.dir))
-	if o.all {
-		return page.WriteAll(g, doc, o.dir)
-	}
-	return nil
-}
 
 func (o *uiOptions) exportComparison() error {
 	doc, e := page.Compare(o.reference, o.target, o.route, o.region, o.views, o.visual)

@@ -25,7 +25,7 @@ func TestAllStatic(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	mustRun(t, "scan", r)
 	mustRun(t, "ui", "scan", r, "--all")
-	for _, name := range []string{"souei.html", "souei-ui.html", "souei-validation.html", "ui/indexes/assets.json", "ui/indexes/routes.json", "ui/indexes/tokens.json", "ui/indexes/components.json", "ui/previews/home.html"} {
+	for _, name := range []string{"souei.html", "souei-validation.html", "ui/indexes/assets.json", "ui/indexes/routes.json", "ui/indexes/tokens.json", "ui/indexes/components.json", "ui/previews/home.html"} {
 		if _, e := os.Stat(filepath.Join(d, name)); e != nil {
 			t.Fatal(e)
 		}
@@ -101,7 +101,7 @@ func TestMinimalUI(t *testing.T) {
 	if e != nil || strings.Join(saved, " ") != "ui/components/app/page.tsx.json ui/index.json ui/styles.json" {
 		t.Fatal(saved, e)
 	}
-	b, e := os.ReadFile(filepath.Join(d, "souei-ui.html"))
+	b, e := os.ReadFile(filepath.Join(d, "souei.html"))
 	if e != nil || !strings.Contains(string(b), "app/page.tsx#Page") {
 		t.Fatal("interface HTML missing or without data", e)
 	}
@@ -197,7 +197,7 @@ func TestUIStoreDetectsMixedParts(t *testing.T) {
 	if e = os.WriteFile(part, append(b, ' '), 0600); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = store.Load(root); e == nil || !strings.Contains(e.Error(), "ui scan") {
+	if _, e = store.Load(root); e == nil || !strings.Contains(e.Error(), "souei scan") {
 		t.Fatal("accepted a part of another scan:", e)
 	}
 	if e = os.Remove(part); e != nil {

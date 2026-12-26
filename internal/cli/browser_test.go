@@ -132,7 +132,7 @@ func TestUIViewerNavigation(t *testing.T) {
 	defer cancel()
 	ctx, end := context.WithTimeout(ctx, 20*time.Second)
 	defer end()
-	if e := chromedp.Run(ctx, chromedp.Navigate("file://"+filepath.Join(out, "souei-ui.html"))); e != nil {
+	if e := chromedp.Run(ctx, chromedp.Navigate("file://"+filepath.Join(out, "souei.html")), chromedp.Evaluate(`document.getElementById('tab-btn-interface').click()`, nil)); e != nil {
 		t.Fatal(e)
 	}
 	// The page opens on "/", with the page inside the layout and the card opened around its JSX.
@@ -148,6 +148,10 @@ func TestUIViewerNavigation(t *testing.T) {
 		{"early return", `[...canvas.querySelectorAll('.node-row')].filter(r=>r.querySelector('.b-amber')).map(r=>r.querySelector('.name').textContent+' '+[...r.querySelectorAll('.b-amber')].map(b=>b.textContent).join()).join('|')`, "if !ok returns here|<p> then|<div> else"},
 		{"used by", `(()=>{tree.querySelector('[data-key="ui/card.tsx#Card"]').click();return String(info.textContent.includes('Used byapp/page.tsx#Page'))})()`, "true"},
 		{"diagnostic leads to node", `(()=>{document.querySelector('[data-tab=issues]').click();const d=[...canvas.querySelectorAll('details')].find(d=>d.textContent.startsWith('run-time condition'));d.open=true;d.ontoggle();d.querySelector('.link').click();return canvas.querySelector('.chosen .name').textContent})()`, "if !ok"},
+		// Both maps are one page: a component leads to its file, and the file back to it.
+		{"component to file", `(()=>{tree.querySelector('[data-key="ui/card.tsx#Card"]').click();info.querySelector('.link').click();return location.hash+' '+document.querySelector('.node-row.selected .name').textContent})()`, "#tree card.tsx"},
+		{"file to component", `(()=>{info.querySelector('[data-component]').click();return String(document.body.classList.contains('tab-interface'))+' '+canvas.querySelector('h2').textContent+' '+info.querySelector('h2').textContent})()`, "true ui/card.tsx#Card Card"},
+		{"same search", `(()=>{search.value='card.tsx';search.dispatchEvent(new Event('input'));const n=tree.querySelectorAll('[data-key]').length;document.getElementById('tab-btn-tree').click();return n+' '+document.querySelectorAll('#tree-root .caret').length})()`, "1 5"},
 	} {
 		var got string
 		if e := chromedp.Run(ctx, chromedp.Evaluate(c.js, &got)); e != nil || got != c.want {

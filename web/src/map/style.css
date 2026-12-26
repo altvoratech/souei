@@ -408,10 +408,10 @@ body.tab-guide main { grid-template-columns: 1fr; }
 body.tab-packages #filter-chips { display: none; }
 #packages-pane { max-width: none; }
 #packages-pane tr:has(button):hover { background: var(--panel); }
-#packages-pane button, #inspector [data-package] {
+#packages-pane button, #info [data-package] {
   font-family: var(--mono); color: var(--blue); text-align: left; overflow-wrap: anywhere;
 }
-body.tab-guide #inspector,
+body.tab-guide #info,
 body.tab-guide #filter-chips,
 body.tab-guide #search-controls { display: none; }
 .guide-pane {

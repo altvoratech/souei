@@ -15,7 +15,7 @@ import (
 	"github.com/altvoratech/souei/internal/web"
 )
 
-// WriteAll writes the optional outputs of ui scan --all: indexes, validation and previews.
+// WriteAll writes the optional outputs of scan --all: indexes, validation and previews.
 func WriteAll(g *graph.Graph, p *Page, dir string) error {
 	if e := g.Validate().Result(false); e != nil {
 		return e

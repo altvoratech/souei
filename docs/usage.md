@@ -11,7 +11,7 @@ souei scan .
 xdg-open souei/out/souei.html
 ```
 
-`scan` and `ui scan` always analyze the whole project and save to `souei/out/` at the root of the nearest Git repository, even when run from a subfolder or given one as the target. Queries find the map by the same rule. Without Git, the root is the given directory. The `xdg-open` command above assumes you are at the root.
+`scan` always analyzes the whole project and saves to `souei/out/` at the root of the nearest Git repository, even when run from a subfolder or given one as the target. Queries find the map by the same rule. Without Git, the root is the given directory. The `xdg-open` command above assumes you are at the root.
 
 During the scan, the animation shows the current step, the file counter, the elapsed time and the project. Use `NO_COLOR=1 souei scan .` to turn colors off. The animation only appears when `stderr` is an interactive terminal.
 
@@ -27,6 +27,7 @@ souei trace packages/client/src/session-html.ts packages/client/src/session-html
 souei orphans
 souei history
 souei diff
+souei diff 3 8
 ```
 
 ## What counts as a local package?
@@ -56,25 +57,27 @@ souei scan --out /tmp/app-map ~/projects/app
 souei inspect --out /tmp/app-map backend/src/editorial_backend/posts/service.py
 ```
 
-By default, `<root>/souei/out/` receives `souei.html`, `souei.json` and `history.json`. The command creates a `.gitignore` that keeps the reports out of Git in any output folder inside `<root>` (the default or `--out`), unless one already exists there. `souei.json` holds only the current map, in compact form, without duplicating `history.json`.
+By default, `<root>/souei/out/` receives `souei.html`, with the dependencies, the interface and the history; `souei.json` and `ui/`, with the data for the queries; and `souei.db`, with the history. The command creates a `.gitignore` that keeps the reports out of Git in any output folder inside `<root>` (the default or `--out`), unless one already exists there. `souei.json` holds only the current map.
 
-Versions up to 0.1.1 saved to `project-map/out/`. The first `scan`, `ui scan` or `--refresh` moves that folder to `souei/out/` and renames the reports, so the history continues. If `souei/out/` already exists, the former folder is left as it is.
+Versions up to 0.1.1 saved to `project-map/out/`. The first `scan` or `--refresh` moves that folder to `souei/out/`, renames the reports and converts `history.json` into `souei.db`, so the history continues. If `souei/out/` already exists, the former folder is left as it is.
 
 Use `--no-history` for a one-off query. Keep one output folder per project.
 
 ## Scan log
 
-`souei history` lists the scans recorded in `history.json`. The **structural hash** covers paths, roles, lines, exports, internal links and signals. The **SHA-256 content fingerprint** covers the sorted relative paths, the entry type (file or link) and the bytes of each mapped file, including binary and large files. For links, it uses the target written in the link. Date, root folder and Git are not part of the fingerprint.
+`souei history` lists the scans recorded in `souei.db`, a SQLite file. The **structural hash** covers paths, roles, lines, exports, internal links and signals. The **SHA-256 content fingerprint** covers the sorted relative paths, the entry type (file or link) and the bytes of each mapped file, including binary and large files. For links, it uses the target written in the link. Date, root folder and Git are not part of the fingerprint.
 
 Run `scan` before and after a change. If the scans show **A → B → A**, the third one gets a new number and points out the return to A. This works with manual edits, `git restore`, `checkout` and also without Git. A new commit with identical content records the change of commit. Repeating the same scan does not duplicate the record.
 
-The **History / Diff** tab keeps the detailed maps of the last 10 distinct scans and of up to 10 imported commits. In `history.json`, and in the offline data of `souei.html`, only the latest state is stored in full; earlier scans and imported commits are compacted into lossless reverse deltas and restored automatically when read. Old `history.json` files are compacted again on the next `scan`. The **Scan log** keeps identifiers, hashes, dates and notes even after those maps leave the selection. Old records without a content hash remain available for structural comparison.
+`souei.db` keeps the maps of the last 50 distinct scans and of up to 10 imported commits, with the files, routes, components and CSS tokens of each one. A file or component that did not change is stored once and shared by every version. When a map expires, what no other version uses is deleted. The log keeps identifiers, hashes, dates and notes even after that. Old records without a content hash remain available for structural comparison.
+
+The **History / Diff** tab compares the last 10 scans and the imported commits. `souei diff A B` compares any two records that still have their maps. The interface is recorded since version 0.2.0.
 
 Choose A and B on the timeline. The chart **Where the project changed** groups files by package of the current map or, outside packages, by the first folder. Search and filters affect the chart. Click a bar to limit the list to that area; click it again to undo. The project's file and line totals remain global.
 
 Saved local snapshots are immutable. A change in the detected structure or in the analyzer version, or a new `--note`, creates another record, even with the same content and commit. `--commits N` analyzes again the commits saved by an earlier version of the analyzer. Comparisons with old historical maps may show differences in detection.
 
-The log depends on `history.json` being preserved. It does not save source code, restore files or detect states that were never scanned.
+The log depends on `souei.db` being preserved. It does not save source code, restore files or detect states that were never scanned.
 
 ## Compare commits from before the first scan
 
@@ -86,7 +89,7 @@ xdg-open souei/out/souei.html
 
 `--commits N` selects 1 to 10 local commits starting at `HEAD`, following the first parent in merges. The analyzer reads the files directly from Git, without a checkout. The local scan includes uncommitted edits. In **History / Diff**, choose the base (A) and the target (B) among the imported commits and the local scans. Two commits may have the same structure.
 
-Commits are stored in `history.json`, separate from scans and notes. A normal `scan` keeps the imported selection. Repeat `--commits N` to update it: the scanner reuses compatible maps and analyzes again those that still include excluded directories, such as `.agents/`, `.claude/`, `node_modules/` or `.venv/`. The first import can take as long as several scans.
+Commits are stored in `souei.db`, separate from scans and notes. A normal `scan` keeps the imported selection. Repeat `--commits N` to update it: the scanner reuses the maps made by the same version of the analyzer. The first import can take as long as several scans.
 
 `diff --git` compares the two latest commits of the saved selection. `diff` compares the last two distinct local scans or, if there is only one scan, uses as its base the latest imported commit with different content or structure.
 

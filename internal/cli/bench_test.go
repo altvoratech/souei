@@ -27,7 +27,7 @@ func BenchmarkStore(b *testing.B) {
 	if e = files.EmitJSON(f, p); e != nil {
 		b.Fatal(e)
 	}
-	g, e := extract.Scan(r, d)
+	_, g, e := extract.Run(r, d, nil)
 	if e != nil {
 		b.Fatal(e)
 	}
@@ -71,7 +71,7 @@ func BenchmarkUIScan(b *testing.B) {
 	root := testkit.Dir(b, uitest.Sample(b, "overlay"))
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, e := extract.Scan(root, ""); e != nil {
+		if _, _, e := extract.Run(root, "", nil); e != nil {
 			b.Fatal(e)
 		}
 	}

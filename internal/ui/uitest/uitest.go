@@ -18,7 +18,7 @@ var samples embed.FS
 // Graph scans a project made of files.
 func Graph(t testing.TB, files map[string]string) *graph.Graph {
 	t.Helper()
-	g, e := extract.Scan(testkit.Dir(t, files), "")
+	_, g, e := extract.Run(testkit.Dir(t, files), "", nil)
 	if e != nil {
 		t.Fatal(e)
 	}

@@ -42,7 +42,7 @@ func (a Structure) Equal(b Structure) bool {
 // Structure is what the history keeps of a file, including
 // route, directive, orphan and reach from maps produced by newer analyzers.
 type Structure struct {
-	Role      string   `json:"role"`
+	Role      string   `json:"role,omitempty"`
 	Route     string   `json:"route,omitempty"`
 	Directive string   `json:"directive,omitempty"`
 	Orphan    bool     `json:"orphan,omitempty"`
@@ -55,12 +55,14 @@ type Structure struct {
 	LFDigest  string   `json:"lfDigest,omitempty"`
 }
 
-// Snapshot is the structure of the project in one scan or commit.
+// Snapshot is the structure of the project, and of its interface, in one scan or commit.
 type Snapshot struct {
 	Stamp
 	Analyzer int                  `json:"analyzer,omitempty"`
 	Totals   project.Totals       `json:"totals"`
 	Files    map[string]Structure `json:"files,omitempty"`
+	// Interface is nil in versions saved up to 0.1.1.
+	Interface project.Interface `json:"interface,omitempty"`
 }
 
 // History keeps the last detailed versions and a journal of every visit.
@@ -69,10 +71,10 @@ type History struct {
 	Commits   []Snapshot `json:"commits,omitempty"`
 	Journal   []Stamp    `json:"journal,omitempty"`
 	Status    string     `json:"status"`
-	needsSave bool
 }
 
-const analyzerVersion = 1
+// analyzerVersion changes when the same content gives a different map.
+const analyzerVersion = 2
 
 func nonEmpty(items []string) []string {
 	if len(items) == 0 {
@@ -82,11 +84,11 @@ func nonEmpty(items []string) []string {
 }
 
 // Of reduces a map to what the history keeps of each version.
-func Of(p *project.Project) (Snapshot, error) {
+func Of(p *project.Project, interfaces project.Interface) (Snapshot, error) {
 	s := Snapshot{
 		Analyzer: analyzerVersion,
 		Stamp:    Stamp{Timestamp: p.Meta.GeneratedAt, Commit: p.Meta.Commit, ContentHash: p.Meta.ContentHash},
-		Totals:   p.Meta.Totals, Files: map[string]Structure{},
+		Totals:   p.Meta.Totals, Files: map[string]Structure{}, Interface: interfaces,
 	}
 	for k, f := range p.Files {
 		s.Files[k] = Structure{Role: f.Role, Lines: f.Lines, Exports: nonEmpty(f.Exports), Imports: nonEmpty(f.Imports), Signals: nonEmpty(f.Signals)}

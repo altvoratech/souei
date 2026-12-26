@@ -90,7 +90,7 @@ func TestCapBytes(t *testing.T) {
 
 func TestUISearchAndRead(t *testing.T) {
 	root, out := uitest.Project(t)
-	g, e := extract.Scan(root, out)
+	_, g, e := extract.Run(root, out, nil)
 	if e != nil {
 		t.Fatal(e)
 	}

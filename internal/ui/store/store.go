@@ -146,7 +146,7 @@ func removeLegacyManifest(name string) error {
 func Load(name string) (*graph.Graph, error) {
 	g, e := loadParts(Locate(name))
 	if e != nil {
-		return nil, fmt.Errorf("%w (run souei ui scan .)", e)
+		return nil, fmt.Errorf("%w (run souei scan .)", e)
 	}
 	for route, keys := range g.Routes {
 		for _, k := range keys {

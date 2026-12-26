@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,7 +15,8 @@ import (
 	"github.com/altvoratech/souei/internal/history"
 	"github.com/altvoratech/souei/internal/progress"
 	"github.com/altvoratech/souei/internal/project"
-	"github.com/altvoratech/souei/internal/scan"
+	"github.com/altvoratech/souei/internal/ui/page"
+	"github.com/altvoratech/souei/internal/ui/store"
 	"github.com/altvoratech/souei/internal/web"
 )
 
@@ -25,6 +25,7 @@ type coreOptions struct {
 	input, root, note, page          string
 	refresh, stdout, all, gitDiff    bool
 	noHistory                        bool
+	ui                               bool // Asked through "souei ui".
 	commits                          int
 	args                             []string
 	dir, dest, jsonPath, historyPath string
@@ -95,7 +96,11 @@ func (o *coreOptions) check() error {
 		if len(o.args) == 1 {
 			o.root = o.args[0]
 		}
-	case "diff", "orphans", "history":
+	case "diff":
+		if want = 0; len(o.args) > 0 && !o.gitDiff {
+			want = 2
+		}
+	case "orphans", "history":
 		want = 0
 	case "inspect", "deps", "impact":
 		want = 1
@@ -152,13 +157,24 @@ func runCore(cmd string, args []string) error {
 		return o.scan()
 	}
 	if o.refresh {
-		if err := o.updateMap(); err != nil {
+		if err := o.analysis().run(nil); err != nil {
 			return err
 		}
 	}
 	switch cmd {
 	case "diff":
-		return history.PrintDiff(o.historyPath, o.gitDiff)
+		if len(o.args) == 0 {
+			return history.PrintDiff(o.historyPath, o.gitDiff)
+		}
+		var ids [2]int
+		for i, arg := range o.args {
+			id, err := strconv.Atoi(strings.TrimPrefix(arg, "#"))
+			if err != nil {
+				return fmt.Errorf("%s is not a record. See souei history", arg)
+			}
+			ids[i] = id
+		}
+		return history.PrintRecords(o.historyPath, ids[0], ids[1])
 	case "history":
 		return history.Print(o.historyPath)
 	}
@@ -204,37 +220,34 @@ func runCore(cmd string, args []string) error {
 
 func (o *coreOptions) target(i int) string { return filepath.ToSlash(filepath.Clean(o.args[i])) }
 
+func (o *coreOptions) analysis() *analysis {
+	return &analysis{root: o.dir, out: o.dest, note: o.note, commits: o.commits, noHistory: o.noHistory, ui: o.ui}
+}
+
 func (o *coreOptions) scan() error {
 	status := progress.Start(filepath.Base(o.dir))
 	defer status.Stop()
-	p, err := scan.Run(o.dir, o.dest, status)
-	if err != nil {
+	a := o.analysis()
+	if err := a.run(status); err != nil {
 		return err
 	}
-	if o.commits > 0 && p.Meta.Commit == "" {
-		return errors.New("--commits requires a Git repository with at least one local commit")
-	}
-	if err := files.PrepareReports(o.dir, o.dest); err != nil {
+	if err := writePage(o.htmlPath(), a.project, a.graph, a.history); err != nil {
 		return err
 	}
-	h, err := history.Update(p, o.historyPath, o.note, o.noHistory, o.commits, status)
-	if err != nil {
-		return err
-	}
-	data, err := json.Marshal(p)
-	if err != nil {
-		return err
-	}
-	if err := files.Write(o.jsonPath, data); err != nil {
-		return err
-	}
-	if err := web.Render(o.htmlPath(), web.Viewer, history.Document{Project: p, History: h}, web.Fingerprint(p)); err != nil {
-		return err
+	if o.all {
+		doc, err := page.New(a.graph, "", "")
+		if err != nil {
+			return err
+		}
+		if err := page.WriteAll(a.graph, doc, o.dest); err != nil {
+			return err
+		}
 	}
 	status.Stop()
+	p := a.project
 	fmt.Printf("Content SHA-256: %.12s", p.Meta.ContentHash)
-	if h != nil {
-		last := h.Snapshots[len(h.Snapshots)-1]
+	if a.history != nil {
+		last := a.history.Snapshots[len(a.history.Snapshots)-1]
 		fmt.Printf(" · record #%d", last.ID)
 		if last.ReturnTo > 0 {
 			fmt.Printf(" · return to the content of #%d", last.ReturnTo)
@@ -242,25 +255,14 @@ func (o *coreOptions) scan() error {
 	}
 	fmt.Println()
 	if o.commits > 0 {
-		fmt.Printf("History / Diff · Git commits: %d · local scans: %d\n", len(h.Commits), len(h.Snapshots))
+		fmt.Printf("History / Diff · Git commits: %d · local scans: %d\n", len(a.history.Commits), len(a.history.Snapshots))
 	}
-	fmt.Printf("%s · packages: %d · files: %d · lines: %d · unresolved local imports: %d\n%s\n%s\n", p.Meta.Project, len(p.Workspaces), p.Meta.Totals.Files, p.Meta.Totals.Lines, p.Meta.Totals.Unresolved, o.htmlPath(), o.jsonPath)
+	fmt.Printf("%s · packages: %d · files: %d · lines: %d · unresolved local imports: %d\n", p.Meta.Project, len(p.Workspaces), p.Meta.Totals.Files, p.Meta.Totals.Lines, p.Meta.Totals.Unresolved)
+	if hasInterface(a.graph) {
+		fmt.Printf("Interface · routes: %d · components: %d\n", len(a.graph.Routes), len(a.graph.Components))
+	}
+	fmt.Printf("%s\n%s\n", o.htmlPath(), o.jsonPath)
 	return nil
-}
-
-// updateMap refreshes the saved map and history before a query, without the page.
-func (o *coreOptions) updateMap() error {
-	p, err := scan.Run(o.dir, o.dest, nil)
-	if err != nil {
-		return err
-	}
-	if err := files.PrepareReports(o.dir, o.dest); err != nil {
-		return err
-	}
-	if _, err := history.Update(p, o.historyPath, "", o.noHistory, 0, nil); err != nil {
-		return err
-	}
-	return files.EmitJSON(o.jsonPath, p)
 }
 
 func (o *coreOptions) export(p *project.Project) error {
@@ -275,7 +277,11 @@ func (o *coreOptions) export(p *project.Project) error {
 	if o.stdout {
 		dest = ""
 	}
-	return web.Render(dest, web.Viewer, history.Document{Project: p, History: h}, web.Fingerprint(p))
+	g, err := store.Load(store.IndexPath(filepath.Dir(o.jsonPath)))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return writePage(dest, p, g, h)
 }
 
 func showTrace(p *project.Project, start, end string) error {

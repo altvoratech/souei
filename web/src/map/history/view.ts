@@ -1,5 +1,5 @@
 import { byId, escapeHtml, plural } from '../../shared/dom.ts';
-import { inspectFile } from '../file.ts';
+import { inspectFile, showInterface } from '../file.ts';
 import { activeFilter, clearFilters, isFiltering, matches, query } from '../filters.ts';
 import { project } from '../project.ts';
 import { state } from '../state.ts';
@@ -7,6 +7,7 @@ import type { FileStructure, SourceFile, Stamp } from '../types.ts';
 import { areaOf, areasHtml, hasArea } from './areas.ts';
 import { changesHtml, signed } from './changes.ts';
 import { compareVersions, count, filterDiff, type Diff } from './diff.ts';
+import { interfaceHtml } from './interface.ts';
 import { base, commits, current, head, scans, shortDate, versionLabel, versions } from './versions.ts';
 
 /** Versions being compared, and the area that filters the list. */
@@ -45,6 +46,13 @@ function matchesSaved(path: string, file: FileStructure, version: number): boole
   };
   if (!activeFilter().match(known)) return false;
   return [path, role, route, ...exports, ...importsInternal, ...signals].join(' ').toLowerCase().includes(query());
+}
+
+/** The interface follows the search and the area. The other filters are about files. */
+function keepElement(key: string): boolean {
+  if (state.filter !== 'all' || !key.toLowerCase().includes(query())) return false;
+  const file = /^(?!\/).+?\.\w+(?=[# ])/.exec(key)?.[0];
+  return !chosen.area || (file !== undefined && areaOf(file) === chosen.area);
 }
 
 function banner(content: string, cls = ''): string {
@@ -173,7 +181,7 @@ function notes(shown: number, total: number): { before: string; after: string } 
 
 function inspectSaved(path: string, file: FileStructure, version: number): void {
   const { directive, exports = [], importsInternal = [] } = file;
-  byId('inspector').innerHTML =
+  byId('info').innerHTML =
     `<div class="detail-title">${escapeHtml(path)}</div><div class="pill-list">` +
     `<span class="badge b-gated">${escapeHtml(versionLabel(version))}</span>` +
     `<span class="badge b-server">${escapeHtml(file.role)}</span>` +
@@ -227,6 +235,7 @@ function bind(pane: HTMLElement): void {
       inspectSaved(histPath, versions[chosen.b].files[histPath], chosen.b);
     }
   });
+  onClick('[data-interface]', ({ interface: key = '' }) => showInterface(key));
   onClick('[data-hist-removed]', ({ histRemoved = '' }) => {
     inspectSaved(histRemoved, versions[chosen.a].files[histRemoved], chosen.a);
   });
@@ -256,7 +265,7 @@ export function renderHistory(): void {
     timelineHtml() +
     summaryHtml(diff) +
     areasHtml(visible, chosen.area) +
-    `<div class="hist-diff">${before}${changesHtml(diff)}${after}</div>`;
+    `<div class="hist-diff">${before}${changesHtml(diff)}${interfaceHtml(versions[chosen.a], versions[chosen.b], chosen.b === current, keepElement)}${after}</div>`;
   pane.querySelector('.hist-timeline')?.scrollTo({ left: timelineScroll });
   pane.querySelector('.changes-list')?.scrollTo({ top: areasScroll });
   bind(pane);

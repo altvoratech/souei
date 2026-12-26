@@ -2,10 +2,10 @@
 
 [← Souei](../README.md)
 
-The `ui` queries read the last saved map. To update it, run `ui scan` or use `--refresh`. Tree-sitter identifies JSX/TSX, instances, props, conditions and App Router routes. Regions and composition are inferences, not measurements. Each CSS rule keeps its position and the conditions around it, such as `@media` and `@supports`. The original classes stay in the props; the extractor covers a subset of Tailwind and CSS, without simulating the cascade. Dynamic expressions, indirect components and data-dependent layouts may stay unresolved.
+The `ui` queries read the last saved map. To update it, run `souei scan` or use `--refresh`. `souei ui scan` is the same command: one scan maps the dependencies and the interface. Tree-sitter identifies JSX/TSX, instances, props, conditions and App Router routes. Regions and composition are inferences, not measurements. Each CSS rule keeps its position and the conditions around it, such as `@media` and `@supports`. The original classes stay in the props; the extractor covers a subset of Tailwind and CSS, without simulating the cascade. Dynamic expressions, indirect components and data-dependent layouts may stay unresolved.
 
 ```sh
-souei ui scan .
+souei scan .
 souei ui routes
 souei ui search "save button"
 souei ui read HomeContent
@@ -21,10 +21,10 @@ souei ui diff --reference ../original --target . --route /
 
 ## Generated files
 
-- `scan` generates the HTML, the JSON map and the history. `export` rebuilds the HTML from the saved map, without analyzing the project again.
-- `ui scan` generates `souei/out/souei-ui.html` and the map in `souei/out/ui/`: `index.json` (routes, assets and, per file, the components with their lines and dependencies), `components/<file>.json` (the tree of each source file) and `styles.json`. To find something, read the index and open only the part you need, or use `ui search` and `ui read`. The index stores the hash of each part: if they do not come from the same scan, the query asks for a new `ui scan`. `ui scan . --all` adds indexes, a validation report and static previews, without a browser.
-- Use `--input file.json` to query without analyzing the source again. For `ui diff` and `ui check`, the projects need a saved `ui scan`. For custom outputs, pass the path of `ui/index.json`.
-- `--root DIR` locates code and assets. Maps in the old format (`ui/manifest.json`) need a new `ui scan`, which removes that file. The context budget is in characters (0 disables it). Review the data before sharing it.
+- `scan` generates the page, the maps and the history. `export` rebuilds the page from the saved maps, without analyzing the project again.
+- The interface map is in `souei/out/ui/`: `index.json` (routes, assets and, per file, the components with their lines and dependencies), `components/<file>.json` (the tree of each source file) and `styles.json`. To find something, read the index and open only the part you need, or use `ui search` and `ui read`. The index stores the hash of each part: if they do not come from the same scan, the query asks for a new scan. `scan --all .` adds indexes, a validation report and static previews, without a browser.
+- Use `--input file.json` to query without analyzing the source again. For `ui diff` and `ui check`, the projects need a saved scan. For custom outputs, pass the path of `ui/index.json`.
+- `--root DIR` locates code and assets. Maps in the old format (`ui/manifest.json`) need a new scan, which removes that file. The context budget is in characters (0 disables it). Review the data before sharing it.
 
 ```sh
 souei ui indexes --routes --components
@@ -32,8 +32,6 @@ souei ui tokens
 souei ui assets / --region hero
 souei ui validate --strict
 souei ui validate --format html
-souei ui export
-xdg-open souei/out/souei-ui.html
 souei ui export --route / --region hero --portable --include-source --out hero.html
 souei ui export --stdout > interface.html
 souei ui preview / --mode wireframe
@@ -41,7 +39,7 @@ souei ui preview / --mode reconstructed --embed-assets
 souei ui export --reference ../original --target . --route /
 ```
 
-The interface page opens each route with its components expanded in place, inside the layouts.
+The **Interface** tab of `souei.html` opens each route with its components expanded in place, inside the layouts. The inspector leads from a component to its file and from a file to its components. `ui export` writes the interface, or part of it, to a page of its own.
 
 - **Structure** shows the tree, and **Blocks** a sketch of the boxes. Search looks in names, text, classes and files.
 - **Diagnostics** separates problems from the limits of static analysis.

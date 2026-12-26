@@ -9,6 +9,8 @@ import (
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 
+	"github.com/altvoratech/souei/internal/progress"
+	"github.com/altvoratech/souei/internal/project"
 	"github.com/altvoratech/souei/internal/scan"
 	"github.com/altvoratech/souei/internal/ui/css"
 	"github.com/altvoratech/souei/internal/ui/graph"
@@ -46,23 +48,38 @@ func (x *extractor) Import(file, spec, target string) {
 	}
 }
 
-// Scan analyzes root and returns its interface. Files under out, if any, are
-// its own reports and are skipped.
-func Scan(root, out string) (*graph.Graph, error) {
+// Run analyzes the project at root once and returns both of its maps. Files under out,
+// if any, are its own reports and are skipped.
+func Run(root, out string, status *progress.Progress) (*project.Project, *graph.Graph, error) {
 	root, e := filepath.Abs(root)
 	if e != nil {
-		return nil, e
+		return nil, nil, e
 	}
 	if out != "" {
 		if out, e = filepath.Abs(out); e != nil {
-			return nil, e
+			return nil, nil, e
 		}
 	}
 	x := newExtractor()
-	p, e := scan.RunWith(root, out, nil, x)
+	p, e := scan.RunWith(root, out, status, x)
 	if e != nil {
-		return nil, e
+		return nil, nil, e
 	}
+	return p, x.finish(p), nil
+}
+
+// Commit is Run for a commit, read from Git without a checkout.
+func Commit(root, out, id, date string) (*project.Project, *graph.Graph, error) {
+	x := newExtractor()
+	p, e := scan.Commit(root, out, id, date, x)
+	if e != nil {
+		return nil, nil, e
+	}
+	return p, x.finish(p), nil
+}
+
+// finish connects what the pass over the files collected.
+func (x *extractor) finish(p *project.Project) *graph.Graph {
 	g := x.graph
 	x.resources(p)
 	g.Sources = graph.Map{}
@@ -79,5 +96,5 @@ func Scan(root, out string) (*graph.Graph, error) {
 	}
 	x.link()
 	x.routes()
-	return g, nil
+	return g
 }

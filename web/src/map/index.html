@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; script-src 'nonce-souei'" />
   <title>Souei</title>
   <style>{{STYLE}}</style>
 </head>
@@ -12,14 +13,14 @@
     <div class="header-top">
       <div class="header-title-wrap">
         <div>
-          <h1 id="project-title">Dependency map</h1>
-
+          <h1 id="project-title">Souei</h1>
           <div class="meta-line" id="project-meta"></div>
         </div>
         <div class="tabs" role="tablist" aria-label="View">
           <button type="button" class="tab-btn" id="tab-btn-packages" data-tab="packages" role="tab" aria-selected="false">Packages</button>
           <button type="button" class="tab-btn active" id="tab-btn-tree" data-tab="tree" role="tab" aria-selected="true">Directory tree</button>
           <button type="button" class="tab-btn" id="tab-btn-mindmap" data-tab="mindmap" role="tab" aria-selected="false">Mind map</button>
+          <button type="button" class="tab-btn" id="tab-btn-interface" data-tab="interface" role="tab" aria-selected="false">Interface</button>
           <button type="button" class="tab-btn" id="tab-btn-trace" data-tab="trace" role="tab" aria-selected="false">Trace</button>
           <button type="button" class="tab-btn" id="tab-btn-history" data-tab="history" role="tab" aria-selected="false">History / Diff</button>
           <button type="button" class="tab-btn" id="tab-btn-guide" data-tab="guide" role="tab" aria-selected="false">Guide</button>
@@ -31,9 +32,10 @@
       </div>
     </div>
     <div class="controls" id="search-controls">
-      <input type="search" id="search-input" placeholder="Search packages, files, exports or imports (e.g. session-html, @opencode/client)…" />
+      <input type="search" id="search" placeholder="Search packages, files, exports or imports (e.g. header.tsx, @scope/ui)…" />
     </div>
     <div class="chips" id="filter-chips"></div>
+    <div class="chips" id="scope"></div>
   </header>
 
   <main>
@@ -80,6 +82,14 @@
       </div>
     </section>
 
+    <section class="hidden" id="interface-pane">
+      <div id="tree" aria-label="Routes and components"></div>
+      <div class="interface-view">
+        <nav id="tabs" aria-label="Interface view"></nav>
+        <article id="canvas"></article>
+      </div>
+    </section>
+
     <section id="trace-pane" class="hidden">
       <h2>How are these files connected?</h2>
       <p>Follow the shortest path from the consumer to the resource it uses. Click a step to inspect the file.</p>
@@ -99,7 +109,7 @@
 
     <section class="guide-pane hidden" id="guide-pane">
       <h2>What it is for</h2>
-      <p>Explore the local dependencies of the project, its entry points and the history of its structure. The map works offline and reflects the last scan.</p>
+      <p>Explore the dependencies of the project, its React and Next.js interface and the history of both. The map works offline and reflects the last scan.</p>
 
       <h2>Commands</h2>
       <table>
@@ -110,9 +120,11 @@
         <tr><td><code>souei impact packages/posts</code></td><td>Shows direct consumers and path references.</td></tr>
         <tr><td><code>souei deps --all packages/cli</code></td><td>Lists direct and transitive dependencies.</td></tr>
         <tr><td><code>souei trace src/app.ts src/lib.ts</code></td><td>Shows a shortest chain of dependencies from source to destination.</td></tr>
-        <tr><td><code>souei inspect packages/client/src/session-html.ts</code></td><td>Shows the data of a file or package.</td></tr>
+        <tr><td><code>souei inspect src/app.ts</code></td><td>Shows the data of a file or package.</td></tr>
+        <tr><td><code>souei ui search "sign in"</code></td><td>Finds components by name, tag, text or class.</td></tr>
+        <tr><td><code>souei ui read Header</code></td><td>Shows the structure of a component as text.</td></tr>
         <tr><td><code>--no-history</code></td><td>Generates the map without recording a snapshot.</td></tr>
-        <tr><td><code>souei diff</code></td><td>Compares the current scan with the last different scan or, without one, with the last different imported commit. Use <code>diff --git</code> to compare the last two imported commits.</td></tr>
+        <tr><td><code>souei diff</code></td><td>Compares the current scan with the last different scan or, without one, with the last different imported commit. Use <code>diff 3 8</code> for two records of the log and <code>diff --git</code> for the last two imported commits.</td></tr>
       </table>
 
       <h2>The tabs</h2>
@@ -121,6 +133,7 @@
         <tr><td>Directory tree</td><td>Browse the project. Each file shows its role, badges, lines and <code>↑N</code> (how many files import it).</td></tr>
         <tr><td>Mind map · Structure</td><td>See the folders as branches, with zoom and drag.</td></tr>
         <tr><td>Mind map · Connections</td><td>Choose a file and see who uses it (left) and what it imports (right).</td></tr>
+        <tr><td>Interface</td><td>Open a route or component to see what it renders, with its blocks, styles, assets and diagnostics. The inspector links it to its file.</td></tr>
         <tr><td>Trace</td><td>Choose two paths or use the buttons in the inspector. Read, entry and generation links are inferred statically. The graph does not represent an execution.</td></tr>
         <tr><td>History / Diff</td><td>Choose A and B on the timeline. Click the bars to filter by package or folder. To compare since the last commit, run <code>souei scan --commits 1 .</code> and select <strong>HEAD × Current</strong>.</td></tr>
       </table>
@@ -132,16 +145,16 @@
       <ul>
         <li>Dynamic imports through strings (<code>importlib</code>, dynamic registration or paths built at run time) do not appear in the static graph.</li>
         <li>The graph includes types and every variant of conditional imports; not all of them run together.</li>
-        <li>Compare up to 10 local scans and 10 imported commits. The scan log keeps the hashes of older versions, without storing the code. Only scanned states enter the log.</li>
+        <li>This page compares the last 10 scans and up to 10 imported commits. <code>souei diff</code> reaches the last 50 scans, and the scan log keeps the hashes of every one. The code itself is never stored.</li>
       </ul>
     </section>
 
-    <aside id="inspector">
+    <aside id="info">
       <p class="empty">Click any directory or file in the tree or in the mind map to see its exports, its imports and who depends on it.</p>
     </aside>
   </main>
 
   <script id="souei-data" type="application/json">{{MAP_DATA}}</script>
-  <script>{{SCRIPT}}</script>
+  <script nonce="souei">{{SCRIPT}}</script>
 </body>
 </html>

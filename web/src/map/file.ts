@@ -1,3 +1,5 @@
+import { go } from '../interface/navigation.ts';
+import { index } from '../interface/page.ts';
 import { byId, escapeHtml, plural } from '../shared/dom.ts';
 import { clearFilters } from './filters.ts';
 import { focusConnections } from './mindmap/focus.ts';
@@ -29,10 +31,29 @@ function links(paths: string[], empty: string, edge: (path: string) => string): 
   return `<ul class="link-list">${items.join('')}</ul>`;
 }
 
+/** Components that a file declares, with the routes that show them. */
+function interfaceSection(path: string): string {
+  const keys = index.components.filter((key) => key.startsWith(`${path}#`));
+  if (!keys.length) return '';
+  const items = keys.map((key) => {
+    const routes = index.routesOf.get(key) ?? [];
+    return `<li><button type="button" class="file-jump" data-component="${escapeHtml(key)}">
+            ${routes.length ? `<span class="edge-label">${escapeHtml(routes.join(' · '))}</span>` : ''}→ ${escapeHtml(key.slice(path.length + 1))}</button></li>`;
+  });
+  return section(`Interface (${keys.length})`, `<ul class="link-list">${items.join('')}</ul>`);
+}
+
+/** Opens a route or component in the interface tab. */
+export function showInterface(key: string): void {
+  clearFilters();
+  go(key);
+  if (state.tab !== 'interface') openTab('interface', false);
+}
+
 /** Shows a file in the side panel. */
 export function inspectFile(file: SourceFile): void {
   const { path, importedBy, importsInternal, importsUnresolved, importsExternal } = file;
-  const aside = byId('inspector');
+  const aside = byId('info');
   aside.scrollTop = 0;
   aside.innerHTML =
     `<div class="detail-title">${escapeHtml(path)}</div>` +
@@ -44,6 +65,7 @@ export function inspectFile(file: SourceFile): void {
     (state.tab === 'tree' ? '' : '<button type="button" id="btn-inspect-tree">Show in the tree</button>') +
     '</div>' +
     (file.workspace ? section('Package', escapeHtml(project.workspaces[file.workspace].name)) : '') +
+    interfaceSection(path) +
     section('Detected signals', pills(file.signals, 'b-signal', 'No special signals')) +
     section('Exports', pills(file.exports, 'b-accent', 'No exports identified')) +
     section(
@@ -64,6 +86,9 @@ export function inspectFile(file: SourceFile): void {
   }
   for (const b of aside.querySelectorAll<HTMLElement>('[data-jump]')) {
     b.onclick = () => jumpToFile(b.dataset.jump ?? '');
+  }
+  for (const b of aside.querySelectorAll<HTMLElement>('[data-component]')) {
+    b.onclick = () => showInterface(b.dataset.component ?? '');
   }
   byId('btn-inspect-conn').onclick = () => showConnections(path);
   const reveal = aside.querySelector<HTMLElement>('#btn-inspect-tree');

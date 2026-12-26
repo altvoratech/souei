@@ -129,6 +129,269 @@
       ]
     }
   },
+  "interface": {
+    "Graph": {
+      "Version": 3,
+      "Components": {
+        "app/layout.tsx#Layout": {
+          "Tag": "Layout",
+          "Kind": "component",
+          "File": "app/layout.tsx",
+          "At": [
+            1,
+            40,
+            1,
+            104
+          ],
+          "Children": [
+            {
+              "Tag": "body",
+              "Kind": "element",
+              "At": [
+                1,
+                79,
+                1,
+                102
+              ],
+              "Children": [
+                {
+                  "Tag": "jsx_expression",
+                  "Kind": "expression",
+                  "At": [
+                    1,
+                    85,
+                    1,
+                    95
+                  ],
+                  "Expression": "{children}"
+                }
+              ]
+            }
+          ]
+        },
+        "app/page.tsx#Page": {
+          "Tag": "Page",
+          "Kind": "component",
+          "File": "app/page.tsx",
+          "At": [
+            1,
+            92,
+            1,
+            282
+          ],
+          "Children": [
+            {
+              "Tag": "if_statement",
+              "Kind": "condition",
+              "At": [
+                1,
+                126,
+                1,
+                150
+              ],
+              "Props": {
+                "return": "null"
+              },
+              "Expression": "!ready"
+            },
+            {
+              "Tag": "main",
+              "Kind": "element",
+              "At": [
+                1,
+                158,
+                1,
+                280
+              ],
+              "Props": {
+                "className": "grid"
+              },
+              "Style": {
+                "display": "grid"
+              },
+              "InferredRegion": "main",
+              "Children": [
+                {
+                  "Tag": "h1",
+                  "Kind": "element",
+                  "At": [
+                    1,
+                    181,
+                    1,
+                    194
+                  ],
+                  "Children": [
+                    {
+                      "Tag": "jsx_text",
+                      "Kind": "text",
+                      "At": [
+                        1,
+                        185,
+                        1,
+                        189
+                      ],
+                      "Expression": "Olá"
+                    }
+                  ]
+                },
+                {
+                  "Tag": "img",
+                  "Kind": "element",
+                  "At": [
+                    1,
+                    194,
+                    1,
+                    227
+                  ],
+                  "Props": {
+                    "alt": "",
+                    "src": "/ausente.png"
+                  }
+                },
+                {
+                  "Tag": "jsx_expression",
+                  "Kind": "expression",
+                  "At": [
+                    1,
+                    227,
+                    1,
+                    273
+                  ],
+                  "Expression": "{items.map(i =\u003e \u003cButton key={i}\u003e{i}\u003c/Button\u003e)}",
+                  "Children": [
+                    {
+                      "Tag": "Button",
+                      "Kind": "instance",
+                      "At": [
+                        1,
+                        243,
+                        1,
+                        271
+                      ],
+                      "Props": {
+                        "key": "{i}"
+                      },
+                      "Target": "packages/ui/src/button.tsx#Button",
+                      "Children": [
+                        {
+                          "Tag": "jsx_expression",
+                          "Kind": "expression",
+                          "At": [
+                            1,
+                            259,
+                            1,
+                            262
+                          ],
+                          "Expression": "{i}"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "packages/ui/src/button.tsx#Button": {
+          "Tag": "Button",
+          "Kind": "component",
+          "File": "packages/ui/src/button.tsx",
+          "At": [
+            1,
+            39,
+            1,
+            123
+          ],
+          "Children": [
+            {
+              "Tag": "button",
+              "Kind": "element",
+              "At": [
+                1,
+                78,
+                1,
+                121
+              ],
+              "Props": {
+                "className": "p-4"
+              },
+              "Style": {
+                "padding": "utility:p-4"
+              },
+              "Children": [
+                {
+                  "Tag": "jsx_expression",
+                  "Kind": "expression",
+                  "At": [
+                    1,
+                    102,
+                    1,
+                    112
+                  ],
+                  "Expression": "{children}"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "Routes": {
+        "/": [
+          "app/layout.tsx#Layout",
+          "app/page.tsx#Page"
+        ]
+      },
+      "CSS": [
+        {
+          "File": "app/globals.css",
+          "Line": 1,
+          "Selector": ":root",
+          "Rules": {
+            "--cor": "#0f766e"
+          }
+        },
+        {
+          "File": "app/globals.css",
+          "Line": 2,
+          "Context": [
+            "@media (min-width: 768px)"
+          ],
+          "Selector": ".grade",
+          "Rules": {
+            "--cor": "red"
+          }
+        }
+      ],
+      "Assets": {
+        "app/page.tsx → /ausente.png": "missing: public/ausente.png"
+      },
+      "Warnings": null,
+      "Sources": {
+        "app/layout.tsx": "32c04d3395cece0ef622d3ccafed1e89c98886a12e305c77b202e878c4f30528",
+        "app/page.tsx": "6a2ebca13525fc80177e6e7b19dade90e57eb914bda21e56eb3e0932091ff596",
+        "packages/ui/src/button.tsx": "fdae845023da349d5d6f3a2d3b89f18c3b2b1f50eaa9e49d27ce0c0d14b505ef"
+      }
+    },
+    "Issues": [
+      {
+        "Level": "UNRESOLVED",
+        "At": "app/page.tsx:1:126",
+        "Message": "run-time condition"
+      },
+      {
+        "Level": "WARNING",
+        "At": "app/page.tsx → /ausente.png",
+        "Message": "missing: public/ausente.png"
+      }
+    ],
+    "Hash": "f1c707e67fc6b8165d805f6403f88a82830d274a81a849300354400324b595b6",
+    "Images": {},
+    "Code": {},
+    "Shots": {},
+    "Other": null,
+    "Diff": null,
+    "Mode": ""
+  },
   "history": {
     "snapshots": [
       {
@@ -138,82 +401,91 @@
         "note": "amostra",
         "timestamp": "2026-01-02T03:04:05Z",
         "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
-        "analyzer": 1,
+        "analyzer": 2,
         "totals": {
           "files": 9,
           "bytes": 956,
           "lines": 10,
           "unresolved": 1
         },
+        "current": true,
         "files": {
           "README.md": {
-            "role": "docs",
-            "lines": 1,
-            "digest": "ae930d477cc586a9cb4f4d18f163d8ec439ed6d30b6f3b4b6d35a54b89eccf7e"
+            "lines": 0,
+            "digest": "ae930d477cc586a9"
           },
           "app/globals.css": {
-            "role": "styles",
-            "lines": 2,
-            "digest": "8c18a0bd8da8977687a2f188b9393e5905a45139a43bc55d979abcd3552111b8"
+            "lines": 0,
+            "digest": "8c18a0bd8da89776"
           },
           "app/layout.tsx": {
-            "role": "component",
-            "lines": 1,
-            "exports": [
-              "Layout",
-              "default"
-            ],
-            "importsInternal": [
-              "app/globals.css"
-            ],
-            "digest": "32c04d3395cece0ef622d3ccafed1e89c98886a12e305c77b202e878c4f30528"
+            "lines": 0,
+            "digest": "32c04d3395cece0e"
           },
           "app/page.tsx": {
-            "role": "route-page",
-            "lines": 1,
-            "exports": [
-              "Page",
-              "default"
-            ],
-            "importsInternal": [
-              "packages/ui/src/button.tsx"
-            ],
-            "digest": "6a2ebca13525fc80177e6e7b19dade90e57eb914bda21e56eb3e0932091ff596"
+            "lines": 0,
+            "digest": "6a2ebca13525fc80"
           },
           "package.json": {
-            "role": "config",
-            "lines": 1,
-            "digest": "a6e6224d6b03cd6ce833210d57015fd8d19469a592954f0c5d91fea2401d769f"
+            "lines": 0,
+            "digest": "a6e6224d6b03cd6c"
           },
           "packages/ui/package.json": {
-            "role": "config",
-            "lines": 1,
-            "digest": "2b0141a561edab18773fbb812602c1866b272dbf83874f96a09d44aacbe4f29f"
+            "lines": 0,
+            "digest": "2b0141a561edab18"
           },
           "packages/ui/src/button.tsx": {
-            "role": "component",
-            "lines": 1,
-            "exports": [
-              "Button"
-            ],
-            "signals": [
-              "entry point"
-            ],
-            "digest": "fdae845023da349d5d6f3a2d3b89f18c3b2b1f50eaa9e49d27ce0c0d14b505ef"
+            "lines": 0,
+            "digest": "fdae845023da349d"
           },
           "scripts/build.ts": {
-            "role": "script",
-            "lines": 1,
-            "importsInternal": [
-              "app/globals.css",
-              "app/page.tsx"
-            ],
-            "digest": "d68436328caacc95629ee68f2300302c093a3ad55a5af9d9c06ad5c7d2d6327b"
+            "lines": 0,
+            "digest": "d68436328caacc95"
           },
           "tsconfig.json": {
-            "role": "config",
-            "lines": 1,
-            "digest": "f862bce25cc9093ba254660857ad4dbcb0dede4b16d679ef0cf2d26e5afb9cbd"
+            "lines": 0,
+            "digest": "f862bce25cc9093b"
+          }
+        },
+        "interface": {
+          "elements": {
+            "/": {
+              "kind": "route",
+              "uses": [
+                "app/layout.tsx#Layout",
+                "app/page.tsx#Page"
+              ]
+            },
+            "app/globals.css :root": {
+              "kind": "tokens",
+              "tokens": {
+                "--cor": "#0f766e"
+              }
+            },
+            "app/globals.css @media (min-width: 768px) › .grade": {
+              "kind": "tokens",
+              "tokens": {
+                "--cor": "red"
+              }
+            },
+            "app/layout.tsx#Layout": {
+              "kind": "component",
+              "nodes": 3,
+              "hash": "4fa1d1cd7f726471"
+            },
+            "app/page.tsx#Page": {
+              "kind": "component",
+              "uses": [
+                "packages/ui/src/button.tsx#Button"
+              ],
+              "nodes": 9,
+              "hash": "198143148d643dec"
+            },
+            "packages/ui/src/button.tsx#Button": {
+              "kind": "component",
+              "nodes": 3,
+              "hash": "6e69f99ccd4900a2"
+            }
           }
         }
       }
@@ -227,7 +499,7 @@
         "timestamp": "2026-01-02T03:04:05Z",
         "commit": "786076c3f6fe480721da8446d3beb4b57fb36df4",
         "subject": "feat: primeira versão",
-        "analyzer": 1,
+        "analyzer": 2,
         "totals": {
           "files": 9,
           "bytes": 969,
@@ -245,9 +517,10 @@
             "exports": [
               "old"
             ],
-            "digest": "5de2510946846cc770e245c7cc00366e3831712d68a259d1f508d67d814b9dae"
+            "digest": "5de2510946846cc7"
           }
-        }
+        },
+        "interface": {}
       },
       {
         "id": 3,
@@ -257,14 +530,15 @@
         "timestamp": "2026-01-02T03:04:05Z",
         "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
         "subject": "docs: troca arquivo antigo por README",
-        "analyzer": 1,
+        "analyzer": 2,
         "totals": {
           "files": 9,
           "bytes": 956,
           "lines": 10,
           "unresolved": 1
         },
-        "delta": true
+        "delta": true,
+        "interface": {}
       }
     ],
     "journal": [

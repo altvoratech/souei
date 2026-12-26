@@ -11,8 +11,8 @@ After changing the code, run scan again to update the map.
 
 Usage: souei <command> [options] [target]
 
-  ui                 Maps JSX/TSX interfaces. See souei help ui.
-  scan [directory]   Generates HTML, JSON and history at the project root.
+  scan [directory]   Maps dependencies and interface at the project root.
+  ui                 Queries routes, components and styles. See souei help ui.
   export             Rebuilds the offline HTML from the saved map.
   validate           Checks integrity and outdated HTML.
   inspect <target>   Shows the details of a file or package in JSON.
@@ -21,7 +21,7 @@ Usage: souei <command> [options] [target]
   trace <from> <to>  Explains the shortest dependency path between two files.
   orphans            Lists files without detected consumers for review.
   history            Shows SHA-256 fingerprints and returns to earlier states.
-  diff               Compares local scans or, with --git, imported commits.
+  diff [A B]         Compares local scans or, with --git, imported commits.
 
 The target can be a file relative to the root, a package folder or its name.
 Put the options before the target. Use --all in deps or impact to follow
@@ -31,7 +31,7 @@ To include the last 5 commits of another project without leaving this one:
   souei scan --commits 5 ~/projects/app
   souei inspect --root ~/projects/app main.go
 
-By default, scan and ui scan analyze the whole project and save to
+By default, scan analyzes the whole project and saves to
 souei/out/ at the root of the Git repository, even from a subfolder.
 Without Git, the root is the given directory.
 To save somewhere else, use --out DIR in scan and in the queries.
@@ -39,11 +39,9 @@ To save somewhere else, use --out DIR in scan and in the queries.
 Help for a command: souei help scan  or  souei impact --help`
 
 const uiHelp = `Usage: souei ui <command> [target] [options]
-  scan [directory]              Saves to souei/out/, at the project root:
-                                souei-ui.html, ui/index.json and
-                                ui/components/ (one JSON per source file)
-  scan [directory] --out DIR    Analyzes only the directory and writes to DIR
-  scan . --all                  Adds validation, indexes and static previews
+  scan [directory]              The same as souei scan, which maps both. The
+                                queries read ui/index.json and ui/components/
+                                (one JSON per source file)
   export [--input map.json] [--out file.html | --stdout]
   export --route / --region hero --portable --include-source
   export --component HomePage --include-snapshots --snapshots DIR
@@ -90,15 +88,17 @@ Analyzes the project of the given directory or, if omitted, of --root.
 The root is that of the Git repository; without Git, the directory itself.
 With --out, analyzes exactly the given directory, even if it is a subfolder.
 In souei/out/ at the project root, you will find:
-  souei.html   Visual map. Open it in the browser, it works offline.
+  souei.html   Dependencies, interface and history. It works offline.
   souei.json   Data used by inspect, deps, impact, trace and orphans.
-  history.json       Scan log and up to 10 maps from each source.
+  ui/          Data used by the souei ui queries.
+  souei.db     History: the log and the maps of the last 50 scans.
 
   --note "text"    A different note creates another snapshot, even without edits.
   --commits N      Rebuilds the last 1 to 10 commits, including HEAD.
                    Follows the first parent of merges. Each new version needs
                    an analysis. Repeat the option to update the selection.
   --no-history     Does not read or update the history.
+  --all            Adds validation, indexes and static previews of the interface.
 
 Examples:
   souei scan .
@@ -182,16 +182,19 @@ A scan identical to the previous one, on the same commit, is not recorded again.
   souei scan .
   souei history
 
-The local log stays in history.json even when a detailed map expires.
+The local log stays in souei.db even when a detailed map expires.
 It does not store the files or watch for changes between scans.`,
 
-	"diff": `Usage: souei diff [options]
+	"diff": `Usage: souei diff [options] [A B]
 
 Compares the last two distinct scans. If there is only one scan, its base
 is the last imported commit with different content or structure.
   +  file created
   -  file removed
   ~  change in content or structure
+After the files come the routes, components and CSS tokens.
+
+  A B     Two records of souei history, among the last 50 scans.
 
   --git   Compares the two most recent commits imported by scan.
 

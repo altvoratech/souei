@@ -59,7 +59,7 @@ func TestWebSamples(t *testing.T) {
 
 	out := t.TempDir()
 	mustRun(t, "scan", "--commits", "2", "--note", "amostra", "--out", out, root)
-	mustRun(t, "ui", "scan", "--out", out, root)
+	mustRun(t, "ui", "export", "--input", filepath.Join(out, "ui/index.json"))
 	for _, c := range []struct{ page, id, sample string }{
 		{"souei.html", "souei-data", "map.json"},
 		{"souei-ui.html", "payload", "interface.json"},

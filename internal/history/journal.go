@@ -34,7 +34,6 @@ func (h *History) indexLegacy() {
 		h.Journal = append(h.Journal, h.Snapshots[i].Stamp)
 	}
 	h.recordCommits()
-	h.needsSave = true
 }
 
 func (h *History) recordCommits() {
@@ -76,8 +75,8 @@ func (h *History) recordScan(s Snapshot) {
 	s.ID = h.nextID()
 	h.Journal = append(h.Journal, s.Stamp)
 	h.Snapshots = append(h.Snapshots, s)
-	if len(h.Snapshots) > 10 {
-		h.Snapshots = h.Snapshots[len(h.Snapshots)-10:]
+	if len(h.Snapshots) > pageScans {
+		h.Snapshots = h.Snapshots[len(h.Snapshots)-pageScans:]
 	}
 }
 

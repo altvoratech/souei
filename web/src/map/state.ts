@@ -1,4 +1,4 @@
-export type TabId = 'packages' | 'tree' | 'mindmap' | 'trace' | 'history' | 'guide';
+export type TabId = 'packages' | 'tree' | 'mindmap' | 'interface' | 'trace' | 'history' | 'guide';
 
 /** What the tabs share. */
 export const state = {

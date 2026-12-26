@@ -1,18 +1,30 @@
-import type { FileStructure, ProjectMap, SavedMap, SavedSnapshot } from './types.ts';
+import type { FileStructure, ProjectMap, SavedFile, SavedMap, SavedSnapshot, Snapshot } from './types.ts';
 
-/** Rebuilds a version from the one saved after it. */
-function restore(snapshot: SavedSnapshot, next: Record<string, FileStructure> = {}): void {
-  if (snapshot.delta) {
-    const files = { ...next };
-    for (const path of snapshot.absent ?? []) delete files[path];
-    snapshot.files = Object.assign(files, snapshot.files);
-    delete snapshot.delta;
-    delete snapshot.absent;
-  }
-  snapshot.files ??= {};
+/** Applies to a version what makes it into the one before. */
+function rebuild<T>(next: Record<string, T> = {}, absent: string[] = [], entries: Record<string, T> = {}): Record<string, T> {
+  const out = { ...next };
+  for (const key of absent) delete out[key];
+  return Object.assign(out, entries);
 }
 
-/** Restores the fields and versions that the saved form shortens, in place. */
+/** Rebuilds a version from the one saved after it. */
+function restore(saved: SavedSnapshot, next: Snapshot | undefined, live: Record<string, SavedFile>): Snapshot {
+  const { delta, absent, current, files = {}, interface: elements, ...stamp } = saved;
+  let entries = files as Record<string, FileStructure>;
+  if (current) {
+    entries = Object.fromEntries(
+      Object.entries(files).map(([path, digests]) => {
+        const { role, lines, exports, importsInternal, signals } = live[path];
+        return [path, { role, exports, importsInternal, signals, ...digests, lines }];
+      }),
+    );
+  }
+  const version: Snapshot = { ...stamp, files: delta ? rebuild(next?.files, absent, entries) : entries };
+  if (elements) version.interface = rebuild(delta ? next?.interface : {}, elements.absent, elements.elements);
+  return version;
+}
+
+/** Restores the fields and versions that the saved form shortens. */
 export function hydrate(saved: SavedMap): ProjectMap {
   for (const [path, f] of Object.entries(saved.files)) {
     f.path ||= path;
@@ -26,19 +38,19 @@ export function hydrate(saved: SavedMap): ProjectMap {
     f.orphan ||= false;
   }
   if (saved.history) {
-    const { snapshots, commits = [] } = saved.history;
+    const { history } = saved;
     // Each list goes from the oldest to the newest; commits continue in the scans.
-    const newest = snapshots?.at(-1);
-    let next: SavedSnapshot | undefined;
-    for (const s of snapshots?.toReversed() ?? []) {
-      restore(s, next?.files);
-      next = s;
-    }
-    next = newest;
-    for (const c of commits.toReversed()) {
-      restore(c, next?.files);
-      next = c;
-    }
+    const chain = (list: SavedSnapshot[], next?: Snapshot): Snapshot[] => {
+      const out: Snapshot[] = [];
+      for (const s of list.toReversed()) {
+        next = restore(s, next, saved.files);
+        out.unshift(next);
+      }
+      return out;
+    };
+    const snapshots = chain(history.snapshots ?? []);
+    const commits = chain(history.commits ?? [], snapshots.at(-1));
+    return { ...saved, history: { ...history, snapshots, commits } } as ProjectMap;
   }
   return saved as ProjectMap;
 }

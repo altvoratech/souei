@@ -34,7 +34,7 @@ function openTree(): void {
 
 /** Shows a folder in the side panel, with its links when it is a package. */
 export function inspectFolder({ path, stats }: Folder): void {
-  const aside = byId('inspector');
+  const aside = byId('info');
   const roles = Object.entries(stats.roles)
     .sort((a, b) => b[1] - a[1])
     .map(([role, count]) => `<span class="badge b-server">${escapeHtml(role)}: ${count}</span>`);

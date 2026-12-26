@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -40,10 +41,7 @@ func TestHistoryAndHTML(t *testing.T) {
 	if p.Files["a.ts"].Path != "a.ts" || p.Files["b.ts"].Exports == nil {
 		t.Fatalf("souei.json did not hydrate file fields: %+v %+v", p.Files["a.ts"], p.Files["b.ts"])
 	}
-	var h history.History
-	if err := files.ReadJSON(filepath.Join(root, "result", "history.json"), &h); err != nil {
-		t.Fatal(err)
-	}
+	h := savedHistory(t, filepath.Join(root, "result"))
 	if len(h.Snapshots) != 2 {
 		t.Fatalf("snapshots=%d", len(h.Snapshots))
 	}
@@ -80,10 +78,7 @@ func TestAppendPreservesPriorAnalyzerData(t *testing.T) {
 	if err := Run([]string{"scan", "--out", out, root}); err != nil {
 		t.Fatal(err)
 	}
-	var h history.History
-	if err := files.ReadJSON(name, &h); err != nil {
-		t.Fatal(err)
-	}
+	h := savedHistory(t, out)
 	f := h.Snapshots[0].Files["a.ts"]
 	if len(h.Snapshots) != 2 || f.Route != "/" || f.Directive != "use client" || !f.Orphan || f.Reach != "unknown" {
 		t.Fatalf("lost historical metadata: %+v", h.Snapshots)
@@ -112,17 +107,13 @@ func TestCommitHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := gitRun("status", "--porcelain")
-	scanHistory := func(options ...string) history.History {
+	scanHistory := func(options ...string) *history.History {
 		t.Helper()
 		args := append([]string{"scan", "--root", root, "--out", out}, options...)
 		if err := Run(args); err != nil {
 			t.Fatal(err)
 		}
-		var h history.History
-		if err := files.ReadJSON(filepath.Join(out, "history.json"), &h); err != nil {
-			t.Fatal(err)
-		}
-		return h
+		return savedHistory(t, out)
 	}
 	scanHistory("--note", "local")
 	h := scanHistory("--commits", "5")
@@ -132,13 +123,6 @@ func TestCommitHistory(t *testing.T) {
 	a, b, c := h.Commits[0], h.Commits[1], h.Commits[2]
 	if len(a.Files) != 2 || len(h.Snapshots[0].Files) != 3 {
 		t.Fatal("agent directories must be excluded from Git commits and local scans")
-	}
-	a.Files[".claude/legacy.md"] = history.Structure{Role: "docs"}
-	if err := h.ImportCommits(root, out, 3, nil); err != nil {
-		t.Fatal(err)
-	}
-	if len(h.Commits[0].Files) != 2 {
-		t.Fatal("reused a cached commit containing agent files")
 	}
 	if !slices.Equal(a.Files["src/a.ts"].Imports, []string{"src/b.ts"}) || len(b.Files["src/a.ts"].Imports) != 0 {
 		t.Fatal("historical imports must resolve against their own tree")
@@ -186,10 +170,7 @@ func TestReturnAfterEviction(t *testing.T) {
 	if err := Run([]string{"scan", "--out", out, "--note", "back", root}); err != nil {
 		t.Fatal(err)
 	}
-	var h history.History
-	if err := files.ReadJSON(filepath.Join(out, "history.json"), &h); err != nil {
-		t.Fatal(err)
-	}
+	h := savedHistory(t, out)
 	if len(h.Journal) != 14 || len(h.Snapshots) != 10 {
 		t.Fatalf("entries=%d snapshots=%d", len(h.Journal), len(h.Snapshots))
 	}
@@ -220,7 +201,7 @@ func TestHistoryDeltaRoundTripAndSize(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s, err := history.Of(p)
+		s, err := history.Of(p, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -256,10 +237,7 @@ func TestHistoryDeltaRoundTripAndSize(t *testing.T) {
 	}
 	doScan()
 
-	var h history.History
-	if err := files.ReadJSON(filepath.Join(out, "history.json"), &h); err != nil {
-		t.Fatal(err)
-	}
+	h := savedHistory(t, out)
 	if len(h.Snapshots) != len(expected) {
 		t.Fatalf("snapshots=%d want=%d", len(h.Snapshots), len(expected))
 	}
@@ -267,16 +245,18 @@ func TestHistoryDeltaRoundTripAndSize(t *testing.T) {
 		assertSnapshotFilesEqual(t, fmt.Sprintf("snapshot[%d]", i), h.Snapshots[i].Files, expected[i])
 	}
 
-	rawHist, err := os.ReadFile(filepath.Join(out, "history.json"))
+	db, err := sql.Open("sqlite", filepath.Join(out, "souei.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	singleBytes, err := json.Marshal(h.Snapshots[len(h.Snapshots)-1].Files)
-	if err != nil {
+	defer db.Close()
+	var objects int
+	if err := db.QueryRow("SELECT count(*) FROM objects").Scan(&objects); err != nil {
 		t.Fatal(err)
 	}
-	if len(rawHist) >= 2*len(singleBytes) {
-		t.Fatalf("history.json not compacted: raw=%d single=%d", len(rawHist), len(singleBytes))
+	// 80 files, 11 folders and, for each of the 5 changes, the path to the file.
+	if objects > 130 {
+		t.Fatalf("8 versions of 80 files took %d objects", objects)
 	}
 
 	rawMap, err := os.ReadFile(filepath.Join(out, "souei.json"))
@@ -360,10 +340,7 @@ func TestGitInventoryExcludesCachesAndCustomOut(t *testing.T) {
 	if len(p.Files) != 1 || p.Files["src/app.ts"] == nil {
 		t.Fatalf("unexpected files in souei.json: %v", p.Files)
 	}
-	var h history.History
-	if err := files.ReadJSON(filepath.Join(root, "souei", "out", "history.json"), &h); err != nil {
-		t.Fatal(err)
-	}
+	h := savedHistory(t, filepath.Join(root, "souei", "out"))
 	if len(h.Snapshots[0].Files) != 1 || len(h.Commits[0].Files) != 1 {
 		t.Fatalf("excluded files leaked into history: snap=%v commit=%v", h.Snapshots[0].Files, h.Commits[0].Files)
 	}
@@ -424,12 +401,18 @@ process.stdout.write(JSON.stringify(hydrate(JSON.parse(readFileSync(0, "utf8")))
 	if err := json.Unmarshal(nodeOut, &jsMap); err != nil {
 		t.Fatalf("unmarshal node output: %v", err)
 	}
-	var goHist history.History
-	if err := files.ReadJSON(filepath.Join(out, "history.json"), &goHist); err != nil {
-		t.Fatal(err)
-	}
+	goHist := savedHistory(t, out)
 	if len(jsMap.History.Commits) != len(goHist.Commits) || len(jsMap.History.Snapshots) != len(goHist.Snapshots) {
 		t.Fatalf("length mismatch js=(%d,%d) go=(%d,%d)", len(jsMap.History.Commits), len(jsMap.History.Snapshots), len(goHist.Commits), len(goHist.Snapshots))
+	}
+	// The page gets a prefix of each digest.
+	for _, list := range [][]history.Snapshot{goHist.Commits, goHist.Snapshots} {
+		for _, version := range list {
+			for name, f := range version.Files {
+				f.Digest = f.Digest[:16]
+				version.Files[name] = f
+			}
+		}
 	}
 	for i := range goHist.Commits {
 		assertSnapshotFilesEqual(t, fmt.Sprintf("commit[%d]", i), jsMap.History.Commits[i].Files, goHist.Commits[i].Files)
@@ -445,7 +428,7 @@ process.stdout.write(JSON.stringify(hydrate(JSON.parse(readFileSync(0, "utf8")))
 func TestCoreOutputs(t *testing.T) {
 	r, d := testStore(t)
 	mustRun(t, "scan", r)
-	for _, k := range []string{"history.json", "souei.json", "souei.html"} {
+	for _, k := range []string{"souei.db", "souei.json", "souei.html"} {
 		if _, e := os.Stat(filepath.Join(d, k)); e != nil {
 			t.Fatal(e)
 		}
@@ -546,7 +529,13 @@ func TestScanAdoptsFormerReports(t *testing.T) {
 		former = filepath.Join(root, "project-map/out")
 		testkit.Git(t, root, "init", "-q")
 		mustRun(t, "scan", "--note", "first", root)
-		mustRun(t, "ui", "scan", root)
+		saved, e := json.Marshal(savedHistory(t, out))
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e := os.Remove(filepath.Join(out, "souei.db")); e != nil {
+			t.Fatal(e)
+		}
 		if e := os.MkdirAll(filepath.Dir(former), 0755); e != nil {
 			t.Fatal(e)
 		}
@@ -556,12 +545,12 @@ func TestScanAdoptsFormerReports(t *testing.T) {
 		if e := os.Remove(filepath.Dir(out)); e != nil {
 			t.Fatal(e)
 		}
-		for _, name := range []string{".json", ".html", "-ui.html"} {
+		for _, name := range []string{".json", ".html"} {
 			if e := os.Rename(filepath.Join(former, "souei"+name), filepath.Join(former, "project-map"+name)); e != nil {
 				t.Fatal(e)
 			}
 		}
-		for name, text := range map[string]string{".gitignore": rules, "notes.txt": "mine"} {
+		for name, text := range map[string]string{".gitignore": rules, "notes.txt": "mine", "project-map-ui.html": "", "history.json": string(saved)} {
 			if e := os.WriteFile(filepath.Join(former, name), []byte(text), 0644); e != nil {
 				t.Fatal(e)
 			}
@@ -582,11 +571,12 @@ func TestScanAdoptsFormerReports(t *testing.T) {
 	for _, c := range []struct {
 		name, rules string
 		args        []string
+		want        string
 	}{
-		{"scan", formerRules, []string{"scan"}},
-		{"first versions of .gitignore", "/.gitignore\n/project-map.html\n/project-map.json\n/history.json\n", []string{"scan"}},
-		{"ui scan", formerRules, []string{"ui", "scan"}},
-		{"refresh", formerRules, []string{"deps", "--refresh", "--root"}},
+		{"scan", formerRules, []string{"scan"}, ".gitignore notes.txt souei.db souei.html souei.json ui"},
+		{"first versions of .gitignore", "/.gitignore\n/project-map.html\n/project-map.json\n/history.json\n", []string{"scan"}, ".gitignore notes.txt souei.db souei.html souei.json ui"},
+		{"ui scan", formerRules, []string{"ui", "scan"}, ".gitignore notes.txt souei.db souei.html souei.json ui"},
+		{"refresh", formerRules, []string{"deps", "--refresh", "--root"}, ".gitignore notes.txt souei.db souei.html souei.json ui"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			root, former, out := setup(t, c.rules)
@@ -595,16 +585,15 @@ func TestScanAdoptsFormerReports(t *testing.T) {
 				args = append(args, "app/page.tsx")
 			}
 			mustRun(t, args...)
-			if got := names(t, out); got != ".gitignore history.json notes.txt souei-ui.html souei.html souei.json ui" {
+			if got := names(t, out); got != c.want {
 				t.Fatal(got)
 			}
 			if _, e := os.Stat(filepath.Dir(former)); !os.IsNotExist(e) {
 				t.Fatal("former folder left behind:", e)
 			}
 			mustRun(t, "scan", root)
-			var h history.History
-			if e := files.ReadJSON(filepath.Join(out, "history.json"), &h); e != nil || len(h.Journal) != 1 || h.Journal[0].Note != "first" {
-				t.Fatalf("history did not continue: %+v %v", h.Journal, e)
+			if h := savedHistory(t, out); len(h.Journal) != 1 || h.Journal[0].Note != "first" {
+				t.Fatalf("history did not continue: %+v", h.Journal)
 			}
 			// Only the file that is not ours shows up.
 			if got := testkit.Git(t, root, "status", "--porcelain", "-uall", "--", "souei"); strings.TrimSpace(got) != "?? souei/out/notes.txt" {

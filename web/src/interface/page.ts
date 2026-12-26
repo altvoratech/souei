@@ -3,7 +3,25 @@ import { hydrate, indexGraph } from './graph.ts';
 import type { Page, SavedNode } from './types.ts';
 import { Composer, type View } from './views.ts';
 
-export const page = hydrate(payload<Page<SavedNode>>('payload'));
+const EMPTY: Page<SavedNode> = {
+  Graph: { Components: {}, Routes: {}, CSS: null, Assets: {} },
+  Issues: null,
+  Images: {},
+  Code: {},
+  Shots: {},
+  Other: null,
+  Diff: null,
+  Mode: '',
+};
+
+/** On its own, the page has only this data. In the main one, it comes inside the map. */
+const saved = document.getElementById('payload')
+  ? payload<Page<SavedNode>>('payload')
+  : payload<{ interface?: Page<SavedNode> }>('souei-data').interface;
+
+/** Tells whether the project has an interface. */
+export const available = saved !== undefined;
+export const page = hydrate(saved ?? EMPTY);
 export const graph = page.Graph;
 export const index = indexGraph(graph);
 export const composer = new Composer(graph);

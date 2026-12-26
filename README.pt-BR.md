@@ -47,7 +47,7 @@ Lê imports de JavaScript, TypeScript, Astro, MDX, Python e Go. Os demais arquiv
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/interface-dark.png">
     <img src="docs/images/interface-light.png" alt="Estrutura de uma rota Next.js, com o componente ProductGrid no inspetor" width="100%">
   </picture>
-  <br><sub><code>souei ui scan .</code> em uma loja de exemplo</sub>
+  <br><sub><code>souei scan .</code> em uma loja de exemplo</sub>
 </p>
 
 ## Instalação
@@ -64,7 +64,7 @@ Para experimentar sem instalar, use `npx @altvoratech/souei scan .`.
 
 ### Compilar
 
-Você precisa de Go 1.24 ou mais novo e de um compilador C.
+Você precisa de Go 1.26 ou mais novo e de um compilador C.
 
 ```sh
 git clone https://github.com/altvoratech/souei.git
@@ -79,16 +79,15 @@ Em qualquer pasta do projeto:
 
 ```sh
 souei scan .
-souei ui scan .
 ```
 
 Os relatórios ficam em `souei/out/`, na raiz do repositório:
 
 | Arquivo | Conteúdo |
 |---|---|
-| `souei.html` | Pacotes, árvore, mapa mental, rastreamento e histórico |
-| `souei-ui.html` | Rotas, componentes, blocos, estilos e recursos |
+| `souei.html` | Pacotes, árvore, mapa mental, interface, rastreamento e histórico |
 | `souei.json`, `ui/` | Os mesmos dados para scripts e agentes |
+| `souei.db` | Histórico dos scans, em SQLite |
 
 O primeiro `scan` cria as regras para o Git ignorar essa pasta.
 

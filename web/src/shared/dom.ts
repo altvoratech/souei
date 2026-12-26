@@ -33,7 +33,10 @@ export function escapeHtml(value: unknown): string {
     .replace(/"/g, '&quot;');
 }
 
-/** Reads the JSON that Go puts in place of {{MAP_DATA}}. */
+const payloads = new Map<string, unknown>();
+
+/** Reads the JSON that Go puts in place of {{MAP_DATA}}, once. */
 export function payload<T>(id: string): T {
-  return JSON.parse(byId(id).textContent) as T;
+  if (!payloads.has(id)) payloads.set(id, JSON.parse(byId(id).textContent));
+  return payloads.get(id) as T;
 }

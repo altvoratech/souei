@@ -11,14 +11,17 @@ import (
 const (
 	MapFile        = "souei.json"
 	MapPage        = "souei.html"
-	HistoryFile    = "history.json"
+	HistoryFile    = "souei.db"
 	InterfacePage  = "souei-ui.html"
 	ValidationPage = "souei-validation.html"
 	ComparisonPage = "souei-comparison.html"
+
+	// FormerHistoryFile held the whole history up to 0.1.1.
+	FormerHistoryFile = "history.json"
 )
 
 const (
-	ignoreRules = "/.gitignore\n/souei.html\n/souei.json\n/history.json\n/ui/\n/souei-*.html\n"
+	ignoreRules = "/.gitignore\n/souei.html\n/souei.json\n/souei.db*\n/ui/\n/souei-*.html\n"
 
 	// Versions up to 0.1.1 used the former name of the project.
 	formerName        = "project-map"
@@ -49,7 +52,11 @@ func PrepareReports(root, dest string) error {
 	if err := os.MkdirAll(dest, 0755); err != nil {
 		return err
 	}
-	for _, name := range []string{MapFile, MapPage, InterfacePage, ValidationPage, ComparisonPage} {
+	// The page of the interface became part of the main one.
+	if err := os.Remove(filepath.Join(dest, formerName+"-ui.html")); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	for _, name := range []string{MapFile, MapPage, ValidationPage, ComparisonPage} {
 		former := filepath.Join(dest, formerName+strings.TrimPrefix(name, "souei"))
 		if err := renameIfFree(former, filepath.Join(dest, name)); err != nil {
 			return err

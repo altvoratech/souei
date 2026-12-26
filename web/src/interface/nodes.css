@@ -1,0 +1,20 @@
+/* What draws nodes, lists and the inspector, in both pages. */
+.item{display:block;width:100%;text-align:left;border-color:transparent;background:none;margin-bottom:1px;overflow-wrap:anywhere}
+.item small{display:block;color:var(--ink-faint);font-size:10.5px}
+.item:hover{background:var(--panel)}.item.active{color:var(--ink);background:var(--accent-bg);border-color:var(--accent)}
+.hit{padding-left:22px;color:var(--ink-soft)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.chosen{background:var(--accent-bg)!important;outline:1px solid var(--accent)}
+.name.component{font-weight:700}.name.text{font-family:system-ui,sans-serif;color:var(--green)}.name.expression{color:var(--purple)}.name.condition{color:var(--amber)}
+.classes{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-faint);font-size:11px}
+.line{margin-left:auto;flex:none;color:var(--ink-faint);font-size:10.5px}
+.b-blue{background:var(--blue-bg);color:var(--blue)}.b-purple{background:var(--purple-bg);color:var(--purple)}.b-amber{background:var(--amber-bg);color:var(--amber)}.b-red{background:var(--red-bg);color:var(--red)}.b-green{background:var(--green-bg);color:var(--green)}
+.box{flex:1 1 auto;min-width:0;margin:4px 0;padding:5px 7px;border:1px solid var(--border);border-radius:5px;background:var(--surface);cursor:pointer;font-size:12px;overflow-wrap:anywhere}
+.box>b{display:block;font:600 10.5px var(--mono);color:var(--ink-soft)}
+.box.component{border-color:var(--blue)}.box.condition{border-style:dashed;border-color:var(--amber)}.box.text{border:0;background:none;padding:2px 4px;color:var(--green)}
+.box>div{gap:6px}.box img,.shot{max-width:100%;display:block}
+:is(#canvas,#info) table{width:100%;border-collapse:collapse;font:11.5px var(--mono)}:is(#canvas,#info) td{padding:3px 6px 3px 0;vertical-align:top;border-bottom:1px solid var(--border);overflow-wrap:anywhere}:is(#canvas,#info) td:first-child{color:var(--ink-soft);width:38%}
+:is(#canvas,#info) pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:11.5px/1.5 var(--mono)}
+.link{display:block;padding:2px 0;border:0;background:none;color:var(--blue);text-align:left;overflow-wrap:anywhere}.link:hover{text-decoration:underline}
+:is(#canvas,#info) details{margin-bottom:8px;border:1px solid var(--border);border-radius:7px;background:var(--surface);padding:8px 12px}:is(#canvas,#info) summary{cursor:pointer;font-weight:600}
+.swatch{display:inline-block;width:12px;height:12px;margin-right:6px;border:1px solid var(--border);border-radius:3px;vertical-align:-2px}

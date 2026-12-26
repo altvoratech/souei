@@ -13,7 +13,7 @@ func TestFormerSignalsAreNotAChange(t *testing.T) {
 	version := func(signals ...string) Snapshot {
 		s, e := Of(&project.Project{Meta: project.Metadata{ContentHash: "same"}, Files: map[string]*project.File{
 			"main.ts": {Role: "module", Digest: "d", Signals: signals},
-		}})
+		}}, nil)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -36,8 +36,5 @@ func TestFormerSignalsAreNotAChange(t *testing.T) {
 	loaded.recordCommits()
 	if loaded.Status != "unchanged" || len(loaded.Journal) != 2 {
 		t.Fatalf("status %s, journal %+v", loaded.Status, loaded.Journal)
-	}
-	if !loaded.needsSave {
-		t.Fatal("the converted history would not be saved")
 	}
 }

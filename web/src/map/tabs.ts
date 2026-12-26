@@ -1,3 +1,8 @@
+import { list } from '../interface/sidebar.ts';
+import { inspectAgain } from '../interface/inspector.ts';
+import { openFirst } from '../interface/app.ts';
+import { keyFromHash, show } from '../interface/navigation.ts';
+import { available, graph, state as interfaceState } from '../interface/page.ts';
 import { byId } from '../shared/dom.ts';
 import { renderHistory } from './history/view.ts';
 import { renderMindMap, syncToolbar } from './mindmap/index.ts';
@@ -10,10 +15,28 @@ const TABS: Record<TabId, (fit: boolean) => void> = {
   packages: renderPackages,
   tree: renderTree,
   mindmap: renderMindMap,
+  interface: renderInterface,
   trace: renderTrace,
   history: renderHistory,
   guide: () => {},
 };
+const PLACEHOLDER = {
+  interface: 'Search components, tags, text, classes or files…',
+  other: byId<HTMLInputElement>('search').placeholder,
+};
+
+/** The interface keeps its own view, so only the list follows the search. */
+function renderInterface(): void {
+  const key = keyFromHash();
+  if (isInterfaceKey(key) && key !== interfaceState.key) show(key);
+  else if (interfaceState.key) list();
+  else openFirst();
+}
+
+function isInterfaceKey(key: string): boolean {
+  return Object.hasOwn(graph.Routes, key) || Object.hasOwn(graph.Components, key);
+}
+
 const tabIds = Object.keys(TABS) as TabId[];
 
 /** Draws the current tab again. With fit, the mind map returns to a view of everything. */
@@ -32,7 +55,9 @@ export function openTab(tab: TabId, fit: boolean): void {
     button.setAttribute('aria-selected', String(active));
   }
   byId('tree-controls').classList.toggle('hidden', tab !== 'tree');
-  if (location.hash !== `#${tab}`) {
+  byId<HTMLInputElement>('search').placeholder = tab === 'interface' ? PLACEHOLDER.interface : PLACEHOLDER.other;
+  // The hash of the interface is the route or component on screen.
+  if (tab !== 'interface' && location.hash !== `#${tab}`) {
     try {
       history.replaceState(null, '', `#${tab}`);
     } catch {
@@ -42,6 +67,7 @@ export function openTab(tab: TabId, fit: boolean): void {
   syncHeaderHeight();
   syncToolbar();
   renderTab(fit);
+  if (tab === 'interface') inspectAgain();
 }
 
 export function syncHeaderHeight(): void {
@@ -53,5 +79,6 @@ export function setupTabs(): void {
 }
 
 export function tabFromHash(): TabId | undefined {
-  return tabIds.find((id) => location.hash === `#${id}`);
+  const tab = tabIds.find((id) => location.hash === `#${id}`) ?? (isInterfaceKey(keyFromHash()) ? 'interface' : undefined);
+  return tab === 'interface' && !available ? undefined : tab;
 }
