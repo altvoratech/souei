@@ -5,7 +5,7 @@ description: Shows how the code of a project connects, with the Souei CLI. Use b
 
 # Souei
 
-Souei maps a project once and answers from the saved map. It reads the code without running it, uses no network and changes nothing outside its own `souei/out/` folder.
+Souei maps a project once and answers from the saved map. It reads the code without running it, works offline and changes nothing outside its own `souei/out/` folder. The exception is `souei update`, which downloads a newer version and changes `package.json` and the lockfile: run it only if the user asks. Then show the lines it lists, and offer to fix them.
 
 ## Run it
 

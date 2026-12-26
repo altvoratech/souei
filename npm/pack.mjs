@@ -50,7 +50,7 @@ for (const target of found) {
 const dir = join(stage, "souei");
 cpSync(join(root, "npm/souei"), dir, { recursive: true });
 // pnpm and the skills CLI read skills/, and library-skills reads .agents/skills/.
-for (const folder of ["skills", ".agents/skills"]) cpSync(join(root, "skills"), join(dir, folder), { recursive: true });
+for (const folder of ["skills", ".agents/skills"]) cpSync(join(root, "skills/souei"), join(dir, folder, "souei"), { recursive: true });
 // Relative links only work inside the repository.
 const readme = readFileSync(join(root, "README.md"), "utf8")
   .replace(/((?:src|srcset)=")(docs\/)/g, `$1https://raw.githubusercontent.com/altvoratech/souei/main/$2`)

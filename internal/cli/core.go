@@ -24,7 +24,7 @@ type coreOptions struct {
 	cmd, help                        string
 	input, root, note, page          string
 	refresh, stdout, all, gitDiff    bool
-	noHistory                        bool
+	noHistory, noInstall             bool
 	ui                               bool // Asked through "souei ui".
 	commits                          int
 	args                             []string
@@ -51,6 +51,9 @@ func parseCore(cmd string, args []string) (*coreOptions, error) {
 	flags.BoolVar(&o.all, "all", false, "")
 	flags.StringVar(&o.note, "note", "", "")
 	flags.BoolVar(&o.noHistory, "no-history", false, "")
+	if cmd == "update" {
+		flags.BoolVar(&o.noInstall, "no-install", false, "")
+	}
 	if cmd == "scan" {
 		flags.Func("commits", "", func(value string) error {
 			n, err := strconv.Atoi(value)
@@ -60,6 +63,8 @@ func parseCore(cmd string, args []string) (*coreOptions, error) {
 			o.commits = n
 			return nil
 		})
+	}
+	if cmd == "scan" || cmd == "update" {
 		if len(args) > 1 && !strings.HasPrefix(args[0], "-") {
 			args = append(slices.Clone(args[1:]), args[0])
 		}
@@ -83,7 +88,7 @@ func parseCore(cmd string, args []string) (*coreOptions, error) {
 func (o *coreOptions) check() error {
 	want := len(o.args)
 	switch o.cmd {
-	case "scan":
+	case "scan", "update":
 		if len(o.args) > 1 {
 			return errors.New(o.help)
 		}
@@ -135,8 +140,8 @@ func (o *coreOptions) locate(out string) error {
 	}
 	o.jsonPath = filepath.Join(o.dest, files.MapFile)
 	if o.input != "" {
-		if o.refresh || o.cmd == "scan" {
-			return errors.New("--input cannot be used with scan or --refresh")
+		if o.refresh || o.cmd == "scan" || o.cmd == "update" {
+			return errors.New("--input cannot be used with scan, update or --refresh")
 		}
 		o.jsonPath = o.input
 	}
@@ -153,8 +158,16 @@ func runCore(cmd string, args []string) error {
 	if err != nil {
 		return err
 	}
-	if cmd == "scan" {
+	switch cmd {
+	case "scan":
 		return o.scan()
+	case "update":
+		return o.update()
+	}
+	if o.input == "" {
+		if err := adoptReports(o.dir, o.dest); err != nil {
+			return err
+		}
 	}
 	if o.refresh {
 		a := o.analysis()
@@ -227,6 +240,7 @@ func (o *coreOptions) analysis() *analysis {
 }
 
 func (o *coreOptions) scan() error {
+	former := files.NeedsConversion(o.dir, o.dest)
 	status := progress.Start(filepath.Base(o.dir))
 	defer status.Stop()
 	a := o.analysis()
@@ -246,6 +260,9 @@ func (o *coreOptions) scan() error {
 		}
 	}
 	status.Stop()
+	if former {
+		fmt.Println("Converted the reports of a former version. To find what still uses its names: souei update --no-install")
+	}
 	p := a.project
 	fmt.Printf("Content SHA-256: %.12s", p.Meta.ContentHash)
 	if a.history != nil {
@@ -330,7 +347,7 @@ func showRelations(p *project.Project, target string, reverse, all bool) {
 			labels = p.Workspaces[name].Deps[target]
 		}
 		if len(labels) == 0 {
-			labels = []string{"indireta"}
+			labels = []string{"indirect"}
 		}
 		fmt.Printf("%s [%s]\n", name, strings.Join(labels, ", "))
 	}

@@ -3,6 +3,7 @@
 [← Souei](../README.md) · [React interfaces](interfaces.md)
 
 - [Install and run](#install-and-run)
+- [Update](#update)
 - [Commands](#commands) and [options](#options)
 - [Keep the map current](#keep-the-map-current)
 - [What a scan generates](#what-a-scan-generates)
@@ -41,7 +42,36 @@ npm run map:impact -- src/auth.ts
 - With both installations, scripts and `npx` use the version of the project, and `souei` in the terminal uses the global one.
 - `npm ci --omit=dev` leaves Souei out of production.
 - Do not install with `--omit=optional`. The binary for your system comes as an optional dependency.
-- To update: `npm install --save-dev @altvoratech/souei@latest`, or the same with `-g`.
+
+## Update
+
+```sh
+souei update                     # Installed globally
+npx --no-install souei update    # Installed in the project
+```
+
+It updates the package and everything that an older version left behind:
+
+| What | What `souei update` does |
+|---|---|
+| The package | Installs the latest version with the npm, pnpm, Yarn or Bun of the project. It changes `package.json` and the lockfile |
+| Reports and history in `project-map/out/` | Moves them to `souei/out/`, with the new names. The history continues |
+| The saved map | Maps the project again, without recording a scan |
+| Your files that use the former names, such as `.prettierignore` or a script | **Lists each line and changes nothing.** You decide |
+| The skill for agents | A link follows the package. A copy from another version is listed, with the command to update it |
+
+**On 0.1.1 or older?** Those versions do not have this command. Run this once, at the root of the project:
+
+```sh
+npx @altvoratech/souei@latest update
+```
+
+For a global installation, run `npm install -g @altvoratech/souei@latest`, and then `souei update` in each project. `npm update` is not enough: it does not leave the 0.1 series.
+
+- This is the only command that uses the network. `souei update --no-install` skips the package and updates only the reports, offline.
+- If the package cannot be updated, the reports stay as they were.
+- With two lockfiles from different package managers, Souei does not guess. It stops and says so.
+- If you forget to run it, nothing is lost: the first command you run converts the reports and the history.
 
 ## Commands
 
@@ -58,6 +88,7 @@ Start with `souei scan .`. The other commands answer from what it saved.
 | `souei history` | Which scans have I made? |
 | `souei diff` | What changed since the last different scan? |
 | `souei diff 3 8` | What changed between two records of `souei history`? |
+| `souei update` | [Updates Souei](#update) and what older versions saved |
 | `souei validate` | Is the saved map consistent, and the page up to date? |
 | `souei export` | Rebuilds the page from the saved map |
 | `souei ui ...` | [Queries about routes, components, styles and assets](interfaces.md) |
@@ -84,6 +115,7 @@ souei impact --all src/auth.ts
 | `--commits N` | `scan` | Also maps the last 1 to 10 commits |
 | `--no-history` | `scan` | Does not record the scan |
 | `--all` | `scan` | Also writes validation, indexes and static previews of the interface |
+| `--no-install` | `update` | Updates only the reports, without the network |
 | `--git` | `diff` | Compares the last two imported commits |
 
 ## Keep the map current
@@ -117,7 +149,7 @@ souei inspect --out /tmp/app-map src/main.ts
 
 Use one output folder per project, and `--no-history` for a one-off scan, which does not use the cache either.
 
-**Coming from 0.1.1 or older?** The first `scan` or `--refresh` moves `project-map/out/` to `souei/out/`, renames the reports and converts `history.json` into `souei.db`, so the history continues. If `souei/out/` already exists, the former folder is left as it is.
+**Coming from 0.1.1 or older?** Any command moves `project-map/out/` to `souei/out/`, renames the reports and converts `history.json` into `souei.db`. If `souei/out/` already exists, the former folder is left as it is. See [Update](#update) for the rest.
 
 During the scan, an animation shows the progress when the terminal is interactive. `NO_COLOR=1` turns the colors off.
 

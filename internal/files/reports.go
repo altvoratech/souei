@@ -69,22 +69,43 @@ func PrepareReports(root, dest string) error {
 	return ignoreReports(filepath.Join(dest, ".gitignore"))
 }
 
+// NeedsConversion says whether the reports of root are still those of a former version.
+func NeedsConversion(root, dest string) bool {
+	if dest == ReportsDir(root) && !exists(dest) {
+		return HoldsFormerReports(FormerReportsDir(root))
+	}
+	return exists(filepath.Join(dest, formerName+".json")) && !exists(filepath.Join(dest, MapFile)) ||
+		exists(filepath.Join(dest, FormerHistoryFile)) && !exists(filepath.Join(dest, HistoryFile))
+}
+
+// HoldsFormerReports says whether dir has reports, and not only something with its name.
+func HoldsFormerReports(dir string) bool {
+	for _, name := range []string{FormerHistoryFile, formerName + ".json", "ui/index.json"} {
+		if exists(filepath.Join(dir, name)) {
+			return true
+		}
+	}
+	return false
+}
+
+func exists(name string) bool {
+	_, err := os.Stat(name)
+	return err == nil
+}
+
 // adoptFormerDir moves the whole former folder, unless it holds no reports.
 func adoptFormerDir(root, dest string) error {
 	former := FormerReportsDir(root)
-	for _, name := range []string{"history.json", "project-map.json", "ui/index.json"} {
-		if _, err := os.Stat(filepath.Join(former, name)); err != nil {
-			continue
-		}
-		if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
-			return err
-		}
-		if err := renameIfFree(former, dest); err != nil {
-			return err
-		}
-		os.Remove(filepath.Dir(former)) // Only when nothing else is in it.
+	if !HoldsFormerReports(former) {
 		return nil
 	}
+	if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+		return err
+	}
+	if err := renameIfFree(former, dest); err != nil {
+		return err
+	}
+	os.Remove(filepath.Dir(former)) // Only when nothing else is in it.
 	return nil
 }
 

@@ -70,6 +70,16 @@ Em um projeto, o jeito mais fácil de chamar é por um script no `package.json`:
 
 Veja [mais sobre o uso em um projeto](docs/usage.md#install-and-run).
 
+### Atualizar
+
+```sh
+npx --no-install souei update    # Ou só souei update, se for global
+```
+
+Atualiza o pacote, move os relatórios de versões antigas, mantém o histórico e aponta os seus arquivos que ainda usam nomes antigos. É o único comando que usa a rede.
+
+A versão 0.1.1 e as anteriores não têm esse comando. Nelas, rode uma vez `npx @altvoratech/souei@latest update`. Veja [o que ele atualiza](docs/usage.md#update).
+
 ### Compilar
 
 Você precisa de Go 1.26 ou mais novo e de um compilador C.

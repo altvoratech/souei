@@ -171,6 +171,11 @@ func runUI(args []string) error {
 	case o.input != "" && o.refresh:
 		return fmt.Errorf("--input cannot be used with --refresh")
 	}
+	if o.input == "" && o.target == "" {
+		if e := adoptReports(o.root, o.dir); e != nil {
+			return e
+		}
+	}
 	if o.refresh {
 		a := analysis{root: o.root, out: o.dir, ui: true, mapOnly: true}
 		if e := a.run(nil); e != nil {

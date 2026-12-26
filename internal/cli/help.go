@@ -13,6 +13,7 @@ Usage: souei <command> [options] [target]
 
   scan [directory]   Maps dependencies and interface at the project root.
   ui                 Queries routes, components and styles. See souei help ui.
+  update [directory] Updates Souei and what older versions saved.
   export             Rebuilds the offline HTML from the saved map.
   validate           Checks integrity and outdated HTML.
   inspect <target>   Shows the details of a file or package in JSON.
@@ -83,6 +84,25 @@ or the name of the local package. The query uses the last saved scan.`
 var commandHelp = map[string]string{
 	"export":   "Usage: souei export [--input map.json] [--out file.html | --stdout]",
 	"validate": "Usage: souei validate [--input map.json]",
+	"update": `Usage: souei update [--no-install] [directory]
+
+Updates everything that an older version left behind:
+  1. The package, to the latest version, with the npm, pnpm, Yarn or Bun of the
+     project. It changes package.json and the lockfile. A global Souei updates
+     the global installation.
+  2. The saved reports: moves project-map/out/ to souei/out/, keeps the history
+     and maps the project again, without recording a scan.
+  3. Lists the lines of your files that use former names, and copies of the
+     skill for agents from another version. It does not change them.
+
+This is the only command that uses the network. With --no-install, it skips
+the package and works offline.
+
+Examples:
+  souei update
+  npx --no-install souei update
+  souei update --no-install ~/projects/app`,
+
 	"scan": `Usage: souei scan [options] [directory]
 
 Analyzes the project of the given directory or, if omitted, of --root.

@@ -15,7 +15,7 @@ go build -o "$HOME/.local/bin/souei" ./cmd/souei
 - Mudou a captura ou as páginas? Rode também `UI_BROWSER=1 go test ./...`, que usa o Chromium.
 - Mudou `web/`? Rode `npm run build` e `npm run check` em `web/` e inclua no commit os HTMLs de `internal/web`, que são gerados. **Nunca edite esses HTMLs à mão.**
 - Mudou o JSON que o Go entrega às páginas? Ajuste os tipos em `web/src/*/types.ts` e atualize as amostras: `UPDATE_SAMPLES=1 go test -run TestWebSamples ./internal/cli`.
-- Mudou algo em `npm/`? Os testes estão em `npm/smoke.mjs`; o CI os executa nos seis alvos.
+- Mudou algo em `npm/`? Os testes estão em `npm/smoke.mjs` e `npm/update-smoke.mjs`, que usa um registro npm local; o CI os executa nos seis alvos.
 - O build exige CGO, por causa do Tree-sitter.
 
 ## Proteção
@@ -48,8 +48,10 @@ A [arquitetura](docs/architecture.md) explica as dependências entre os pacotes.
 - `scan` faz os dois mapas, dependências e interface, em uma só passada. **Sempre** gera HTML e salva em `souei/out/`, na raiz do repositório Git. `ui scan` é o mesmo comando.
 - O histórico fica em `souei.db`, em SQLite, com limite de versões. Nada de acumular histórico em JSON.
 - Os nomes dos relatórios (`souei.json`, `souei.html`, `ui/`) são lidos por outras ferramentas, como o Argos. Trocar um nome exige converter os mapas salvos, em `internal/files/reports.go`.
-- O Souei não executa o código analisado, não usa a rede e não chama modelos.
-- Mapas e históricos já salvos continuam legíveis. Se o formato precisar mudar, o próximo `scan` converte ou o comando diz o que rodar.
+- O Souei não executa o código analisado e não chama modelos. **Só `souei update` usa a rede**, para atualizar o pacote com o npm, pnpm, Yarn ou Bun do usuário. Isso fica em `npm/souei/bin/update.js`, fora do binário em Go, que continua offline.
+- Mapas e históricos já salvos continuam legíveis. Se o formato precisar mudar, qualquer comando converte, em `adoptReports` (`internal/cli/update.go`).
+- O `souei update` não altera arquivos do usuário, além do `package.json` e do lockfile. O resto ele aponta, com arquivo e linha.
+- Trocou o nome de um arquivo, pasta ou comando? Ensine o `souei update` a encontrar o nome antigo.
 
 ## Código
 

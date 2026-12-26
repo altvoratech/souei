@@ -7,12 +7,13 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 ### Breaking Changes
 
 - One `scan` now maps the dependencies **and** the interface, and `ui scan` is the same command. Both are in `souei.html`, and `project-map-ui.html` no longer exists. `souei ui export` still writes the interface to a page of its own.
-- The reports are now in `souei/out/`, instead of `project-map/out/`, and are called `souei.html` and `souei.json`. The next `scan` moves the former folder, and the history continues. If a script, `.prettierignore` or linter mentions `project-map/`, update it. With `--out`, the names of the reports change in the same way.
-- The history moved from `history.json` to `souei.db`, a SQLite file. The next `scan` converts it. Files and components that did not change are stored once, and only the last 50 scans keep their full map.
+- The reports are now in `souei/out/`, instead of `project-map/out/`, and are called `souei.html` and `souei.json`. The first command you run moves the former folder, and the history continues. If a script, `.prettierignore` or linter mentions `project-map/`, update it. With `--out`, the names of the reports change in the same way.
+- The history moved from `history.json` to `souei.db`, a SQLite file. The first command you run converts it. Files and components that did not change are stored once, and only the last 50 scans keep their full map.
 - Building from source requires Go 1.26.
 
 ### Added
 
+- **`souei update`** updates the package, with the npm, pnpm, Yarn or Bun of the project, and what older versions saved. It lists the lines of your files that use former names, without changing them. It is the only command that uses the network, and `--no-install` skips that part. From 0.1.1, run `npx @altvoratech/souei@latest update`. See [what it updates](docs/usage.md#update).
 - **Interface in the main page.** Routes, components, blocks, styles, assets and diagnostics are in the **Interface** tab, with the same search and inspector. A component leads to its file, and a file to its components and routes.
 - **History of the interface.** The History / Diff tab and `souei diff` show the routes, components and CSS tokens that were added, removed or changed.
 - `souei diff A B` compares any two records of `souei history` that still have their maps.
@@ -30,6 +31,7 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 - `ui scan` also creates the `.gitignore` that keeps the reports out of Git.
 - `history` and `diff` say to run `souei scan` when there is no saved map.
+- `impact --all` and `deps --all` of a package say `indirect`, not `indireta`.
 - When two aliases of `tsconfig.json` fit an import equally well, every scan chooses the same one.
 
 ## [0.1.1] - 2026-12-25

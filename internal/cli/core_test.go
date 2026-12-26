@@ -19,6 +19,7 @@ import (
 	"github.com/altvoratech/souei/internal/scan"
 	"github.com/altvoratech/souei/internal/testkit"
 	"github.com/altvoratech/souei/internal/ui/store"
+	"github.com/altvoratech/souei/skills"
 )
 
 func TestHistoryAndHTML(t *testing.T) {
@@ -529,32 +530,7 @@ func TestScanAdoptsFormerReports(t *testing.T) {
 		former = filepath.Join(root, "project-map/out")
 		testkit.Git(t, root, "init", "-q")
 		mustRun(t, "scan", "--note", "first", root)
-		saved, e := json.Marshal(savedHistory(t, out))
-		if e != nil {
-			t.Fatal(e)
-		}
-		if e := os.Remove(filepath.Join(out, "souei.db")); e != nil {
-			t.Fatal(e)
-		}
-		if e := os.MkdirAll(filepath.Dir(former), 0755); e != nil {
-			t.Fatal(e)
-		}
-		if e := os.Rename(out, former); e != nil {
-			t.Fatal(e)
-		}
-		if e := os.Remove(filepath.Dir(out)); e != nil {
-			t.Fatal(e)
-		}
-		for _, name := range []string{".json", ".html"} {
-			if e := os.Rename(filepath.Join(former, "souei"+name), filepath.Join(former, "project-map"+name)); e != nil {
-				t.Fatal(e)
-			}
-		}
-		for name, text := range map[string]string{".gitignore": rules, "notes.txt": "mine", "project-map-ui.html": "", "history.json": string(saved)} {
-			if e := os.WriteFile(filepath.Join(former, name), []byte(text), 0644); e != nil {
-				t.Fatal(e)
-			}
-		}
+		asFormer(t, root, out, rules)
 		return
 	}
 	names := func(t *testing.T, dir string) string {
@@ -649,5 +625,97 @@ func TestQueriesRefreshTheMapWithoutRecording(t *testing.T) {
 	mustRun(t, "diff", "--refresh", "--root", root)
 	if h := savedHistory(t, out); len(h.Journal) != 2 {
 		t.Fatalf("diff compares the current state: %+v", h.Journal)
+	}
+}
+
+// Someone who updates the package and only asks a question must not think the history is gone.
+func TestQueriesConvertFormerReports(t *testing.T) {
+	for _, args := range [][]string{{"history"}, {"impact", "app/page.tsx"}, {"ui", "routes"}, {"update", "--no-install"}} {
+		t.Run(args[0], func(t *testing.T) {
+			root, out := testStore(t)
+			mustRun(t, "scan", "--note", "first", root)
+			asFormer(t, root, out, "")
+			t.Chdir(root)
+			mustRun(t, args...)
+			if h := savedHistory(t, out); len(h.Journal) != 1 || h.Journal[0].Note != "first" {
+				t.Fatalf("%+v", h.Journal)
+			}
+			if _, e := os.Stat(filepath.Join(root, "project-map")); !os.IsNotExist(e) {
+				t.Fatal("former folder left behind:", e)
+			}
+		})
+	}
+}
+
+func TestUpdatePointsToWhatItDoesNotChange(t *testing.T) {
+	root, out := testStore(t)
+	t.Chdir(root)
+	if got := captureRunStdout(t, []string{"update", "--no-install"}); !strings.Contains(got, "souei scan .") {
+		t.Fatal(got)
+	}
+	if _, e := os.Stat(filepath.Join(root, "souei")); !os.IsNotExist(e) {
+		t.Fatal("created reports in a project that has none")
+	}
+	mustRun(t, "scan", root)
+	for name, text := range map[string]string{
+		".prettierignore":               "dist\nproject-map/\n",
+		"package.json":                  `{"scripts":{"open":"open project-map/out/project-map.html"}}`,
+		"lib.go":                        "package lib\n\nimport _ \"example.com/project-map/cmd\"\n",
+		"notes.md":                      "my-project-map/ and project-map alone",
+		".claude/skills/souei/SKILL.md": "older",
+		".agents/skills/souei/SKILL.md": strings.ReplaceAll(skills.Souei, "\n", "\r\n"),
+	} {
+		if e := os.MkdirAll(filepath.Dir(name), 0755); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(name, []byte(text), 0600); e != nil {
+			t.Fatal(e)
+		}
+	}
+	got := captureRunStdout(t, []string{"update", "--no-install"})
+	for _, want := range []string{".prettierignore:2  project-map/", "package.json:1  ", ".claude/skills/souei"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+	for _, other := range []string{"lib.go", "notes.md", ".agents/skills"} {
+		if strings.Contains(got, other) {
+			t.Fatalf("%q does not use a former name:\n%s", other, got)
+		}
+	}
+	if h := savedHistory(t, out); len(h.Journal) != 1 {
+		t.Fatalf("recorded a scan: %+v", h.Journal)
+	}
+}
+
+// asFormer leaves the reports of out as versions up to 0.1.1 did.
+func asFormer(t *testing.T, root, out, rules string) {
+	t.Helper()
+	former := filepath.Join(root, "project-map/out")
+	saved, e := json.Marshal(savedHistory(t, out))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e := os.Remove(filepath.Join(out, "souei.db")); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.MkdirAll(filepath.Dir(former), 0755); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.Rename(out, former); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.Remove(filepath.Dir(out)); e != nil {
+		t.Fatal(e)
+	}
+	for _, name := range []string{".json", ".html"} {
+		if e := os.Rename(filepath.Join(former, "souei"+name), filepath.Join(former, "project-map"+name)); e != nil {
+			t.Fatal(e)
+		}
+	}
+	for name, text := range map[string]string{".gitignore": rules, "notes.txt": "mine", "project-map-ui.html": "", "history.json": string(saved)} {
+		if e := os.WriteFile(filepath.Join(former, name), []byte(text), 0644); e != nil {
+			t.Fatal(e)
+		}
 	}
 }

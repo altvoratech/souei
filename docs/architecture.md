@@ -46,6 +46,7 @@ flowchart LR
 - The pass has two steps. Reading (`facts.go`) depends only on the path and content of one file, runs in parallel and goes to `cache.db`. Resolving connects the files and always runs again, because a new file can change what an import means. The key of the cache includes the binary, so changing a parser needs no version number.
 - In `souei.db`, a version is a tree of objects identified by their content, as in Git. Files, components and folders that did not change are shared between versions.
 - The pages in `internal/web` receive only JSON, in place of `{{MAP_DATA}}`. They fetch nothing from the network.
+- `souei update` has two parts. The npm launcher (`npm/souei/bin/update.js`) updates the package with the package manager of the user, and is the only code that uses the network. Then the new binary converts the saved reports (`internal/cli/update.go`). The binary cannot do the first part, because Windows does not replace a running program.
 - Tree-sitter is compiled in C into the binary. That is why the build requires `CGO_ENABLED=1`.
 
 ## Pages

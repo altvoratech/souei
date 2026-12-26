@@ -101,3 +101,4 @@ jobs:
           name: npm
           path: dist
       - run: node npm/smoke.mjs dist ${{ matrix.target }}
+      - run: node npm/update-smoke.mjs dist ${{ matrix.target }}

@@ -67,6 +67,16 @@ In a project, a script in `package.json` is the easiest way to call it:
 
 See [more about running it in a project](docs/usage.md#install-and-run).
 
+### Update
+
+```sh
+npx --no-install souei update    # Or just souei update, if it is global
+```
+
+It updates the package, moves the reports of older versions, keeps the history and points to your files that still use former names. This is the only command that uses the network.
+
+Version 0.1.1 and older do not have it. From those, run `npx @altvoratech/souei@latest update` once. See [what it updates](docs/usage.md#update).
+
 ### Build from source
 
 You need Go 1.26 or newer and a C compiler.

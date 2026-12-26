@@ -3,6 +3,9 @@
 // Runs the native binary that npm installed for this system.
 const { spawnSync } = require("node:child_process");
 
+const args = process.argv.slice(2);
+if (args[0] === "update" && !args.some((a) => ["--no-install", "-no-install", "--help", "-h"].includes(a))) process.exit(require("./update.js")(args.slice(1)));
+
 const target = `${process.platform}-${process.arch}`;
 let binary;
 try {
@@ -14,7 +17,7 @@ try {
   );
   process.exit(1);
 }
-const result = spawnSync(binary, process.argv.slice(2), { stdio: "inherit" });
+const result = spawnSync(binary, args, { stdio: "inherit" });
 if (result.error) {
   console.error(`souei: ${result.error.message}`);
   process.exit(1);
