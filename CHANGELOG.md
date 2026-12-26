@@ -23,6 +23,7 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 - Scans are much faster. Files are read in parallel, and the next scan or `--refresh` only parses what changed, with the help of `cache.db`. In a project with 12,000 files, mapping dependencies and interface went from 43 s to 5 s, and to 1 s when repeated.
 - `--refresh` in a query updates the maps without adding a record to the history, so frequent queries do not push your scans out of it. `scan`, `diff --refresh` and `history --refresh` record as before.
+- The [usage guide](docs/usage.md) starts with how to run Souei in a project or globally, every command and option, and what each generated file is for. The help says that `history` lists your scans.
 - The page is smaller in projects with a long history, because the current version is no longer repeated in it.
 
 ### Fixed

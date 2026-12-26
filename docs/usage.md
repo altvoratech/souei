@@ -2,33 +2,124 @@
 
 [← Souei](../README.md) · [React interfaces](interfaces.md)
 
-Run `souei --help` for the quick guide. Each command has its own examples: `souei help scan` and `souei scan --help` show the same help.
+- [Install and run](#install-and-run)
+- [Commands](#commands) and [options](#options)
+- [Keep the map current](#keep-the-map-current)
+- [What a scan generates](#what-a-scan-generates)
+- [History of scans](#history-of-scans) and [of commits](#compare-commits-from-before-the-first-scan)
+- [Teach coding agents to use it](#teach-coding-agents-to-use-it)
+- [Local packages](#what-counts-as-a-local-package) and [tracing](#trace-a-dependency)
+- [Coverage and limits](#coverage-and-limits)
 
-From any folder of the project you want to analyze:
+## Install and run
 
-```sh
-souei scan .
-xdg-open souei/out/souei.html
+Choose one. The commands are the same; only the way to call them changes.
+
+| | In one project | In the whole computer |
+|---|---|---|
+| Install | `npm install --save-dev @altvoratech/souei` | `npm install -g @altvoratech/souei` |
+| Run | `npx --no-install souei scan .` | `souei scan .` |
+| Version | Fixed by the lockfile, the same for the whole team | The one you installed |
+
+**The rest of this guide writes only `souei`.** If you installed it in the project, put `npx --no-install` before it, or create scripts in `package.json`, where the short name works:
+
+```json
+{
+  "scripts": {
+    "map": "souei scan .",
+    "map:impact": "souei impact --refresh --all"
+  }
+}
 ```
 
-`scan` always analyzes the whole project and saves to `souei/out/` at the root of the nearest Git repository, even when run from a subfolder or given one as the target. Queries find the map by the same rule. Without Git, the root is the given directory. The `xdg-open` command above assumes you are at the root.
+```sh
+npm run map
+npm run map:impact -- src/auth.ts
+```
 
-During the scan, the animation shows the current step, the file counter, the elapsed time and the project. Use `NO_COLOR=1 souei scan .` to turn colors off. The animation only appears when `stderr` is an interactive terminal.
+- **Do not run `npx souei` without `--no-install`.** If Souei is not in the project, npx looks for a package named `souei`, which is not this one. This one is `@altvoratech/souei`.
+- With both installations, scripts and `npx` use the version of the project, and `souei` in the terminal uses the global one.
+- `npm ci --omit=dev` leaves Souei out of production.
+- Do not install with `--omit=optional`. The binary for your system comes as an optional dependency.
+- To update: `npm install --save-dev @altvoratech/souei@latest`, or the same with `-g`.
 
-Queries use the **last scan**. Run `scan` again after changing the project, or add `--refresh` to a query to update the maps without recording a scan in the history. Examples from Ciel Agent:
+## Commands
+
+Start with `souei scan .`. The other commands answer from what it saved.
+
+| Command | What it answers |
+|---|---|
+| `souei scan .` | Maps the project: dependencies and interface, in one pass |
+| `souei impact <file>` | Who is affected if I change this? |
+| `souei deps <file>` | What does this depend on? |
+| `souei trace <from> <to>` | How does one file reach the other? |
+| `souei inspect <file>` | Exports, imports and consumers of a file, in JSON |
+| `souei orphans` | Which files have no detected use? They are [candidates to review](#coverage-and-limits), not dead code |
+| `souei history` | Which scans have I made? |
+| `souei diff` | What changed since the last different scan? |
+| `souei diff 3 8` | What changed between two records of `souei history`? |
+| `souei validate` | Is the saved map consistent, and the page up to date? |
+| `souei export` | Rebuilds the page from the saved map |
+| `souei ui ...` | [Queries about routes, components, styles and assets](interfaces.md) |
+
+`impact`, `deps` and `inspect` also accept the folder or the name of a [local package](#what-counts-as-a-local-package). `souei help <command>` shows the details of each one, with examples.
+
+## Options
+
+**Options come before the target**, and paths are relative to the root of the project:
 
 ```sh
-souei scan --note "before the cleanup" .
-souei inspect packages/client/src/session-html.ts
-souei impact packages/posts
-souei impact --all @opencode/client
-souei deps packages/cli
-souei trace packages/client/src/session-html.ts packages/client/src/session-html/viewer.html
-souei orphans
-souei history
-souei diff
-souei diff 3 8
+souei impact --all src/auth.ts
 ```
+
+| Option | Commands | Effect |
+|---|---|---|
+| `--all` | `impact`, `deps` | Also follows indirect links |
+| `--refresh` | All queries | Updates the map before answering |
+| `--root DIR` | All | Uses another project |
+| `--out DIR` | All | Saves to, or reads from, another folder. In `export`, the HTML file |
+| `--input FILE` | Queries, `validate`, `export` | Uses a given `souei.json` |
+| `--stdout` | `export` | Prints the page instead of saving it |
+| `--note "text"` | `scan` | Names the record, such as `--note "before the cleanup"` |
+| `--commits N` | `scan` | Also maps the last 1 to 10 commits |
+| `--no-history` | `scan` | Does not record the scan |
+| `--all` | `scan` | Also writes validation, indexes and static previews of the interface |
+| `--git` | `diff` | Compares the last two imported commits |
+
+## Keep the map current
+
+Queries answer from the **last scan**. If you changed the code since then, use one of these:
+
+- `souei scan .` maps the project again and **records the scan** in the history.
+- `--refresh`, as in `souei impact --refresh src/auth.ts`, updates the map and answers, **without recording** anything. Use it as often as you like. Only `diff --refresh` and `history --refresh` record, because they compare the current state.
+
+Scanning again is fast, because only the files that changed are parsed.
+
+## What a scan generates
+
+`scan` analyzes the whole project and saves to `souei/out/` at the root of the nearest Git repository, even when run from a subfolder. Queries find the map by the same rule. Without Git, the root is the given directory.
+
+| File | Contents | Can I delete it? |
+|---|---|---|
+| `souei.html` | The page: dependencies, interface and history. It works offline | Yes. `souei export` rebuilds it |
+| `souei.json`, `ui/` | The current map, for the queries, scripts and agents | Yes. The next scan rebuilds it |
+| `souei.db` | The history of scans | **No**, or you lose the history |
+| `cache.db` | What the last scan read, to make the next one faster | Yes |
+
+A `.gitignore` inside the folder keeps all of this out of Git, unless you wrote your own there. Formatters and linters may need `souei/` in their own ignore files.
+
+To analyze a project without writing to it, or to map a single subfolder, use `--out`. The scan then analyzes exactly the given directory, and the queries need the same `--out`:
+
+```sh
+souei scan --out /tmp/app-map ~/projects/app
+souei inspect --out /tmp/app-map src/main.ts
+```
+
+Use one output folder per project, and `--no-history` for a one-off scan, which does not use the cache either.
+
+**Coming from 0.1.1 or older?** The first `scan` or `--refresh` moves `project-map/out/` to `souei/out/`, renames the reports and converts `history.json` into `souei.db`, so the history continues. If `souei/out/` already exists, the former folder is left as it is.
+
+During the scan, an animation shows the progress when the terminal is interactive. `NO_COLOR=1` turns the colors off.
 
 ## What counts as a local package?
 
@@ -40,51 +131,45 @@ Today, the **Packages** tab and the CLI counter show JS/TS packages with a `name
 
 ## Trace a dependency
 
-`trace` shows a shortest path between **two files**, in the consumer → dependency direction. For example, in Oh My Pi:
+`trace` shows a shortest path between **two files**, from the consumer to what it uses:
 
 ```sh
-souei trace packages/coding-agent/src/export/html/index.ts packages/stats/src/client/traces/TraceView.tsx
+souei trace src/app.ts src/db.ts
 ```
 
-The path goes through the generator of `viewer.generated.json`, the build entry and the shared interface components. In the **Trace** tab, type part of each path, select a suggestion and click **Trace path**. Each step opens the inspector. You can also pick the endpoints from the inspector or start from the list of reads and build links.
+In the **Trace** tab, type part of each path, select a suggestion and click **Trace path**. Each step opens the inspector. You can also pick the endpoints from the inspector or start from the list of reads and build links.
 
 The result is static: it includes types and build alternatives, without claiming that the application follows that path at run time. `inspect` details the special relations in `buildEdges`: `read` (file read), `entry` (build entry) and `generated` (inferred generator, with the artifact name in `output`). These dependencies take part in `deps`, `impact`, `orphans` and the mind map.
 
-To analyze another project without writing to it, or to map a single subfolder, use `--out`: the scan analyzes exactly the given directory. In the core queries, pass the same `--out` folder:
-
-```sh
-souei scan --out /tmp/app-map ~/projects/app
-souei inspect --out /tmp/app-map backend/src/editorial_backend/posts/service.py
-```
-
-By default, `<root>/souei/out/` receives `souei.html`, with the dependencies, the interface and the history; `souei.json` and `ui/`, with the data for the queries; `souei.db`, with the history; and `cache.db`, which makes the next scan faster. The command creates a `.gitignore` that keeps the reports out of Git in any output folder inside `<root>` (the default or `--out`), unless one already exists there. `souei.json` holds only the current map.
-
-Versions up to 0.1.1 saved to `project-map/out/`. The first `scan` or `--refresh` moves that folder to `souei/out/`, renames the reports and converts `history.json` into `souei.db`, so the history continues. If `souei/out/` already exists, the former folder is left as it is.
-
-`cache.db` keeps what the last scan read from each file, so the next one only parses what changed. You can delete it at any time. A new version of Souei does not use the cache of another one.
-
-Use `--no-history` for a one-off query. It does not use the cache either. Keep one output folder per project.
-
 ## Teach coding agents to use it
 
-Souei comes with an [agent skill](https://agentskills.io/): a short guide that tells Claude Code, Codex, Gemini CLI and others when to use each query and how to read the answers.
+Souei comes with an [agent skill](https://agentskills.io/): a short guide that teaches Claude Code, Codex, Gemini CLI and others when to use each query and how to read the answers. The agent loads it on its own when a task calls for it.
 
-With Souei installed in the project, link the skill that came with it. It then follows the installed version:
+| Your case | Command |
+|---|---|
+| Souei is installed in the project | `npx library-skills --skill souei --yes` |
+| The same, and the team uses Claude Code | `npx library-skills --skill souei --claude --yes` |
+| Souei is installed globally, or you only want the skill | `npx skills add altvoratech/souei` |
+| pnpm 12.11 or newer | It offers the skill during the installation. Accept it with `pnpm approve` |
+
+Run them at the root of the project. Without `--yes`, `library-skills` asks which folders to use.
+
+The first two link `.agents/skills/souei`, and `.claude/skills/souei` with `--claude`, to the package in `node_modules`, so the skill always matches the installed version. `npx skills` copies the one from GitHub; run `npx skills update` after updating Souei.
+
+## History of scans
+
+**The history is about your code, not about conversations with an agent.** Each `souei scan` leaves a record with a number, the date, the commit, your `--note` and a fingerprint of the content:
 
 ```sh
-npx library-skills --skill souei            # .agents/skills
-npx library-skills --skill souei --claude   # .claude/skills too
+souei scan --note "before the cleanup" .
+# Change the project.
+souei scan .
+souei history      # The records and their numbers
+souei diff         # What changed between the last two
+souei diff 1 2     # Between any two
 ```
 
-pnpm 12.11 or newer offers it during the installation. To install only the skill, from GitHub:
-
-```sh
-npx skills add altvoratech/souei
-```
-
-## Scan log
-
-`souei history` lists the scans recorded in `souei.db`, a SQLite file. The **structural hash** covers paths, roles, lines, exports, internal links and signals. The **SHA-256 content fingerprint** covers the sorted relative paths, the entry type (file or link) and the bytes of each mapped file, including binary and large files. For links, it uses the target written in the link. Date, root folder and Git are not part of the fingerprint.
+The records are in `souei.db`, a SQLite file. The **structural hash** covers paths, roles, lines, exports, internal links and signals. The **SHA-256 content fingerprint** covers the sorted relative paths, the entry type (file or link) and the bytes of each mapped file, including binary and large files. For links, it uses the target written in the link. Date, root folder and Git are not part of the fingerprint.
 
 Run `scan` before and after a change. If the scans show **A → B → A**, the third one gets a new number and points out the return to A. This works with manual edits, `git restore`, `checkout` and also without Git. A new commit with identical content records the change of commit. Repeating the same scan does not duplicate the record.
 

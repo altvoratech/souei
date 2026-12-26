@@ -52,15 +52,23 @@ Lê imports de JavaScript, TypeScript, Astro, MDX, Python e Go. Os demais arquiv
 
 ## Instalação
 
-Como dependência de desenvolvimento do projeto:
+| | Em um projeto | No computador todo |
+|---|---|---|
+| Instalar | `npm install --save-dev @altvoratech/souei` | `npm install -g @altvoratech/souei` |
+| Rodar | `npx --no-install souei scan .` | `souei scan .` |
 
-```sh
-npm install --save-dev @altvoratech/souei
+O npm baixa só o binário do seu sistema: Linux, macOS ou Windows, em x64 ou arm64. Para experimentar sem instalar, use `npx @altvoratech/souei scan .`.
+
+> [!IMPORTANT]
+> O pacote é `@altvoratech/souei`. Sem `--no-install`, `npx souei` pode procurar outro pacote com o nome curto.
+
+Em um projeto, o jeito mais fácil de chamar é por um script no `package.json`:
+
+```json
+{ "scripts": { "map": "souei scan ." } }
 ```
 
-O npm baixa só o binário do seu sistema: Linux, macOS ou Windows, em x64 ou arm64. Rode com `npx souei` ou por um script do `package.json`.
-
-Para experimentar sem instalar, use `npx @altvoratech/souei scan .`.
+Veja [mais sobre o uso em um projeto](docs/usage.md#install-and-run).
 
 ### Compilar
 
@@ -81,13 +89,16 @@ Em qualquer pasta do projeto:
 souei scan .
 ```
 
+Os exemplos escrevem só `souei`. Se você instalou no projeto, use `npx --no-install souei`.
+
 Os relatórios ficam em `souei/out/`, na raiz do repositório:
 
 | Arquivo | Conteúdo |
 |---|---|
 | `souei.html` | Pacotes, árvore, mapa mental, interface, rastreamento e histórico |
 | `souei.json`, `ui/` | Os mesmos dados para scripts e agentes |
-| `souei.db` | Histórico dos scans, em SQLite |
+| `souei.db` | Histórico dos scans, em SQLite. Guarde |
+| `cache.db` | Deixa o próximo scan mais rápido. Pode apagar |
 
 O primeiro `scan` cria as regras para o Git ignorar essa pasta.
 
@@ -96,10 +107,10 @@ O primeiro `scan` cria as regras para o Git ignorar essa pasta.
 O Souei vem com uma skill que ensina os agentes quando usar cada consulta. Com o Souei instalado no projeto:
 
 ```sh
-npx library-skills --skill souei
+npx library-skills --skill souei --yes
 ```
 
-Veja as [outras formas de instalar](docs/usage.md#teach-coding-agents-to-use-it).
+Acrescente `--claude` para o Claude Code. Veja as [outras formas de instalar](docs/usage.md#teach-coding-agents-to-use-it).
 
 ## Comandos mais usados
 
@@ -108,12 +119,15 @@ Veja as [outras formas de instalar](docs/usage.md#teach-coding-agents-to-use-it)
 | Quem é afetado se eu mudar este arquivo? | `souei impact --all src/auth.ts` |
 | Do que ele depende? | `souei deps src/auth.ts` |
 | Como dois arquivos se ligam? | `souei trace src/app.ts src/db.ts` |
-| O que mudou desde o último scan? | `souei diff` |
+| Quais scans eu já fiz? | `souei history` |
+| O que mudou desde o último scan diferente? | `souei diff` |
 | E entre os últimos commits? | `souei scan --commits 5 .` e `souei diff --git` |
 | Onde está este botão? | `souei ui search "salvar"` |
 | O que há dentro deste componente? | `souei ui read ProductGrid` |
 
-`souei help <comando>` mostra as opções com exemplos. O [guia de uso](docs/usage.md) explica cada relatório, além da [cobertura e dos limites](docs/usage.md#coverage-and-limits) da análise.
+As opções vêm antes do alvo. Mudou o código? Acrescente `--refresh`, como em `souei impact --refresh src/auth.ts`, ou faça outro scan.
+
+Veja [todos os comandos e opções](docs/usage.md#commands) ou rode `souei help <comando>`. O [guia de uso](docs/usage.md), em inglês, também explica o [histórico](docs/usage.md#history-of-scans) e os [limites da análise](docs/usage.md#coverage-and-limits).
 
 ## Licença
 

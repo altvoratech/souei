@@ -20,7 +20,7 @@ Usage: souei <command> [options] [target]
   impact <target>    Who depends on the target and may be affected by a change?
   trace <from> <to>  Explains the shortest dependency path between two files.
   orphans            Lists files without detected consumers for review.
-  history            Shows SHA-256 fingerprints and returns to earlier states.
+  history            Lists the scans you made of this project.
   diff [A B]         Compares local scans or, with --git, imported commits.
 
 The target can be a file relative to the root, a package folder or its name.
@@ -121,7 +121,7 @@ links and references of a package.` + targetHelp + `
 Examples:
   souei inspect src/index.ts
   souei inspect packages/client
-  souei inspect @opencode/client`,
+  souei inspect @scope/client`,
 
 	"deps": `Usage: souei deps [options] <file-or-package>
 
@@ -147,7 +147,7 @@ shows B; impact --all C shows A and B.` + targetHelp + `
 
 Examples:
   souei impact src/utils.ts
-  souei impact --all @opencode/client
+  souei impact --all @scope/client
 
 For packages, check the path references too: a script or workflow may
 use the folder without importing the package.`,
