@@ -143,6 +143,14 @@ await former(app);
 r = await run(work, join(app, local), ["update", "--root", app]);
 check(r.status === 0 && installed(app) === version && existsSync(join(app, "souei", "out", "souei.html")), "updates the project given in --root", r);
 
+const elsewhere = join(work, "elsewhere.cjs");
+writeFileSync(elsewhere, 'Object.defineProperty(process, "platform", { value: "darwin" });');
+app = await project();
+await run(app, "npm", ["install"]);
+await former(app);
+r = await run(app, process.execPath, ["--require", elsewhere, join(app, "node_modules", NAME, "bin", "souei.js"), "update"]);
+check(r.status === 1 && r.stderr.includes("no npm binary for darwin") && installed(app) === OLD && existsSync(join(app, "project-map")), "a system without a binary keeps the version it has", r);
+
 r = await run(work, "npm", ["install", "-g", `${NAME}@${OLD}`]);
 check(r.status === 0, "older version installed globally", r);
 const globalDir = join(prefix, windows ? "" : "lib", "node_modules", NAME, "package.json");

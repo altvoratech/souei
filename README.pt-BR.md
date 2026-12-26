@@ -57,7 +57,7 @@ Lê imports de JavaScript, TypeScript, Astro, MDX, Python e Go. Os demais arquiv
 | Instalar | `npm install --save-dev @altvoratech/souei` | `npm install -g @altvoratech/souei` |
 | Rodar | `npx --no-install souei scan .` | `souei scan .` |
 
-O npm baixa só o binário do seu sistema: Linux, macOS ou Windows, em x64 ou arm64. Para experimentar sem instalar, use `npx @altvoratech/souei scan .`.
+O npm baixa só o binário do seu sistema: Linux ou Windows, em x64 ou arm64. No macOS, [compile o código](#compilar). Para experimentar sem instalar, use `npx @altvoratech/souei scan .`.
 
 > [!IMPORTANT]
 > O pacote é `@altvoratech/souei`. Sem `--no-install`, `npx souei` pode procurar outro pacote com o nome curto.

@@ -7,7 +7,7 @@ import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, re
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const TARGETS = ["linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64", "win32-x64", "win32-arm64"];
+const TARGETS = ["linux-x64", "linux-arm64", "win32-x64", "win32-arm64"];
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const [binaries, destination] = process.argv.slice(2, 4).map((p) => resolve(p));
 const complete = process.argv[4] === "--all";

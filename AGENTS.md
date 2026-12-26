@@ -15,7 +15,7 @@ go build -o "$HOME/.local/bin/souei" ./cmd/souei
 - Mudou a captura ou as páginas? Rode também `UI_BROWSER=1 go test ./...`, que usa o Chromium.
 - Mudou `web/`? Rode `npm run build` e `npm run check` em `web/` e inclua no commit os HTMLs de `internal/web`, que são gerados. **Nunca edite esses HTMLs à mão.**
 - Mudou o JSON que o Go entrega às páginas? Ajuste os tipos em `web/src/*/types.ts` e atualize as amostras: `UPDATE_SAMPLES=1 go test -run TestWebSamples ./internal/cli`.
-- Mudou algo em `npm/`? Os testes estão em `npm/smoke.mjs` e `npm/update-smoke.mjs`, que usa um registro npm local; o CI os executa nos seis alvos.
+- Mudou algo em `npm/`? Os testes estão em `npm/smoke.mjs` e `npm/update-smoke.mjs`, que usa um registro npm local; o CI os executa no Linux e no Windows. O Mac saiu do npm e do CI na 0.2.0: o foco é o Linux.
 - O build exige CGO, por causa do Tree-sitter.
 
 ## Proteção

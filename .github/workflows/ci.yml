@@ -10,11 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,17 +21,15 @@ jobs:
         with:
           node-version: 24
       - name: Format
-        if: runner.os == 'Linux'
-        run: test -z "$(gofmt -l cmd internal)"
+        run: test -z "$(gofmt -l cmd internal skills)"
       # Ubuntu blocks the user namespaces that Chrome's sandbox needs.
       - name: Allow the Chrome sandbox
-        if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: go vet ./...
       - run: go test ./...
         env:
-          # Page and capture tests need Chrome, which the Linux image already has.
-          UI_BROWSER: ${{ runner.os == 'Linux' && '1' || '' }}
+          # Page and capture tests need Chrome, which the image already has.
+          UI_BROWSER: '1'
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 10

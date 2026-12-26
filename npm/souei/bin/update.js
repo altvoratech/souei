@@ -39,6 +39,9 @@ module.exports = function update(args) {
 };
 
 function run(args) {
+  // npx runs the latest version, which may have left behind a system that an older one supports.
+  const system = `${process.platform}-${process.arch}`;
+  if (!(`${NAME}-${system}` in (json(join(here, "package.json")).optionalDependencies ?? {}))) throw new Stop(`the latest version has no npm binary for ${system}, so nothing was changed. Keep the version you have, or build it with Go: https://github.com/altvoratech/souei#build-from-source`);
   const start = resolve(target(args));
   const rest = ["update", ...args, "--no-install"];
   const project = declaring(start);

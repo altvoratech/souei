@@ -54,7 +54,7 @@ It reads imports from JavaScript, TypeScript, Astro, MDX, Python and Go. Other f
 | Install | `npm install --save-dev @altvoratech/souei` | `npm install -g @altvoratech/souei` |
 | Run | `npx --no-install souei scan .` | `souei scan .` |
 
-npm downloads only the binary for your system: Linux, macOS or Windows, on x64 or arm64. To try it without installing, use `npx @altvoratech/souei scan .`.
+npm downloads only the binary for your system: Linux or Windows, on x64 or arm64. On macOS, [build from source](#build-from-source). To try it without installing, use `npx @altvoratech/souei scan .`.
 
 > [!IMPORTANT]
 > The package is `@altvoratech/souei`. Without `--no-install`, `npx souei` may look for another package with the short name.

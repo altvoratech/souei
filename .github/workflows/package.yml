@@ -11,8 +11,6 @@ jobs:
         include:
           - { target: linux-x64, os: ubuntu-latest, goos: linux, goarch: amd64, static: true }
           - { target: linux-arm64, os: ubuntu-24.04-arm, goos: linux, goarch: arm64, static: true }
-          # One machine builds both, because GitHub often has none left.
-          - { target: darwin, os: macos-latest, goos: darwin }
           - { target: win32-x64, os: ubuntu-latest, goos: windows, goarch: amd64, zig: x86_64-windows-gnu }
           - { target: win32-arm64, os: ubuntu-latest, goos: windows, goarch: arm64, zig: aarch64-windows-gnu }
     runs-on: ${{ matrix.os }}
@@ -31,7 +29,6 @@ jobs:
           CGO_ENABLED: '1'
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
-          MACOSX_DEPLOYMENT_TARGET: '12.0'
         run: |
           if [ -n "${{ matrix.zig }}" ]; then
             export CC="$RUNNER_TEMP/zig/bin/python -m ziglang cc -target ${{ matrix.zig }}"
@@ -41,13 +38,7 @@ jobs:
           # A static binary runs on any distribution, including Alpine.
           if [ "${{ matrix.static }}" = true ]; then flags="$flags -linkmode external -extldflags '-static'"; fi
           suffix=; if [ "$GOOS" = windows ]; then suffix=.exe; fi
-          build() { go build -trimpath -tags netgo,osusergo -ldflags "$flags" -o "binaries/$1/souei$suffix" ./cmd/souei; }
-          if [ "$GOOS" = darwin ]; then
-            GOARCH=arm64 CC="clang -arch arm64" build darwin-arm64
-            GOARCH=amd64 CC="clang -arch x86_64" build darwin-x64
-          else
-            build "${{ matrix.target }}"
-          fi
+          go build -trimpath -tags netgo,osusergo -ldflags "$flags" -o "binaries/${{ matrix.target }}/souei$suffix" ./cmd/souei
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: binary-${{ matrix.target }}
@@ -86,8 +77,6 @@ jobs:
         include:
           - { target: linux-x64, os: ubuntu-latest }
           - { target: linux-arm64, os: ubuntu-24.04-arm }
-          - { target: darwin-arm64, os: macos-latest }
-          - { target: darwin-x64, os: macos-15-intel }
           - { target: win32-x64, os: windows-latest }
           - { target: win32-arm64, os: windows-11-arm }
     runs-on: ${{ matrix.os }}

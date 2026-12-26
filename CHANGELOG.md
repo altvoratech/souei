@@ -10,6 +10,7 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 - The reports are now in `souei/out/`, instead of `project-map/out/`, and are called `souei.html` and `souei.json`. The first command you run moves the former folder, and the history continues. If a script, `.prettierignore` or linter mentions `project-map/`, update it. With `--out`, the names of the reports change in the same way.
 - The history moved from `history.json` to `souei.db`, a SQLite file. The first command you run converts it. Files and components that did not change are stored once, and only the last 50 scans keep their full map.
 - Building from source requires Go 1.26.
+- npm no longer has binaries for macOS. Version 0.1.1 is the last one with them: keep it, or build from source.
 
 ### Added
 
