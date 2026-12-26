@@ -2,6 +2,7 @@
 package extract
 
 import (
+	"encoding/json"
 	"maps"
 	"path"
 	"path/filepath"
@@ -29,17 +30,55 @@ func newExtractor() *extractor {
 	return &extractor{graph: graph.New(), defaults: graph.Map{}, imports: map[string]graph.Map{}}
 }
 
-func (x *extractor) Stylesheet(file string, src []byte) {
-	x.graph.CSS = append(x.graph.CSS, css.Parse(file, string(src))...)
-	for _, url := range css.Resources(string(src)) {
-		x.urls = append(x.urls, [2]string{file, url})
-	}
+// fileData is what one file gives to the graph, saved between scans.
+type fileData struct {
+	Components map[string]graph.Wire `json:",omitempty"` // By name.
+	Default    string                `json:",omitempty"`
+	Imports    graph.Map             `json:",omitempty"`
+	CSS        []css.Rule            `json:",omitempty"`
+	URLs       []string              `json:",omitempty"`
 }
 
-func (x *extractor) Tree(file string, root *tree_sitter.Node, src []byte) {
-	if ext := path.Ext(file); ext == ".tsx" || ext == ".jsx" {
-		x.extract(file, root, src)
+func (d *fileData) encode() json.RawMessage {
+	// Strings, numbers and maps of strings: it cannot fail.
+	b, _ := json.Marshal(d)
+	return b
+}
+
+// Stylesheet and Tree run in parallel, so they do not touch the graph.
+func (x *extractor) Stylesheet(file string, src []byte) json.RawMessage {
+	d := fileData{CSS: css.Parse(file, string(src)), URLs: css.Resources(string(src))}
+	return d.encode()
+}
+
+func (x *extractor) Tree(file string, root *tree_sitter.Node, src []byte) json.RawMessage {
+	if ext := path.Ext(file); ext != ".tsx" && ext != ".jsx" {
+		return nil
 	}
+	d := fileData{Components: map[string]graph.Wire{}}
+	d.read(file, root, src)
+	return d.encode()
+}
+
+func (x *extractor) File(file string, data json.RawMessage) error {
+	var d fileData
+	if e := json.Unmarshal(data, &d); e != nil {
+		return e
+	}
+	for name, w := range d.Components {
+		x.graph.Components[file+"#"+name] = w.Unpack("", file)
+	}
+	if d.Default != "" {
+		x.defaults[file] = file + "#" + d.Default
+	}
+	if d.Imports != nil {
+		x.imports[file] = d.Imports
+	}
+	x.graph.CSS = append(x.graph.CSS, d.CSS...)
+	for _, url := range d.URLs {
+		x.urls = append(x.urls, [2]string{file, url})
+	}
+	return nil
 }
 
 func (x *extractor) Import(file, spec, target string) {
@@ -50,7 +89,7 @@ func (x *extractor) Import(file, spec, target string) {
 
 // Run analyzes the project at root once and returns both of its maps. Files under out,
 // if any, are its own reports and are skipped.
-func Run(root, out string, status *progress.Progress) (*project.Project, *graph.Graph, error) {
+func Run(root, out string, status *progress.Progress, cache scan.Cache) (*project.Project, *graph.Graph, error) {
 	root, e := filepath.Abs(root)
 	if e != nil {
 		return nil, nil, e
@@ -61,7 +100,7 @@ func Run(root, out string, status *progress.Progress) (*project.Project, *graph.
 		}
 	}
 	x := newExtractor()
-	p, e := scan.RunWith(root, out, status, x)
+	p, e := scan.Run(root, out, scan.Options{Status: status, Visitor: x, Cache: cache})
 	if e != nil {
 		return nil, nil, e
 	}
@@ -69,9 +108,9 @@ func Run(root, out string, status *progress.Progress) (*project.Project, *graph.
 }
 
 // Commit is Run for a commit, read from Git without a checkout.
-func Commit(root, out, id, date string) (*project.Project, *graph.Graph, error) {
+func Commit(root, out, id, date string, cache scan.Cache) (*project.Project, *graph.Graph, error) {
 	x := newExtractor()
-	p, e := scan.Commit(root, out, id, date, x)
+	p, e := scan.Commit(root, out, id, date, scan.Options{Visitor: x, Cache: cache})
 	if e != nil {
 		return nil, nil, e
 	}

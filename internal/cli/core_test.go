@@ -197,7 +197,7 @@ func TestHistoryDeltaRoundTripAndSize(t *testing.T) {
 	var expected []map[string]history.Structure
 	doScan := func(extraArgs ...string) {
 		t.Helper()
-		p, err := scan.Run(root, out, nil)
+		p, err := scan.Run(root, out, scan.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -573,10 +573,10 @@ func TestScanAdoptsFormerReports(t *testing.T) {
 		args        []string
 		want        string
 	}{
-		{"scan", formerRules, []string{"scan"}, ".gitignore notes.txt souei.db souei.html souei.json ui"},
-		{"first versions of .gitignore", "/.gitignore\n/project-map.html\n/project-map.json\n/history.json\n", []string{"scan"}, ".gitignore notes.txt souei.db souei.html souei.json ui"},
-		{"ui scan", formerRules, []string{"ui", "scan"}, ".gitignore notes.txt souei.db souei.html souei.json ui"},
-		{"refresh", formerRules, []string{"deps", "--refresh", "--root"}, ".gitignore notes.txt souei.db souei.html souei.json ui"},
+		{"scan", formerRules, []string{"scan"}, ".gitignore cache.db notes.txt souei.db souei.html souei.json ui"},
+		{"first versions of .gitignore", "/.gitignore\n/project-map.html\n/project-map.json\n/history.json\n", []string{"scan"}, ".gitignore cache.db notes.txt souei.db souei.html souei.json ui"},
+		{"ui scan", formerRules, []string{"ui", "scan"}, ".gitignore cache.db notes.txt souei.db souei.html souei.json ui"},
+		{"refresh", formerRules, []string{"deps", "--refresh", "--root"}, ".gitignore cache.db notes.txt souei.db souei.html souei.json ui"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			root, former, out := setup(t, c.rules)

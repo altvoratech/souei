@@ -31,7 +31,7 @@ func TestTraceBuild(t *testing.T) {
 		"packages/ui/short.ts":  `import "./detail"`,
 		"packages/ui/detail.ts": "",
 	})
-	p, err := Run(root, filepath.Join(root, "out"), nil)
+	p, err := Run(root, filepath.Join(root, "out"), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestStaticPathsOnly(t *testing.T) {
 		"app.ts":   `import shared from "./shared.json"`,
 		"one.txt":  "", "two.txt": "", "three.txt": "", "skip.js": "",
 	})
-	p, err := Run(root, filepath.Join(root, "out"), nil)
+	p, err := Run(root, filepath.Join(root, "out"), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

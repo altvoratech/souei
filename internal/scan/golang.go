@@ -5,14 +5,15 @@ import (
 	"go/parser"
 	"go/token"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/altvoratech/souei/internal/project"
 )
 
-func (r *resolver) parseGo(f *project.File, b []byte) {
-	doc, err := parser.ParseFile(token.NewFileSet(), f.Path, b, parser.SkipObjectResolution|parser.ParseComments)
+func (f *facts) readGo(name string, b []byte) {
+	doc, err := parser.ParseFile(token.NewFileSet(), name, b, parser.SkipObjectResolution|parser.ParseComments)
 	if err != nil {
 		f.Signals = append(f.Signals, "partial parse")
 	}
@@ -21,30 +22,12 @@ func (r *resolver) parseGo(f *project.File, b []byte) {
 	}
 	for _, item := range doc.Imports {
 		s, _ := strconv.Unquote(item.Path.Value)
-		best := ""
-		for m := range r.goModules {
-			if len(m) > len(best) && (s == m || strings.HasPrefix(s, m+"/")) {
-				best = m
-			}
-		}
-		if best == "" {
-			f.External = append(f.External, s)
-			continue
-		}
-		r.connect(f, s, r.goFiles[path.Join(r.goModules[best], strings.TrimPrefix(s, best))])
+		f.Go = append(f.Go, s)
 	}
 	for _, group := range doc.Comments {
 		for _, c := range group.List {
 			if rest, ok := strings.CutPrefix(c.Text, "//go:embed "); ok {
-				for pattern := range strings.FieldsSeq(rest) {
-					var hits []string
-					for name := range r.Files {
-						if ok, _ := path.Match(path.Join(path.Dir(f.Path), strings.Trim(pattern, "\"`")), name); ok {
-							hits = append(hits, name)
-						}
-					}
-					r.connect(f, pattern, hits)
-				}
+				f.Embed = slices.AppendSeq(f.Embed, strings.FieldsSeq(rest))
 			}
 		}
 	}
@@ -62,4 +45,28 @@ func (r *resolver) parseGo(f *project.File, b []byte) {
 			}
 		}
 	}
+}
+
+func (r *resolver) golang(f *project.File, s string) {
+	best := ""
+	for m := range r.goModules {
+		if len(m) > len(best) && (s == m || strings.HasPrefix(s, m+"/")) {
+			best = m
+		}
+	}
+	if best == "" {
+		f.External = append(f.External, s)
+		return
+	}
+	r.connect(f, s, r.goFiles[path.Join(r.goModules[best], strings.TrimPrefix(s, best))])
+}
+
+func (r *resolver) embed(f *project.File, pattern string) {
+	var hits []string
+	for name := range r.Files {
+		if ok, _ := path.Match(path.Join(path.Dir(f.Path), strings.Trim(pattern, "\"`")), name); ok {
+			hits = append(hits, name)
+		}
+	}
+	r.connect(f, pattern, hits)
 }

@@ -19,7 +19,7 @@ import (
 func BenchmarkStore(b *testing.B) {
 	r := testkit.Dir(b, uitest.Sample(b, "overlay"))
 	d := b.TempDir()
-	p, e := scan.Run(r, d, nil)
+	p, e := scan.Run(r, d, scan.Options{})
 	if e != nil {
 		b.Fatal(e)
 	}
@@ -27,7 +27,7 @@ func BenchmarkStore(b *testing.B) {
 	if e = files.EmitJSON(f, p); e != nil {
 		b.Fatal(e)
 	}
-	_, g, e := extract.Run(r, d, nil)
+	_, g, e := extract.Run(r, d, nil, nil)
 	if e != nil {
 		b.Fatal(e)
 	}
@@ -35,7 +35,7 @@ func BenchmarkStore(b *testing.B) {
 		b.Fatal(e)
 	}
 	for name, fn := range map[string]func() error{
-		"Scan":         func() error { _, e := scan.Run(r, d, nil); return e },
+		"Scan":         func() error { _, e := scan.Run(r, d, scan.Options{}); return e },
 		"LoadMap":      func() error { _, e := project.Load(f); return e },
 		"LoadManifest": func() error { _, e := store.Load(store.IndexPath(d)); return e },
 		"UIQuery": func() error {
@@ -71,7 +71,7 @@ func BenchmarkUIScan(b *testing.B) {
 	root := testkit.Dir(b, uitest.Sample(b, "overlay"))
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, _, e := extract.Run(root, "", nil); e != nil {
+		if _, _, e := extract.Run(root, "", nil, nil); e != nil {
 			b.Fatal(e)
 		}
 	}

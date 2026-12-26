@@ -35,13 +35,13 @@ func (r *resolver) linkGenerated() {
 	}
 }
 
-func (r *resolver) buildCall(f *project.File, src []byte, args *tree_sitter.Node) {
+func (f *facts) buildCall(name string, src []byte, args *tree_sitter.Node) {
 	arg := args.NamedChild(0)
 	if arg == nil {
 		return
 	}
 	fn := args.Parent().ChildByFieldName("function").Utf8Text(src)
-	b := buildPaths{src: src, dir: path.Dir(f.Path)}
+	b := buildPaths{src: src, dir: path.Dir(name)}
 	switch fn {
 	case "Bun.build":
 		if arg.Kind() != "object" {
@@ -57,20 +57,14 @@ func (r *resolver) buildCall(f *project.File, src []byte, args *tree_sitter.Node
 				continue
 			}
 			for j := uint(0); j < items.NamedChildCount(); j++ {
-				r.buildLink(f, project.BuildEdge{Path: b.resolve(items.NamedChild(j), 0), Kind: "entry"})
+				f.Build = append(f.Build, project.BuildEdge{Path: b.resolve(items.NamedChild(j), 0), Kind: "entry"})
 			}
 		}
 	case "Bun.write", "fs.writeFile", "fs.writeFileSync":
 		b.output = true
-		name := b.resolve(arg, 0)
-		if name == "" {
-			return
+		if output := b.resolve(arg, 0); output != "" {
+			f.Outputs = append(f.Outputs, output)
 		}
-		if prev, ok := r.producers[name]; ok && prev != f.Path {
-			r.producers[name] = "" // Multiple writers: leave the import unresolved.
-			return
-		}
-		r.producers[name] = f.Path
 	case "Bun.file", "fs.readFile", "fs.readFileSync":
 		if fn == "Bun.file" {
 			// A BunFile can also be a destination. Require an actual read.
@@ -87,11 +81,11 @@ func (r *resolver) buildCall(f *project.File, src []byte, args *tree_sitter.Node
 		if values := b.mapValues(arg); values != nil {
 			for i := uint(0); i < values.NamedChildCount(); i++ {
 				b.value = values.NamedChild(i)
-				r.buildLink(f, project.BuildEdge{Path: b.resolve(arg, 0), Kind: "read"})
+				f.Build = append(f.Build, project.BuildEdge{Path: b.resolve(arg, 0), Kind: "read"})
 			}
 			return
 		}
-		r.buildLink(f, project.BuildEdge{Path: b.resolve(arg, 0), Kind: "read"})
+		f.Build = append(f.Build, project.BuildEdge{Path: b.resolve(arg, 0), Kind: "read"})
 	}
 }
 

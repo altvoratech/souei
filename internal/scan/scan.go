@@ -3,7 +3,6 @@
 package scan
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -16,7 +15,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/tidwall/jsonc"
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
@@ -26,23 +24,29 @@ import (
 	"github.com/altvoratech/souei/internal/set"
 )
 
-// Visitor sees what the analysis already has in hand, so other maps of the project do
-// not read or parse it again. The core never depends on what a visitor builds.
+// Visitor builds another map from the same pass, so no file is read or parsed twice. The
+// core never depends on what a visitor builds.
 type Visitor interface {
-	Stylesheet(file string, src []byte)
-	// Tree receives each JS or TS syntax tree. It is freed when the call returns.
-	Tree(file string, root *tree_sitter.Node, src []byte)
+	// Stylesheet and Tree return, as JSON, what the visitor needs from a file. They run in
+	// parallel, and the result may come from an earlier scan. The syntax tree of a JS or TS
+	// file is freed when the call returns.
+	Stylesheet(file string, src []byte) json.RawMessage
+	Tree(file string, root *tree_sitter.Node, src []byte) json.RawMessage
+	// File receives those results, one file at a time and in order.
+	File(file string, data json.RawMessage) error
 	// Import reports that spec, written in file, resolves to target.
 	Import(file, spec, target string)
 }
 
-// Run maps the project at root. Files under out are its own reports and are skipped.
-func Run(root, out string, status *progress.Progress) (*project.Project, error) {
-	return RunWith(root, out, status, nil)
+// Options are the optional parts of a scan.
+type Options struct {
+	Status  *progress.Progress
+	Visitor Visitor
+	Cache   Cache
 }
 
-// RunWith is Run with a visitor that builds another map from the same pass.
-func RunWith(root, out string, status *progress.Progress, v Visitor) (*project.Project, error) {
+// Run maps the project at root. Files under out are its own reports and are skipped.
+func Run(root, out string, o Options) (*project.Project, error) {
 	names, err := inventory(root)
 	if err != nil {
 		return nil, err
@@ -83,7 +87,7 @@ func RunWith(root, out string, status *progress.Progress, v Visitor) (*project.P
 		}
 		defer src.Close()
 		return readContent(files[name], src)
-	}, status, v)
+	}, o)
 }
 
 // Big assets still participate in the fingerprint, without buffering them.
@@ -101,11 +105,46 @@ func readContent(f *project.File, src io.Reader) ([]byte, error) {
 	return nil, nil
 }
 
+// resolve connects a file to the others.
+func (r *resolver) resolve(f *project.File, read *facts) error {
+	f.Exports = append(f.Exports, read.Exports...)
+	f.Signals = append(f.Signals, read.Signals...)
+	if r.visitor != nil && read.Extra != nil {
+		if err := r.visitor.File(f.Path, read.Extra); err != nil {
+			return fmt.Errorf("%s: %w", f.Path, err)
+		}
+	}
+	for _, spec := range read.JS {
+		r.js(f, spec)
+	}
+	for _, spec := range read.Python {
+		r.python(f, spec[0], spec[1])
+	}
+	for _, spec := range read.Go {
+		r.golang(f, spec)
+	}
+	for _, pattern := range read.Embed {
+		r.embed(f, pattern)
+	}
+	for _, edge := range read.Build {
+		r.buildLink(f, edge)
+	}
+	for _, output := range read.Outputs {
+		if prev, ok := r.producers[output]; ok && prev != f.Path {
+			r.producers[output] = "" // Multiple writers: leave the import unresolved.
+		} else {
+			r.producers[output] = f.Path
+		}
+	}
+	r.references(f, read)
+	return nil
+}
+
 // A Git tree and the working directory must go through the same resolver.
-func analyze(meta project.Metadata, files map[string]*project.File, readFile func(string) ([]byte, error), status *progress.Progress, v Visitor) (*project.Project, error) {
+func analyze(meta project.Metadata, files map[string]*project.File, readFile func(string) ([]byte, error), o Options) (*project.Project, error) {
 	p := &project.Project{Meta: meta, Files: files, Workspaces: map[string]*project.Workspace{}}
 	r := resolver{
-		Project: p, visitor: v, packages: map[string]manifest{}, dirs: map[string]string{}, producers: map[string]string{},
+		Project: p, visitor: o.Visitor, packages: map[string]manifest{}, dirs: map[string]string{}, producers: map[string]string{},
 		aliases: map[string]map[string][]string{}, goModules: map[string]string{}, goFiles: map[string][]string{},
 	}
 	names := slices.Sorted(maps.Keys(files))
@@ -162,59 +201,38 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 	if err := r.initWorkspaces(); err != nil {
 		return nil, err
 	}
-	parsers, err := newParsers()
+	inputs, err := readAll(names, files, readFile, o.Status, o.Visitor, o.Cache)
 	if err != nil {
 		return nil, err
 	}
-	defer parsers.close()
-	content := sha256.New()
+	fingerprint := sha256.New()
 	for i, name := range names {
-		status.Update("Files", i+1, len(p.Files))
-		f := p.Files[name]
-		dir := r.owner(name)
-		if w := p.Workspaces[dir]; w != nil {
-			f.Workspace = dir
+		f, read := files[name], &inputs[i]
+		if w := p.Workspaces[r.owner(name)]; w != nil {
+			f.Workspace = r.owner(name)
 			w.Files++
 			w.Bytes += f.Bytes
 		}
-		b, err := readFile(name)
-		if err != nil {
-			return nil, err
-		}
-		if f.Digest == "" {
-			f.Digest = fmt.Sprintf("%x", sha256.Sum256(b))
-		}
 		// Sorted relative paths, entry kind and raw bytes, independent of Git and time.
-		fmt.Fprintf(content, "%s\x00%t\x00%s\n", name, f.Role == "link", f.Digest)
+		fmt.Fprintf(fingerprint, "%s\x00%t\x00%s\n", name, f.Role == "link", f.Digest)
 		if f.Bytes > project.ParseLimit {
 			f.Signals = append(f.Signals, "over 4 MiB")
-			continue
-		}
-		if f.Role == "link" {
-			target := filepath.ToSlash(string(b))
+		} else if f.Role == "link" {
+			target := filepath.ToSlash(read.link)
 			dest := path.Join(path.Dir(name), target)
 			if p.Files[dest] == nil || filepath.IsAbs(target) {
 				f.Signals = append(f.Signals, "target outside the map")
 				continue
 			}
 			r.connect(f, target, []string{dest})
-			continue
+		} else if read.text {
+			if err := r.resolve(f, &read.facts); err != nil {
+				return nil, err
+			}
 		}
-		if bytes.IndexByte(b, 0) >= 0 || !utf8.Valid(b) {
-			continue
-		}
-		if bytes.Contains(b, []byte("\r\n")) {
-			f.LFDigest = fmt.Sprintf("%x", sha256.Sum256(bytes.ReplaceAll(b, []byte("\r\n"), []byte("\n"))))
-		}
-		f.Lines = bytes.Count(b, []byte{'\n'})
-		if len(b) > 0 && b[len(b)-1] != '\n' {
-			f.Lines++
-		}
-		parsers.analyze(&r, f, b)
-		r.findReferences(f, b)
 	}
-	p.Meta.ContentHash = fmt.Sprintf("%x", content.Sum(nil))
-	status.Update("Linking dependencies", 0, 0)
+	p.Meta.ContentHash = fmt.Sprintf("%x", fingerprint.Sum(nil))
+	o.Status.Update("Linking dependencies", 0, 0)
 	r.linkGenerated()
 	for _, f := range p.Files {
 		f.UsedBy = set.Sorted(f.UsedBy)

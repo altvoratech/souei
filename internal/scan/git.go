@@ -21,8 +21,8 @@ func git(root string, args ...string) *exec.Cmd {
 }
 
 // Commit maps a commit. It reads the original blobs, including symlink targets, without a checkout.
-// ls-tree keeps paths relative to the selected project even in a subdirectory. A visitor is optional.
-func Commit(root, out, id, date string, v Visitor) (*project.Project, error) {
+// ls-tree keeps paths relative to the selected project even in a subdirectory.
+func Commit(root, out, id, date string, o Options) (*project.Project, error) {
 	tree, err := git(root, "ls-tree", "-rlz", id, "--", ".").Output()
 	if err != nil {
 		return nil, fmt.Errorf("git ls-tree: %w", err)
@@ -86,7 +86,7 @@ func Commit(root, out, id, date string, v Visitor) (*project.Project, error) {
 		}
 		return b, nil
 	}
-	p, err := analyze(project.Metadata{Commit: id, GeneratedAt: date}, files, readBlob, nil, v)
+	p, err := analyze(project.Metadata{Commit: id, GeneratedAt: date}, files, readBlob, o)
 	input.Close()
 	output.Close()
 	waitErr := cmd.Wait()

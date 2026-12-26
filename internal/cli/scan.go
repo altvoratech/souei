@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/altvoratech/souei/internal/cache"
 	"github.com/altvoratech/souei/internal/files"
 	"github.com/altvoratech/souei/internal/history"
 	"github.com/altvoratech/souei/internal/progress"
@@ -29,12 +30,20 @@ type analysis struct {
 	project *project.Project
 	graph   *graph.Graph
 	history *history.History
+	cache   *cache.Cache
 }
 
 // run analyzes the project and saves the maps and the history, without the page.
 func (a *analysis) run(status *progress.Progress) error {
 	var err error
-	if a.project, a.graph, err = extract.Run(a.root, a.out, status); err != nil {
+	if a.noHistory {
+		// A one-off scan leaves nothing for the next one.
+		a.project, a.graph, err = extract.Run(a.root, a.out, status, nil)
+	} else {
+		a.cache = cache.Open(filepath.Join(a.out, files.CacheFile))
+		a.project, a.graph, err = extract.Run(a.root, a.out, status, a.cache)
+	}
+	if err != nil {
 		return err
 	}
 	if a.commits > 0 && a.project.Meta.Commit == "" {
@@ -49,6 +58,9 @@ func (a *analysis) run(status *progress.Progress) error {
 	}
 	a.project.Meta.SnapshotHash = version.Hash
 	if !a.noHistory {
+		if err := a.cache.Save(); err != nil {
+			return err
+		}
 		version.Note = a.note
 		commits := history.Commits{Root: a.root, Count: a.commits, Map: a.mapCommit}
 		if a.history, err = history.Update(filepath.Join(a.out, files.HistoryFile), version, commits, status); err != nil {
@@ -69,7 +81,7 @@ func (a *analysis) run(status *progress.Progress) error {
 }
 
 func (a *analysis) mapCommit(id, date string) (history.Snapshot, error) {
-	p, g, err := extract.Commit(a.root, a.out, id, date)
+	p, g, err := extract.Commit(a.root, a.out, id, date, a.cache)
 	if err != nil {
 		return history.Snapshot{}, err
 	}

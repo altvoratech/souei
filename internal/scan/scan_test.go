@@ -17,7 +17,7 @@ func TestAgentDirectoriesExcluded(t *testing.T) {
 		"agents/app.ts":                 `export const app = true`,
 		"web/.claude-example/config.ts": "",
 	})
-	p, err := Run(root, t.TempDir(), nil)
+	p, err := Run(root, t.TempDir(), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestWorkspaceBoundaries(t *testing.T) {
 		"pkgs/client/src/cycle.ts":  `import "./cycle2"`,
 		"pkgs/client/src/cycle2.ts": `import "./cycle"`,
 	})
-	p, err := Run(root, filepath.Join(root, "out"), nil)
+	p, err := Run(root, filepath.Join(root, "out"), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestLanguageEdges(t *testing.T) {
 		"backend/src/app/main.py": "from . import util\nfrom app.data import fetch\nimport os",
 		"backend/src/app/util.py": "", "backend/src/app/data.py": "def fetch(): pass",
 	})
-	p, err := Run(root, filepath.Join(root, "out"), nil)
+	p, err := Run(root, filepath.Join(root, "out"), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

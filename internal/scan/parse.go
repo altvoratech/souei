@@ -6,12 +6,11 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"unsafe"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tree_sitter_python "github.com/tree-sitter/tree-sitter-python/bindings/go"
 	tree_sitter_typescript "github.com/tree-sitter/tree-sitter-typescript/bindings/go"
-
-	"github.com/altvoratech/souei/internal/project"
 )
 
 type grammar struct {
@@ -43,32 +42,34 @@ const pyQuery = `
 (module (class_definition name: (identifier) @symbol))
 `
 
-func newParsers() (parsers, error) {
-	p := parsers{}
-	for name, lang := range map[string]*tree_sitter.Language{
-		"ts":  tree_sitter.NewLanguage(tree_sitter_typescript.LanguageTypescript()),
-		"tsx": tree_sitter.NewLanguage(tree_sitter_typescript.LanguageTSX()),
-		"py":  tree_sitter.NewLanguage(tree_sitter_python.Language()),
-	} {
-		parser := tree_sitter.NewParser()
-		if err := parser.SetLanguage(lang); err != nil {
-			parser.Close()
-			p.close()
-			return nil, err
-		}
-		source := jsQuery
-		if name == "py" {
-			source = pyQuery
-		}
-		query, err := tree_sitter.NewQuery(lang, source)
-		if err != nil {
-			parser.Close()
-			p.close()
-			return nil, fmt.Errorf("%s: %w", name, err)
-		}
-		p[name] = grammar{parser, query}
+var languages = map[string]struct {
+	language func() unsafe.Pointer
+	query    string
+}{
+	"ts":  {tree_sitter_typescript.LanguageTypescript, jsQuery},
+	"tsx": {tree_sitter_typescript.LanguageTSX, jsQuery},
+	"py":  {tree_sitter_python.Language, pyQuery},
+}
+
+// use prepares a parser the first time a file needs it, because that takes longer than
+// reading most files.
+func (p parsers) use(name string) (grammar, error) {
+	if g, ok := p[name]; ok {
+		return g, nil
 	}
-	return p, nil
+	lang := tree_sitter.NewLanguage(languages[name].language())
+	parser := tree_sitter.NewParser()
+	if err := parser.SetLanguage(lang); err != nil {
+		parser.Close()
+		return grammar{}, err
+	}
+	query, err := tree_sitter.NewQuery(lang, languages[name].query)
+	if err != nil {
+		parser.Close()
+		return grammar{}, fmt.Errorf("%s: %w", name, err)
+	}
+	p[name] = grammar{parser, query}
+	return p[name], nil
 }
 
 func (p parsers) close() {
@@ -86,40 +87,49 @@ var mdxImport = regexp.MustCompile(`(?m)^(?:import|export)[ \t]+(?:[^'"\n]*?from
 
 var fence = regexp.MustCompile("(?ms)^(?:```|~~~).*?^(?:```|~~~)[ \\t]*\\r?$")
 
-func (p parsers) analyze(r *resolver, f *project.File, b []byte) {
-	switch path.Ext(f.Path) {
+func (p parsers) read(f *facts, name string, b []byte, v Visitor) error {
+	switch path.Ext(name) {
 	case ".css":
-		if r.visitor != nil {
-			r.visitor.Stylesheet(f.Path, b)
+		if v != nil {
+			f.Extra = v.Stylesheet(name, b)
 		}
 	case ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts":
-		p["ts"].parse(r, f, b)
+		return p.parse("ts", f, name, b, v)
 	case ".tsx", ".jsx":
-		p["tsx"].parse(r, f, b)
+		return p.parse("tsx", f, name, b, v)
 	case ".py":
-		p["py"].parse(r, f, b)
+		return p.parse("py", f, name, b, nil)
 	case ".go":
-		r.parseGo(f, b)
+		f.readGo(name, b)
 	case ".astro":
 		if head := frontmatter.FindSubmatch(b); head != nil {
-			p["ts"].parse(r, f, head[1])
+			if err := p.parse("ts", f, name, head[1], nil); err != nil {
+				return err
+			}
 		}
 		for _, script := range astroScript.FindAllSubmatch(b, -1) {
-			p["ts"].parse(r, f, script[1])
+			if err := p.parse("ts", f, name, script[1], nil); err != nil {
+				return err
+			}
 		}
 	case ".mdx":
 		for _, m := range mdxImport.FindAllSubmatch(fence.ReplaceAll(b, nil), -1) {
-			r.js(f, string(m[1]))
+			f.JS = append(f.JS, string(m[1]))
 		}
 	}
+	return nil
 }
 
-func (g grammar) parse(r *resolver, f *project.File, b []byte) {
+func (p parsers) parse(language string, f *facts, name string, b []byte, v Visitor) error {
+	g, err := p.use(language)
+	if err != nil {
+		return err
+	}
 	tree := g.parser.Parse(b, nil)
 	defer tree.Close()
 	root := tree.RootNode()
-	if r.visitor != nil && path.Ext(f.Path) != ".py" {
-		r.visitor.Tree(f.Path, root, b)
+	if v != nil {
+		f.Extra = v.Tree(name, root, b)
 	}
 	if root.HasError() {
 		f.Signals = append(f.Signals, "partial parse")
@@ -133,12 +143,12 @@ func (g grammar) parse(r *resolver, f *project.File, b []byte) {
 			n := &c.Node
 			switch names[c.Index] {
 			case "io":
-				r.buildCall(f, b, n)
+				f.buildCall(name, b, n)
 			case "source", "require":
 				if n.Kind() == "template_string" && strings.Contains(n.Utf8Text(b), "${") {
 					continue
 				}
-				r.js(f, strings.Trim(n.Utf8Text(b), "'\"`"))
+				f.JS = append(f.JS, strings.Trim(n.Utf8Text(b), "'\"`"))
 			case "export":
 				if bytes.HasPrefix(b[n.StartByte():], []byte("export default")) {
 					f.Exports = append(f.Exports, "default")
@@ -177,7 +187,7 @@ func (g grammar) parse(r *resolver, f *project.File, b []byte) {
 				names := n.ChildrenByFieldName("name", cur)
 				cur.Close()
 				if len(names) == 0 && prefix != "" {
-					r.python(f, prefix, "")
+					f.Python = append(f.Python, [2]string{prefix, ""})
 				}
 				for i := range names {
 					item := &names[i]
@@ -185,9 +195,9 @@ func (g grammar) parse(r *resolver, f *project.File, b []byte) {
 						item = v
 					}
 					if prefix == "" {
-						r.python(f, item.Utf8Text(b), "")
+						f.Python = append(f.Python, [2]string{item.Utf8Text(b), ""})
 					} else {
-						r.python(f, prefix, item.Utf8Text(b))
+						f.Python = append(f.Python, [2]string{prefix, item.Utf8Text(b)})
 					}
 				}
 			case "symbol":
@@ -197,4 +207,5 @@ func (g grammar) parse(r *resolver, f *project.File, b []byte) {
 			}
 		}
 	}
+	return nil
 }

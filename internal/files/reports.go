@@ -12,6 +12,7 @@ const (
 	MapFile        = "souei.json"
 	MapPage        = "souei.html"
 	HistoryFile    = "souei.db"
+	CacheFile      = "cache.db"
 	InterfacePage  = "souei-ui.html"
 	ValidationPage = "souei-validation.html"
 	ComparisonPage = "souei-comparison.html"
@@ -21,7 +22,7 @@ const (
 )
 
 const (
-	ignoreRules = "/.gitignore\n/souei.html\n/souei.json\n/souei.db*\n/ui/\n/souei-*.html\n"
+	ignoreRules = "/.gitignore\n/souei.html\n/souei.json\n/souei.db*\n/cache.db*\n/ui/\n/souei-*.html\n"
 
 	// Versions up to 0.1.1 used the former name of the project.
 	formerName        = "project-map"

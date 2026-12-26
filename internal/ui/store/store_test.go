@@ -33,7 +33,7 @@ func TestUIReport(t *testing.T) {
 	root, out := testkit.Dir(t, uitest.Sample(t, "overlay")), t.TempDir()
 	var first []byte
 	for range 2 {
-		_, g, e := extract.Run(root, out, nil)
+		_, g, e := extract.Run(root, out, nil, nil)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -50,7 +50,7 @@ func TestUIReport(t *testing.T) {
 
 func TestUIStoreRoundTrip(t *testing.T) {
 	root, out := uitest.Project(t)
-	_, g, e := extract.Run(root, out, nil)
+	_, g, e := extract.Run(root, out, nil, nil)
 	if e != nil {
 		t.Fatal(e)
 	}

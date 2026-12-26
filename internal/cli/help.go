@@ -92,12 +92,13 @@ In souei/out/ at the project root, you will find:
   souei.json   Data used by inspect, deps, impact, trace and orphans.
   ui/          Data used by the souei ui queries.
   souei.db     History: the log and the maps of the last 50 scans.
+  cache.db     Makes the next scan faster. It can be deleted.
 
   --note "text"    A different note creates another snapshot, even without edits.
   --commits N      Rebuilds the last 1 to 10 commits, including HEAD.
                    Follows the first parent of merges. Each new version needs
                    an analysis. Repeat the option to update the selection.
-  --no-history     Does not read or update the history.
+  --no-history     Does not read or update the history or the cache.
   --all            Adds validation, indexes and static previews of the interface.
 
 Examples:

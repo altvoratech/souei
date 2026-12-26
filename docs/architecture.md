@@ -11,6 +11,7 @@ Go reads the project and produces the data; TypeScript draws the pages. Each dir
 | `internal/scan` | Inventory, import analysis and commit reading |
 | `internal/project` | Map model, dependency queries and validation |
 | `internal/history` | Versions, their storage and comparison |
+| `internal/cache` | What the last scan read from each file |
 | `internal/database` | Opening and compaction of SQLite files |
 | `internal/web` | Built pages and the insertion of the data |
 | `internal/ui/extract` | Reads JSX, routes and styles during the analysis |
@@ -41,6 +42,7 @@ flowchart LR
 ```
 
 - One pass gives both maps. `scan`, `project` and `history` do not import the interface: `ui/extract` joins the analysis as a visitor (`scan.Visitor`), and the history receives a summary (`project.Interface`).
+- The pass has two steps. Reading (`facts.go`) depends only on the path and content of one file, runs in parallel and goes to `cache.db`. Resolving connects the files and always runs again, because a new file can change what an import means. The key of the cache includes the binary, so changing a parser needs no version number.
 - In `souei.db`, a version is a tree of objects identified by their content, as in Git. Files, components and folders that did not change are shared between versions.
 - The pages in `internal/web` receive only JSON, in place of `{{MAP_DATA}}`. They fetch nothing from the network.
 - Tree-sitter is compiled in C into the binary. That is why the build requires `CGO_ENABLED=1`.

@@ -8,10 +8,10 @@ import (
 	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
-func (x *extractor) bind(file string, n *ts.Node, b []byte) {
+func (d *fileData) bind(n *ts.Node, b []byte) {
 	src := strings.Trim(field(n, "source", b), "\"'")
-	if x.imports[file] == nil {
-		x.imports[file] = graph.Map{}
+	if d.Imports == nil {
+		d.Imports = graph.Map{}
 	}
 	var walk func(*ts.Node)
 	walk = func(a *ts.Node) {
@@ -21,11 +21,11 @@ func (x *extractor) bind(file string, n *ts.Node, b []byte) {
 			if alias == "" {
 				alias = name
 			}
-			x.imports[file][alias] = src + "#" + name
+			d.Imports[alias] = src + "#" + name
 			return
 		}
 		if a.Kind() == "identifier" {
-			x.imports[file][a.Utf8Text(b)] = src + "#default"
+			d.Imports[a.Utf8Text(b)] = src + "#default"
 			return
 		}
 		for i := uint(0); i < a.NamedChildCount(); i++ {

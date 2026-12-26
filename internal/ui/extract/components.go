@@ -6,12 +6,12 @@ import (
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
-func (x *extractor) extract(file string, root *ts.Node, b []byte) {
+func (d *fileData) read(file string, root *ts.Node, b []byte) {
 	var visit func(*ts.Node, bool)
 	visit = func(n *ts.Node, def bool) {
 		switch n.Kind() {
 		case "import_statement":
-			x.bind(file, n, b)
+			d.bind(n, b)
 			return
 		case "export_statement":
 			def = strings.HasPrefix(n.Utf8Text(b), "export default")
@@ -24,10 +24,9 @@ func (x *extractor) extract(file string, root *ts.Node, b []byte) {
 				c := nodeAt(file, name, "component", n)
 				jsx(c, n, b)
 				if c.Renders() {
-					key := file + "#" + name
-					x.graph.Components[key] = c
+					d.Components[name] = c.Pack(file)
 					if def {
-						x.defaults[file] = key
+						d.Default = name
 					}
 					return
 				}

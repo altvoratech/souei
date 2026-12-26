@@ -62,7 +62,7 @@ func TestLineEndingsKeepRawIdentity(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(root, "demo.cmd"), []byte(text), 0644); err != nil {
 			t.Fatal(err)
 		}
-		p, err := scan.Run(root, out, nil)
+		p, err := scan.Run(root, out, scan.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -87,7 +87,7 @@ func TestConvertsFormerHistory(t *testing.T) {
 	root := testkit.Dir(t, modules)
 	out := t.TempDir()
 
-	p, err := scan.Run(root, out, nil)
+	p, err := scan.Run(root, out, scan.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

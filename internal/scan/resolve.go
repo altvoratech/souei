@@ -148,7 +148,7 @@ func mapping[T any](table map[string]T, s string) (T, string, bool) {
 	}
 	var best, sub string
 	for key := range table {
-		if part, ok := match(key, s); ok && len(key) > len(best) {
+		if part, ok := match(key, s); ok && (len(key) > len(best) || len(key) == len(best) && key < best) {
 			best, sub = key, part
 		}
 	}

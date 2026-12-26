@@ -57,11 +57,13 @@ souei scan --out /tmp/app-map ~/projects/app
 souei inspect --out /tmp/app-map backend/src/editorial_backend/posts/service.py
 ```
 
-By default, `<root>/souei/out/` receives `souei.html`, with the dependencies, the interface and the history; `souei.json` and `ui/`, with the data for the queries; and `souei.db`, with the history. The command creates a `.gitignore` that keeps the reports out of Git in any output folder inside `<root>` (the default or `--out`), unless one already exists there. `souei.json` holds only the current map.
+By default, `<root>/souei/out/` receives `souei.html`, with the dependencies, the interface and the history; `souei.json` and `ui/`, with the data for the queries; `souei.db`, with the history; and `cache.db`, which makes the next scan faster. The command creates a `.gitignore` that keeps the reports out of Git in any output folder inside `<root>` (the default or `--out`), unless one already exists there. `souei.json` holds only the current map.
 
 Versions up to 0.1.1 saved to `project-map/out/`. The first `scan` or `--refresh` moves that folder to `souei/out/`, renames the reports and converts `history.json` into `souei.db`, so the history continues. If `souei/out/` already exists, the former folder is left as it is.
 
-Use `--no-history` for a one-off query. Keep one output folder per project.
+`cache.db` keeps what the last scan read from each file, so the next one only parses what changed. You can delete it at any time. A new version of Souei does not use the cache of another one.
+
+Use `--no-history` for a one-off query. It does not use the cache either. Keep one output folder per project.
 
 ## Scan log
 
