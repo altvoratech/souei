@@ -4,6 +4,8 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Breaking Changes
 
 - One `scan` now maps the dependencies **and** the interface, and `ui scan` is the same command. Both are in `souei.html`, and `project-map-ui.html` no longer exists. `souei ui export` still writes the interface to a page of its own.
@@ -110,6 +112,7 @@ First standalone version. The project was born in Editorial Manager and gained i
 - The diff separates line-ending changes (LF/CRLF) from content changes.
 - Help in Portuguese for each command and progress in the terminal. `NO_COLOR=1` turns colors off.
 
-[Unreleased]: https://github.com/altvoratech/souei/compare/v0.1.1...main
+[Unreleased]: https://github.com/altvoratech/souei/compare/v0.2.0...main
+[0.2.0]: https://github.com/altvoratech/souei/tree/v0.2.0
 [0.1.1]: https://github.com/altvoratech/souei/tree/v0.1.1
 [0.1.0]: https://github.com/altvoratech/souei/tree/v0.1.0

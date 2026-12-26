@@ -70,8 +70,8 @@ npm run check   # types, tests and up-to-date pages
 
 ## Reports folder
 
-`internal/files/reports.go` holds the names of the folder (`souei/out/`) and of the reports. Versions up to 0.1.1 used `project-map`; the next scan moves what they saved. `history.json` is converted by `internal/history/store.go` and only then removed.
+`internal/files/reports.go` holds the names of the folder (`souei/out/`) and of the reports. Versions up to 0.1.1 used `project-map`; the first command that runs moves what they saved. `history.json` is converted by `internal/history/store.go` and only then removed.
 
 ## Distribution
 
-`npm/souei` contains only a JavaScript launcher. The binaries live in packages per system and architecture, declared in `optionalDependencies`, and npm installs only the one that fits the machine. `npm/pack.mjs` builds the packages and the license notices. CI builds and installs all six targets before publishing.
+`npm/souei` contains only a JavaScript launcher. The binaries live in packages per system and architecture, declared in `optionalDependencies`, and npm installs only the one that fits the machine. `npm/pack.mjs` builds the packages and the license notices. CI builds and installs every target, on Linux and Windows, before publishing.
