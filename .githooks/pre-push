@@ -1,0 +1,3 @@
+#!/bin/sh
+# Every commit that leaves this machine, for any branch or tag.
+exec argos verify --push

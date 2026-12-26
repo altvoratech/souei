@@ -18,6 +18,12 @@ go build -o "$HOME/.local/bin/souei" ./cmd/souei
 - Mudou algo em `npm/`? Os testes estão em `npm/smoke.mjs`; o CI os executa nos seis alvos.
 - O build exige CGO, por causa do Tree-sitter.
 
+## Proteção
+
+O [Argos](https://github.com/altvoratech/argos) confere cada commit e cada push, em qualquer branch, com as regras do [argos.toml](argos.toml). Num clone novo, ligue os hooks: `git config core.hooksPath .githooks`. O comando `argos` precisa estar no `PATH`.
+
+- Não use `--no-verify`. Uma exceção vai na mensagem do commit, com o motivo: `Argos-Allow: together/changelog - só move código`.
+
 ## Onde fica cada coisa
 
 | Mudança | Lugar |

@@ -1,0 +1,3 @@
+#!/bin/sh
+# The message can justify an exception, so this runs here and not in pre-commit.
+exec argos verify --message "$1"

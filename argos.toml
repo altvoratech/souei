@@ -1,0 +1,64 @@
+# What Argos checks before a commit or a push. The hooks are in .githooks.
+version = 1
+name = "souei"
+
+[verify]
+links = true
+structure = true
+entry_points = ["npm/*.mjs", "npm/souei/bin/souei.js", "web/build.mjs", "web/src/*/main.ts"]
+required = ["README.md", "README.pt-BR.md", "CHANGELOG.md", "AGENTS.md", "LICENSE", "docs/usage.md", "docs/interfaces.md", "docs/architecture.md", "docs/roadmap.md"]
+root = [
+  "README.md", "README.pt-BR.md", "CHANGELOG.md", "AGENTS.md", "LICENSE", "argos.toml", "go.mod", "go.sum", ".gitattributes", ".gitignore",
+  ".githooks/", ".github/", "cmd/", "docs/", "internal/", "npm/", "web/",
+]
+
+[[verify.together]]
+name = "readme"
+when = ["README.md"]
+require = ["README.pt-BR.md"]
+message = "Both languages say the same."
+
+[[verify.together]]
+name = "changelog"
+when = ["internal/**", "cmd/**", "web/src/**", "npm/**"]
+except = ["*_test.go", "**/testdata/**", "internal/testkit/**"]
+require = ["CHANGELOG.md"]
+message = "Write what changes for the user, in [Unreleased]."
+
+[[verify.together]]
+name = "usage"
+when = ["internal/cli/help*.go"]
+require = ["docs/usage.md", "docs/interfaces.md"]
+message = "Every command and option is in the guides."
+
+# The pages are generated. Nobody edits them by hand, and they never fall behind.
+[[verify.together]]
+name = "pages-built"
+when = ["web/src/**", "web/build.mjs"]
+require = ["internal/web/*.html"]
+message = "Run npm run build in web/."
+
+[[verify.together]]
+name = "pages-by-hand"
+when = ["internal/web/*.html"]
+require = ["web/**"]
+message = "This file is generated. Change web/src and run npm run build in web/."
+
+[[verify.reach]]
+name = "core-without-ui"
+from = ["internal/scan/**", "internal/project/**", "internal/history/**"]
+to = ["internal/ui/**"]
+message = "The map of dependencies does not know the one of interfaces."
+
+[[verify.command]]
+name = "go"
+run = "test -z \"$(gofmt -l cmd internal)\" && go vet ./... && go test ./..."
+on = ["push"]
+files = ["**/*.go", "go.mod", "go.sum", "internal/**"]
+
+# Types, tests and whether the committed pages match the source. Needs npm ci in web/.
+[[verify.command]]
+name = "web"
+run = "cd web && npm run check"
+on = ["push"]
+files = ["web/**", "internal/web/*.html"]
