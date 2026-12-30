@@ -65,8 +65,6 @@ The JSON visitor checks for json-render specs or Tiptap documents with block rec
 
 `web/build.mjs` bundles each page into a single HTML file in `internal/web`, which Go embeds in the binary. These files are committed so that `go build` and `go install` do not depend on Node. CI rejects an HTML file that differs from what the source generates.
 
-`web/vite-test` is a separate React example, not part of the offline reports. With Go and CGO available, run `npm ci`, `npm run scan` and `npm run dev` in that directory. The scan uses the CLI from this checkout to map the bundled `web/html-test` example. React reads the map, not the original HTML. **Use trusted input only:** the example can replay scripts, event handlers and external resources in a browser. It does not generate React source or convert JavaScript into declarative actions.
-
 The types in `web/src/*/types.ts` describe the JSON that Go delivers. The `TestWebSamples` test writes real samples to `web/test/samples`, and the TypeScript checker compares them with those types. Changing one side without the other breaks the test.
 
 ```sh
