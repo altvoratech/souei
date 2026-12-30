@@ -4,6 +4,11 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ## [Unreleased]
 
+### Fixed
+
+- `ui diff` now catches layout changes inside local components used in a region. Regenerate saved contracts with `ui contract` to check those components too.
+- Moving a CSS token to another line no longer makes `ui diff` or `ui check` report it as missing, including with older contracts.
+
 ## [0.2.0] - 2026-12-26
 
 ### Breaking Changes

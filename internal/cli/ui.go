@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -439,15 +438,9 @@ func (o *uiOptions) contract(g *graph.Graph) error {
 func (o *uiOptions) compare(g *graph.Graph) error {
 	var a contract.Contract
 	if o.cmd == "check" {
-		b, e := os.ReadFile(o.contractFile)
-		if e != nil {
+		var e error
+		if a, e = contract.Load(o.contractFile); e != nil {
 			return e
-		}
-		if e = json.Unmarshal(b, &a); e != nil {
-			return e
-		}
-		if a.Version != 1 || len(a.Required) == 0 {
-			return fmt.Errorf("invalid contract")
 		}
 	} else {
 		if o.reference == "" {

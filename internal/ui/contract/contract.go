@@ -23,6 +23,7 @@ func Of(g *graph.Graph, route, region string) (Contract, error) {
 	if e != nil {
 		return c, e
 	}
+	b := builder{Contract: &c, graph: g, expanded: map[string]bool{}}
 	counts := map[string]int{}
 	for _, root := range ns {
 		root.Walk(func(n *graph.Node) {
@@ -35,15 +36,16 @@ func Of(g *graph.Graph, route, region string) (Contract, error) {
 			c.Required[prefix] = n.Tag
 			c.Required[prefix+".composition"] = n.Composition
 			c.Required[prefix+".layers"] = strconv.Itoa(len(graph.Layers(n)))
-			c.rules(prefix, n)
+			b.rules(prefix, n, false)
 		})
 	}
 	if len(c.Required) == 0 {
 		return c, fmt.Errorf("no regions to check")
 	}
-	for origin, m := range g.TokensByOrigin() {
-		for k, v := range m {
-			c.Required["theme."+origin+"."+k] = v
+	for _, r := range g.Tokens() {
+		prefix := "theme." + r.Key() + "."
+		for k, v := range r.Rules {
+			c.Required[prefix+k] = v
 		}
 	}
 	return c, nil

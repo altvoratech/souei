@@ -47,7 +47,9 @@ The **Interface** tab of `souei.html` opens each route with its components expan
 
 The reconstructed preview is an approximation: it does not run React, assumes the true branch of unknown conditions (and the false one for an early return) and resolves part of the CSS. Rules in `@media` only apply when the condition is the minimum width of a default Tailwind breakpoint. `--portable` embeds supported local assets without downloading external fonts. To include captures, use `--include-snapshots --snapshots DIR --views 390x844`. Indexes go to `ui/indexes/` and previews to `ui/previews/`. Validation flags outdated default HTML files without rebuilding them.
 
-The v1 contract checks the requirements of the reference, including classes, layers and global tokens. Text and image URLs may change. The static comparison is sensitive to changes in structure and classes even when the visual result is equivalent. A PASS does not prove visual equivalence.
+`ui diff` checks the reference's inferred regions, including the local components it can resolve inside them. A shared component's layout is checked once. Without a region to check, the command returns an error rather than `PASS`. Text and image URLs may change. A `PASS` does not prove visual equivalence.
+
+`ui check` checks only the requirements saved by `ui contract`. Older v1 contracts still work; regenerate them to include the contents of local components. Both comparisons identify a global token by file, conditions, selector and property, not by line number. `ui tokens` still shows where each rule is declared.
 
 ## Compare renderings
 
