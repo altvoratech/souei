@@ -49,9 +49,12 @@ const uiHelp = `Usage: souei ui <command> [target] [options]
   export --reference A --target B [--visual]
   validate [--strict] [--format html]
   indexes --routes --tokens --components --assets | --all
-  search "terms" [--limit 10]   Searches names, tags, text and classes
-  read <component|file>         Shows the saved structure as text
+  search "terms" [--limit 10]   Searches names, tags, text, classes and script data
+  read <component|file>         Shows saved structure, bindings and data
                                 Both: --max-bytes 24000 (0 = no limit)
+  read page.html --format markdown --out page.md
+                                Saves text in reading order and extracted data
+  read app/spec.json            Inspects a json-render spec or Tiptap document
   components | tokens
   preview / --mode reconstructed|wireframe|captured [--embed-assets]
   verify --reference DIR --preview home.html --views 390x844
@@ -64,7 +67,8 @@ const uiHelp = `Usage: souei ui <command> [target] [options]
   capture --url http://localhost:3000 --views 390x844,1366x768 --out DIR
   check --visual --reference DIR --target DIR --views 390x844,1366x768
 UI queries read the saved map. Use --input DIR/ui/index.json or --refresh. Use a route or a component name.
-Capture runs the page in Chromium. check exits with an error on differences.
+Scan and reconstructed previews do not run project scripts. Capture runs the
+page in Chromium. check exits with an error on differences.
 Example: souei ui context / --region hero --budget 16000`
 
 const commonOptions = `

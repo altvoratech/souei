@@ -49,6 +49,13 @@ func (n *Node) summary() project.Element {
 		}
 	}
 	visit(n, 0)
+	for _, k := range slices.Sorted(maps.Keys(n.Data)) {
+		fmt.Fprintf(h, "data %q=%s\n", k, n.Data[k])
+	}
+	for _, r := range n.Resources {
+		// Printing a map sorts its keys.
+		fmt.Fprintf(h, "%s %t %q %q\n", r.Kind, r.Head, r.Props, r.Text)
+	}
 	e.Uses = set.Sorted(e.Uses)
 	e.Hash = fmt.Sprintf("%x", h.Sum(nil))[:16]
 	return e

@@ -49,6 +49,9 @@ export function inspect(n: UINode): void {
     if (routes) section('Routes', ...links(routes));
     if (usedBy) section('Used by', ...links(usedBy));
     if (uses?.size) section('Uses', ...links(uses));
+    for (const [name, value] of Object.entries(graph.Components[key].Data ?? {})) {
+      section(`Data · ${name}`, el('pre', '', JSON.stringify(value, null, 2)));
+    }
   }
 
   const props = Object.entries(n.Props).filter(([k]) => !NOT_PROPS.has(k));

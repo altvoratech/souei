@@ -74,7 +74,7 @@ type History struct {
 }
 
 // analyzerVersion changes when the same content gives a different map.
-const analyzerVersion = 2
+const analyzerVersion = 3
 
 func nonEmpty(items []string) []string {
 	if len(items) == 0 {

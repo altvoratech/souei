@@ -1,4 +1,4 @@
-// Package extract builds the interface map of React and Next.js projects.
+// Package extract builds a shared interface map from JSX, HTML and declarative JSON.
 package extract
 
 import (
@@ -34,6 +34,7 @@ func newExtractor() *extractor {
 type fileData struct {
 	Components map[string]graph.Wire `json:",omitempty"` // By name.
 	Default    string                `json:",omitempty"`
+	Page       string                `json:",omitempty"` // Component of a whole HTML page.
 	Imports    graph.Map             `json:",omitempty"`
 	CSS        []css.Rule            `json:",omitempty"`
 	URLs       []string              `json:",omitempty"`
@@ -53,11 +54,15 @@ func (x *extractor) Stylesheet(file string, src []byte) json.RawMessage {
 }
 
 func (x *extractor) Tree(file string, root *tree_sitter.Node, src []byte) json.RawMessage {
-	if ext := path.Ext(file); ext != ".tsx" && ext != ".jsx" {
+	d := fileData{Components: map[string]graph.Wire{}}
+	switch ext := path.Ext(file); {
+	case ext == ".tsx" || ext == ".jsx":
+		d.read(file, root, src)
+	case isHTML(file):
+		d.readHTML(file, root, src)
+	default:
 		return nil
 	}
-	d := fileData{Components: map[string]graph.Wire{}}
-	d.read(file, root, src)
 	return d.encode()
 }
 
@@ -67,10 +72,14 @@ func (x *extractor) File(file string, data json.RawMessage) error {
 		return e
 	}
 	for name, w := range d.Components {
+		readable(w.Data)
 		x.graph.Components[file+"#"+name] = w.Unpack("", file)
 	}
 	if d.Default != "" {
 		x.defaults[file] = file + "#" + d.Default
+	}
+	if d.Page != "" {
+		x.graph.Routes["/"+file] = []string{file + "#" + d.Page}
 	}
 	if d.Imports != nil {
 		x.imports[file] = d.Imports

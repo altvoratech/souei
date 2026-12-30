@@ -105,6 +105,23 @@ func search(g *graph.Graph, query string) []hit {
 				}
 			})
 		}
+		for _, name := range slices.Sorted(maps.Keys(g.Components[key].Data)) {
+			line := string(g.Components[key].Data[name])
+			lower := strings.ToLower(line)
+			if len(lower) != len(line) {
+				line = lower // Some letters change size, and with them the positions.
+			}
+			for i, term := range terms {
+				at := strings.Index(lower, term)
+				if at < 0 {
+					continue
+				}
+				counts[i]++
+				if len(h.Snippets) < 3 {
+					h.Snippets = append(h.Snippets, "data "+name+": …"+clip(strings.ToValidUTF8(line[max(at-40, 0):], ""), 140))
+				}
+			}
+		}
 		for _, n := range counts {
 			if n > 0 {
 				h.Score += 1 + min(n, 6)

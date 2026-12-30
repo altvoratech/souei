@@ -221,6 +221,147 @@
           }
         ]
       },
+      "guide.html#Main": {
+        "ID": "guide.html:1:16#Main",
+        "Tag": "Main",
+        "Kind": "component",
+        "File": "guide.html",
+        "At": [
+          1,
+          16,
+          1,
+          90
+        ],
+        "Children": [
+          {
+            "Tag": "main",
+            "Kind": "element",
+            "At": [
+              1,
+              16,
+              1,
+              90
+            ],
+            "InferredRegion": "main",
+            "Children": [
+              {
+                "ID": "guide.html:1:22@Steps",
+                "Tag": "Steps",
+                "Kind": "instance",
+                "At": [
+                  1,
+                  22,
+                  1,
+                  83
+                ],
+                "Target": "guide.html#Steps"
+              }
+            ]
+          }
+        ]
+      },
+      "guide.html#Page": {
+        "ID": "guide.html:1:1#Page",
+        "Tag": "Page",
+        "Kind": "component",
+        "File": "guide.html",
+        "At": [
+          1,
+          1,
+          1,
+          193
+        ],
+        "Children": [
+          {
+            "ID": "guide.html:1:16@Main",
+            "Tag": "Main",
+            "Kind": "instance",
+            "At": [
+              1,
+              16,
+              1,
+              90
+            ],
+            "Target": "guide.html#Main"
+          }
+        ],
+        "Resources": [
+          {
+            "Kind": "script",
+            "Text": "const steps = [\"Coffee \u0026 tea\"]; document.getElementById(\"step\").textContent = steps[0]"
+          }
+        ]
+      },
+      "guide.html#Steps": {
+        "ID": "guide.html:1:22#Steps",
+        "Tag": "Steps",
+        "Kind": "component",
+        "File": "guide.html",
+        "At": [
+          1,
+          22,
+          1,
+          83
+        ],
+        "Children": [
+          {
+            "Tag": "section",
+            "Kind": "element",
+            "At": [
+              1,
+              22,
+              1,
+              83
+            ],
+            "Props": {
+              "id": "steps"
+            },
+            "Children": [
+              {
+                "Tag": "h2",
+                "Kind": "element",
+                "At": [
+                  1,
+                  42,
+                  1,
+                  56
+                ],
+                "Children": [
+                  {
+                    "Tag": "text",
+                    "Kind": "text",
+                    "At": [
+                      1,
+                      46,
+                      1,
+                      51
+                    ],
+                    "Expression": "Steps"
+                  }
+                ]
+              },
+              {
+                "Tag": "p",
+                "Kind": "element",
+                "At": [
+                  1,
+                  56,
+                  1,
+                  73
+                ],
+                "Props": {
+                  "id": "step"
+                }
+              }
+            ]
+          }
+        ],
+        "Data": {
+          "steps": [
+            "Coffee \u0026 tea"
+          ]
+        }
+      },
       "packages/ui/src/button.tsx#Button": {
         "Tag": "Button",
         "Kind": "component",
@@ -268,6 +409,9 @@
       "/": [
         "app/layout.tsx#Layout",
         "app/page.tsx#Page"
+      ],
+      "/guide.html": [
+        "guide.html#Page"
       ]
     },
     "CSS": [
@@ -299,6 +443,7 @@
       "app/layout.tsx": "32c04d3395cece0ef622d3ccafed1e89c98886a12e305c77b202e878c4f30528",
       "app/page.tsx": "e60203599038cde1e37c3d63e1966d535ddd939d827e95aee8df5660cf0f2f91",
       "app/toolbar.json": "6c320749d93ad5ae14773637db3d1bf5afd647684a4df0785189e6d7f2344b23",
+      "guide.html": "dd3c169260d9ee1ed8923817593acabf3633a795d403d1359ea2422752f1e1a0",
       "packages/ui/src/button.tsx": "fdae845023da349d5d6f3a2d3b89f18c3b2b1f50eaa9e49d27ce0c0d14b505ef"
     }
   },
@@ -319,7 +464,7 @@
       "Message": "missing: public/ausente.png"
     }
   ],
-  "Hash": "7c39b5ee2789d2a9b346f1f590dd2603bb21d463ec50759d83f1fa0c998b11b0",
+  "Hash": "b1ec3bf50d6012ed1e0c90377b08f685b20ae71fd97643bee20a257ff6904d4b",
   "Images": {},
   "Code": {},
   "Shots": {},

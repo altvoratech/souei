@@ -1,8 +1,10 @@
 package extract
 
 import (
+	"maps"
 	"strings"
 
+	"github.com/altvoratech/souei/internal/ui/css"
 	"github.com/altvoratech/souei/internal/ui/graph"
 	"github.com/altvoratech/souei/internal/ui/tailwind"
 )
@@ -20,14 +22,21 @@ func styles(n *graph.Node) {
 		}
 	}
 	inline := n.Props["style"]
-	if strings.HasPrefix(inline, "{{") {
+	if inline == "" {
+		return
+	}
+	if isHTML(n.Source.File) {
+		for _, r := range css.Parse("", "x{"+inline+"}") {
+			maps.Copy(n.Style, r.Rules)
+		}
+	} else if strings.HasPrefix(inline, "{{") {
 		for _, p := range strings.Split(strings.Trim(inline, "{}"), ",") {
 			k, v, ok := strings.Cut(p, ":")
 			if ok {
 				n.Style[strings.TrimSpace(k)] = strings.Trim(strings.TrimSpace(v), "\"'")
 			}
 		}
-	} else if inline != "" {
+	} else {
 		n.Style["inline-expression"] = inline
 	}
 }

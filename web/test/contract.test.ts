@@ -39,6 +39,14 @@ test('a JSON button belongs to its spec, not to an unresolved package', () => {
   assert.deepEqual(indexGraph(graph).routesOf.get(key), ['/']);
 });
 
+test('an HTML page keeps script data with its section, separate from the React route', () => {
+  const { Graph: graph } = hydratePage(structuredClone(savedPage));
+  const steps = 'guide.html#Steps';
+  assert.deepEqual(indexGraph(graph).routesOf.get(steps), ['/guide.html']);
+  assert.deepEqual(graph.Components[steps].Data?.steps, ['Coffee & tea']);
+  assert.match(graph.Components['guide.html#Page'].Resources![0].Text!, /getElementById\("step"\)/);
+});
+
 test('every interface node knows its file, and issues point to nodes', () => {
   const page = hydratePage(structuredClone(savedPage));
   const { owner, routesOf } = indexGraph(page.Graph);

@@ -42,6 +42,7 @@ func TestWebSamples(t *testing.T) {
 		"shop/app/page.tsx":               `import { Button } from "@shop/ui/button"; import { missing } from "./gone"; import { Renderer } from "@json-render/react"; import toolbar from "./toolbar.json"; export default function Page({ items, ready }) { if (!ready) return null; return <main className="grid"><h1>Olá</h1><img src="/ausente.png" alt="" />{items.map(i => <Button key={i}>{i}</Button>)}<Renderer spec={toolbar}/></main> }`,
 		"shop/app/toolbar.json":           `{"root":"show","state":{"open":false},"elements":{"show":{"type":"Button","props":{"label":"Show tools"},"visible":{"$state":"/open","eq":false},"on":{"press":{"action":"setState","params":{"statePath":"/open","value":true}}}}}}`,
 		"shop/scripts/build.ts":           `import path from "node:path"; const app = path.join(import.meta.dir, "../app"); await Bun.file(path.join(app, "globals.css")).text(); await Bun.build({entrypoints: [path.join(app, "page.tsx")]});`,
+		"shop/guide.html":                 `<!doctype html><main><section id="steps"><h2>Steps</h2><p id="step"></p></section></main><script>const steps = ["Coffee & tea"]; document.getElementById("step").textContent = steps[0]</script>`,
 		"shop/old.ts":                     `export const old = 1`,
 	}), "shop")
 	commit := func(message string) {

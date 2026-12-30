@@ -12,7 +12,7 @@
 <p align="center">
   <a href="#installation">Installation</a> ·
   <a href="docs/usage.md">Usage guide</a> ·
-  <a href="docs/interfaces.md">React interfaces</a> ·
+  <a href="docs/interfaces.md">Interface guide</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="docs/roadmap.md">Roadmap</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -24,10 +24,12 @@
 
 - **Dependencies:** shows who uses a file, what a change affects and the path between two files.
 - **React and Next.js interfaces:** opens each route into components, elements, text, styles and assets.
+- **HTML pages:** infers components and extracts text and data as JSON or Markdown without running scripts.
+- **Interfaces defined in JSON:** maps json-render controls, initial state and actions, and links Tiptap blocks to their records.
 - **History:** compares scans and commits and shows where the project changed.
 - **Terminal queries:** answers in text or JSON, with a size limit to fit in an agent's context.
 
-It reads imports from JavaScript, TypeScript, Astro, MDX, Python and Go. Other files are listed in the inventory.
+It reads imports from JavaScript, TypeScript, Astro, MDX, HTML, Python and Go. Other files are listed in the inventory.
 
 ## What it looks like
 

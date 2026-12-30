@@ -319,9 +319,20 @@ func (o *uiOptions) search(g *graph.Graph) error {
 }
 
 func (o *uiOptions) read(g *graph.Graph) error {
-	text, e := query.ReadText(g, o.pos)
+	read := query.ReadText
+	switch o.format {
+	case "", "text":
+	case "markdown":
+		read = query.Markdown
+	default:
+		return fmt.Errorf("use --format text or markdown")
+	}
+	text, e := read(g, o.pos)
 	if e != nil {
 		return e
+	}
+	if o.out != "" {
+		return files.Stream(o.out, strings.NewReader(text))
 	}
 	fmt.Print(query.Cap(text, o.maxBytes))
 	return nil

@@ -28,8 +28,8 @@ import (
 // core never depends on what a visitor builds.
 type Visitor interface {
 	// JSON, Stylesheet and Tree return the visitor's facts from a file. They run in
-	// parallel, and the result may come from an earlier scan. The syntax tree of a JS or TS
-	// file is freed when the call returns.
+	// parallel, and the result may come from an earlier scan. The syntax tree of a JS, TS or
+	// HTML file is freed when the call returns.
 	JSON(file string, src []byte) json.RawMessage
 	Stylesheet(file string, src []byte) json.RawMessage
 	Tree(file string, root *tree_sitter.Node, src []byte) json.RawMessage
@@ -117,6 +117,9 @@ func (r *resolver) resolve(f *project.File, read *facts) error {
 	}
 	for _, spec := range read.JS {
 		r.js(f, spec)
+	}
+	for _, link := range read.Links {
+		r.html(f, link)
 	}
 	for _, spec := range read.Python {
 		r.python(f, spec[0], spec[1])

@@ -219,6 +219,27 @@ func (r *resolver) connectAs(f *project.File, spec string, paths []string, kind 
 	}
 }
 
+// html links a page to its scripts and stylesheets. A path from the root starts at the
+// folder of the page, as in Vite, or at public/. One that is not in the project is not an
+// error: a build or a server may provide it.
+func (r *resolver) html(f *project.File, link string) {
+	s, _, _ := strings.Cut(cleanSpec(link), "#")
+	if s == "" || strings.Contains(s, ":") || strings.HasPrefix(s, "//") {
+		return
+	}
+	dir := path.Dir(f.Path)
+	names := []string{path.Join(dir, s)}
+	if strings.HasPrefix(s, "/") {
+		names = append(names, path.Join(dir, "public", s), path.Join("public", s), s[1:])
+	}
+	for _, name := range names {
+		if r.Files[name] != nil {
+			r.connect(f, link, []string{name})
+			return
+		}
+	}
+}
+
 func (r *resolver) js(f *project.File, spec string) {
 	s := cleanSpec(spec)
 	dir := path.Dir(f.Path)

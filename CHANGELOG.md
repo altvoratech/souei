@@ -6,7 +6,15 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ### Added
 
-- `scan` maps json-render specs and Tiptap documents with linked block records. `ui read` shows their source lines, bindings and actions. `ui validate` reports missing elements, state paths and block records. Regenerate UI contracts to compare their structure, layout and behavior.
+- `scan` maps [HTML pages and fragments](docs/interfaces.md#html-files). It infers components, records styles and script resources, and extracts literal data without running JavaScript. Search and inspect that data in the **Interface** tab or with `ui search` and `ui read`.
+- `ui read <component|file> --format markdown --out page.md` saves text in reading order, including data extracted from HTML scripts.
+- `deps`, `impact` and `trace` follow local scripts, stylesheets and inline module imports in HTML. A Vite entry referenced by `index.html` is no longer reported as an orphan.
+- `scan` maps [json-render specs and Tiptap documents](docs/interfaces.md#interfaces-defined-in-json) with linked block records. `ui read` shows source lines, bindings and actions. `ui validate` reports missing elements, state paths and block records. Regenerate UI contracts to compare their structure, layout and declarative actions.
+
+### Changed
+
+- Images embedded as `data:` are no longer listed as external assets.
+- `scan --commits` maps previously imported commits again, so HTML and JSON interfaces are compared on equal terms. The first diff against a scan saved by 0.2.0 still lists the newly mapped components as added.
 
 ### Fixed
 

@@ -4,6 +4,7 @@ package query
 import (
 	"encoding/json"
 	"fmt"
+	"path"
 	"strings"
 
 	"github.com/altvoratech/souei/internal/files"
@@ -55,7 +56,10 @@ func PrintContext(g *graph.Graph, root string, nodes []*graph.Node, budget int) 
 			return fmt.Errorf("source changed: %s", s.File)
 		}
 		language := "tsx"
-		if strings.HasSuffix(s.File, ".json") {
+		switch path.Ext(s.File) {
+		case ".html", ".htm":
+			language = "html"
+		case ".json":
 			language = "json"
 		}
 		fmt.Fprintf(&buf, "\n## %s:%d\n~~~%s\n%s\n~~~\n", s.File, s.Line, language, strings.Join(lines[s.Line-1:s.EndLine], "\n"))

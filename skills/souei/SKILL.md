@@ -1,6 +1,6 @@
 ---
 name: souei
-description: Shows how the code of a project connects, with the Souei CLI. Use before changing, moving, renaming or deleting a file that others may import; to find who depends on a file, what it depends on or the path between two files; to see what a React or Next.js route or component renders, where a component is used, or which CSS tokens exist; and to review what changed in the structure of a project. Works with JavaScript, TypeScript, Astro, MDX, Python and Go. Not for plain text search or for running, testing or type-checking code.
+description: Use Souei to trace dependencies before editing files, inspect React and Next.js components, extract HTML text and data as Markdown, read json-render specs and Tiptap blocks, and compare scans. Maps imports in JavaScript, TypeScript, Astro, MDX, HTML, Python and Go. Not for plain text search or running project code.
 ---
 
 # Souei
@@ -38,7 +38,7 @@ Queries read the last scan. Run `souei scan .` when you start. After editing fil
 
 `impact`, `deps` and `inspect` also accept the folder or the name of a local package.
 
-For React and Next.js:
+For React, Next.js, HTML and declarative JSON:
 
 | Question | Command |
 |---|---|
@@ -46,6 +46,9 @@ For React and Next.js:
 | What does this component render, and who uses it? | `souei ui read Header` |
 | Which routes exist? | `souei ui routes` |
 | Which CSS tokens exist? | `souei ui tokens` |
+| What does this HTML page say, as Markdown? | `souei ui read page.html --format markdown --out page.md` |
+| What does one inferred HTML component contain? | `souei ui read 'page.html#LabStructure'` |
+| Which controls, bindings or document blocks are in a JSON file? | `souei ui read path/to/file.json` |
 
 `ui search` takes `--limit`, and `ui search` and `ui read` take `--max-bytes` to fit the answer in your context. Prefer them to opening `souei/out/ui/` or `souei.json`, which can be large. For anything else, run `souei help <command>` or `souei help ui`.
 
@@ -62,6 +65,8 @@ For React and Next.js:
 - **Type imports count as dependencies.** A cycle made only of `import type` does not exist at run time.
 - **Imports built at run time are not in the map.**
 - **The interface map can miss a component** passed through a prop such as `fallback`, `actions` or `render`, re-exported by another file, or returned by a helper function. Confirm with `souei impact` before you call it unused.
+- HTML components are inferred from landmarks, tables and containers with an ID and heading. A page has a route such as `/page.html`; a fragment does not. `Data` may include literal script data. `Resources` may contain source code. Neither proves that a control exists at run time.
+- `souei diff` compares saved scans. `souei ui diff` checks selected layout and declarative requirements. A passing UI contract does not establish pixel equality or working event handlers.
 - For local json-render specs and Tiptap documents with linked block records, use `souei ui read path/to/file.json` and `souei ui validate`. The preview shows initial values, not the effect of executing an action. A document inferred from a loader's imports may not match the live database.
 - `UNRESOLVED` in `souei ui validate` marks what static analysis cannot know, such as a condition that depends on data. It is not an error.
 

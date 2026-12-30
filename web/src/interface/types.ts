@@ -28,6 +28,10 @@ export interface SavedNode {
   InferredRegion?: string;
   Composition?: string;
   Children?: SavedNode[];
+  /** What the scripts of an HTML page declare for this component, by name. */
+  Data?: Record<string, unknown>;
+  /** The scripts and stylesheets that an HTML page loads, in order. */
+  Resources?: { Kind: string; Head?: boolean; Props?: Partial<Attributes>; Text?: string }[];
 }
 
 export interface UINode extends SavedNode {

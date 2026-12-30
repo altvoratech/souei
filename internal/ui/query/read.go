@@ -1,28 +1,40 @@
 package query
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/altvoratech/souei/internal/set"
 	"github.com/altvoratech/souei/internal/ui/graph"
 )
 
-// ReadText prints the saved outline of a component, of every component in a file
-// or of those sharing a name.
-func ReadText(g *graph.Graph, query string) (string, error) {
-	var keys []string
+// find returns the keys of a component, of every component in a file or of those sharing
+// a name.
+func find(g *graph.Graph, query string) ([]string, error) {
 	if g.Components[query] != nil {
-		keys = []string{query}
-	} else {
-		for k, c := range g.Components {
-			if c.Tag == query || graph.FileOf(k) == query {
-				keys = append(keys, k)
-			}
+		return []string{query}, nil
+	}
+	var keys []string
+	for k, c := range g.Components {
+		if c.Tag == query || graph.FileOf(k) == query {
+			keys = append(keys, k)
 		}
 	}
 	if len(keys) == 0 {
-		return "", fmt.Errorf("component or file not found: %s\nSearch with: souei ui search '%s'", query, query)
+		return nil, fmt.Errorf("component or file not found: %s\nSearch with: souei ui search '%s'", query, query)
+	}
+	return set.Sorted(keys), nil
+}
+
+// ReadText prints the saved outline of what find selects.
+func ReadText(g *graph.Graph, query string) (string, error) {
+	keys, e := find(g, query)
+	if e != nil {
+		return "", e
 	}
 	usedBy, routes := map[string][]string{}, map[string][]string{}
 	for k, c := range g.Components {
@@ -36,7 +48,7 @@ func ReadText(g *graph.Graph, query string) (string, error) {
 		}
 	}
 	var buf strings.Builder
-	for _, k := range set.Sorted(keys) {
+	for _, k := range keys {
 		c := g.Components[k]
 		fmt.Fprintf(&buf, "# %s (L%d–L%d)\n", k, c.Source.Line, c.Source.EndLine)
 		for _, part := range []struct {
@@ -71,6 +83,13 @@ func ReadText(g *graph.Graph, query string) (string, error) {
 			}
 		}
 		show(c, 0)
+		for _, name := range slices.Sorted(maps.Keys(c.Data)) {
+			var value bytes.Buffer
+			if e := json.Indent(&value, c.Data[name], "", "  "); e != nil {
+				return "", e
+			}
+			fmt.Fprintf(&buf, "\nData %s: %s\n", name, value.String())
+		}
 		buf.WriteString("\n")
 	}
 	return buf.String(), nil
