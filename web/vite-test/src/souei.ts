@@ -1,5 +1,4 @@
 // Loads what `souei scan` wrote. Nothing here reads the original HTML.
-import styles from '../souei-json/ui/styles.json';
 
 export interface Resource {
   Kind: 'script' | 'stylesheet';
@@ -34,7 +33,9 @@ interface Part {
   Components: Record<string, SoueiNode>;
 }
 
+// Globs, not imports: the map is generated, and a clean clone builds without it.
 const parts = import.meta.glob<Part>('../souei-json/ui/components/**/*.json', { eager: true, import: 'default' });
+const [styles = []] = Object.values(import.meta.glob<Rule[]>('../souei-json/ui/styles.json', { eager: true, import: 'default' }));
 
 /** Every component, by its key: "file.html#Name". */
 export const components: Record<string, SoueiNode> = {};
@@ -46,7 +47,7 @@ for (const { File, Components } of Object.values(parts)) {
 export function css(file: string): string {
   let out = '';
   let open: string[] = [];
-  for (const { File, Context = [], Selector, Rules } of styles as unknown as Rule[]) {
+  for (const { File, Context = [], Selector, Rules } of styles) {
     if (File !== file) continue;
     if (Context.join('\n') !== open.join('\n')) {
       out += '}'.repeat(open.length) + Context.map((c) => `${c}{`).join('');
