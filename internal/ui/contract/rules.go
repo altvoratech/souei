@@ -18,6 +18,20 @@ func (c *builder) rules(prefix string, n *graph.Node, inComponent bool) {
 	if inComponent && n.InferredRegion != "" && (c.Region == "" || n.InferredRegion == c.Region) {
 		return
 	}
+	// A JSON tree is defined by stable IDs, order, layout and declarative
+	// behavior. Copy (including the resolved label of a template) may change.
+	if strings.HasSuffix(n.Source.File, ".json") {
+		for k, v := range n.Props {
+			switch k {
+			case "$id", "$visible", "$shown", "$on", "blockId", "kind", "direction", "gap", "align", "justify", "maxWidth", "centered", "level", "variant", "disabled", "type":
+				c.Required[prefix+"."+k] = v
+			default:
+				if strings.HasPrefix(k, "$expr.") {
+					c.Required[prefix+"."+k] = v
+				}
+			}
+		}
+	}
 	if v := n.Props["className"]; v != "" {
 		if strings.HasPrefix(v, "{") {
 			c.Unresolved = append(c.Unresolved, prefix+".className")

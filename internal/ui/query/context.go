@@ -54,7 +54,11 @@ func PrintContext(g *graph.Graph, root string, nodes []*graph.Node, budget int) 
 		if s.Line == 0 || s.Line > s.EndLine || int(s.EndLine) > len(lines) {
 			return fmt.Errorf("source changed: %s", s.File)
 		}
-		fmt.Fprintf(&buf, "\n## %s:%d\n~~~tsx\n%s\n~~~\n", s.File, s.Line, strings.Join(lines[s.Line-1:s.EndLine], "\n"))
+		language := "tsx"
+		if strings.HasSuffix(s.File, ".json") {
+			language = "json"
+		}
+		fmt.Fprintf(&buf, "\n## %s:%d\n~~~%s\n%s\n~~~\n", s.File, s.Line, language, strings.Join(lines[s.Line-1:s.EndLine], "\n"))
 	}
 	b, _ := json.MarshalIndent([]any{g.TokensByOrigin(), g.Assets}, "", "  ")
 	buf.Write(b)

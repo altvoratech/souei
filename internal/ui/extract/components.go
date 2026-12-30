@@ -24,6 +24,7 @@ func (d *fileData) read(file string, root *ts.Node, b []byte) {
 				c := nodeAt(file, name, "component", n)
 				jsx(c, n, b)
 				if c.Renders() {
+					d.loaders(name, n, b)
 					d.Components[name] = c.Pack(file)
 					if def {
 						d.Default = name

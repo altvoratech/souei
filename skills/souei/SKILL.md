@@ -62,6 +62,7 @@ For React and Next.js:
 - **Type imports count as dependencies.** A cycle made only of `import type` does not exist at run time.
 - **Imports built at run time are not in the map.**
 - **The interface map can miss a component** passed through a prop such as `fallback`, `actions` or `render`, re-exported by another file, or returned by a helper function. Confirm with `souei impact` before you call it unused.
+- For local json-render specs and Tiptap documents with linked block records, use `souei ui read path/to/file.json` and `souei ui validate`. The preview shows initial values, not the effect of executing an action. A document inferred from a loader's imports may not match the live database.
 - `UNRESOLVED` in `souei ui validate` marks what static analysis cannot know, such as a condition that depends on data. It is not an error.
 
 `souei/out/souei.html` shows the same data to a person. Suggest it when a picture helps, and do not read it yourself.

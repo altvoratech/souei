@@ -45,7 +45,7 @@ func HTML(g *graph.Graph, route, region, mode string, images graph.Map, shot []b
 			return
 		}
 		tag := n.Tag
-		if !slices.Contains(strings.Fields("div main section article header footer nav aside p h1 h2 h3 h4 h5 h6 ul li ol span img strong em small a button figure figcaption br"), tag) {
+		if !slices.Contains(strings.Fields("div main section article header footer nav aside p h1 h2 h3 h4 h5 h6 ul li ol span img strong em small a button label input figure figcaption br"), tag) {
 			tag = "div"
 		}
 		i++
@@ -53,6 +53,9 @@ func HTML(g *graph.Graph, route, region, mode string, images graph.Map, shot []b
 		body.WriteString("<" + tag + " id=" + id + " data-node=\"" + html.EscapeString(n.ID) + "\"")
 		if tag == "img" && images[n.Asset] != "" {
 			body.WriteString(` src="` + html.EscapeString(images[n.Asset]) + `"`)
+		}
+		if tag == "input" {
+			body.WriteString(` disabled value="` + html.EscapeString(n.Text) + `" placeholder="` + html.EscapeString(n.placeholder) + `"`)
 		}
 		body.WriteString(">")
 		for _, variant := range []string{"", "sm:", "md:", "lg:", "xl:", "2xl:"} {
@@ -79,7 +82,7 @@ func HTML(g *graph.Graph, route, region, mode string, images graph.Map, shot []b
 				css.WriteString("}")
 			}
 		}
-		if tag != "img" && tag != "br" {
+		if tag != "img" && tag != "br" && tag != "input" {
 			for _, c := range n.Children {
 				render(c)
 			}

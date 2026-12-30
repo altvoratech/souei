@@ -89,6 +89,10 @@ var fence = regexp.MustCompile("(?ms)^(?:```|~~~).*?^(?:```|~~~)[ \\t]*\\r?$")
 
 func (p parsers) read(f *facts, name string, b []byte, v Visitor) error {
 	switch path.Ext(name) {
+	case ".json":
+		if v != nil {
+			f.Extra = v.JSON(name, b)
+		}
 	case ".css":
 		if v != nil {
 			f.Extra = v.Stylesheet(name, b)

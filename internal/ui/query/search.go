@@ -93,6 +93,12 @@ func search(g *graph.Graph, query string) []hit {
 						found = true
 					}
 				}
+				// A control's own label is stronger evidence than a mention in
+				// prose. Long action objects can otherwise push it past the clip.
+				if found && phrase != "" && strings.EqualFold(n.Props["label"], phrase) {
+					h.Score += 10
+					line = fmt.Sprintf("<%s label=%q>", n.Tag, n.Props["label"])
+				}
 				// Expressions that wrap JSX repeat the text of the nodes inside them.
 				if found && len(h.Snippets) < 3 && (n.Kind != "expression" || len(n.Children) == 0) {
 					h.Snippets = append(h.Snippets, fmt.Sprintf("L%d %s", n.Source.Line, clip(line, 140)))

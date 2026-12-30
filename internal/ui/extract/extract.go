@@ -37,6 +37,7 @@ type fileData struct {
 	Imports    graph.Map             `json:",omitempty"`
 	CSS        []css.Rule            `json:",omitempty"`
 	URLs       []string              `json:",omitempty"`
+	Warnings   []string              `json:",omitempty"`
 }
 
 func (d *fileData) encode() json.RawMessage {
@@ -45,7 +46,7 @@ func (d *fileData) encode() json.RawMessage {
 	return b
 }
 
-// Stylesheet and Tree run in parallel, so they do not touch the graph.
+// Per-file visitors run in parallel, so they do not touch the graph.
 func (x *extractor) Stylesheet(file string, src []byte) json.RawMessage {
 	d := fileData{CSS: css.Parse(file, string(src)), URLs: css.Resources(string(src))}
 	return d.encode()
@@ -75,6 +76,7 @@ func (x *extractor) File(file string, data json.RawMessage) error {
 		x.imports[file] = d.Imports
 	}
 	x.graph.CSS = append(x.graph.CSS, d.CSS...)
+	x.graph.Warnings = append(x.graph.Warnings, d.Warnings...)
 	for _, url := range d.URLs {
 		x.urls = append(x.urls, [2]string{file, url})
 	}
@@ -122,8 +124,10 @@ func (x *extractor) finish(p *project.Project) *graph.Graph {
 	g := x.graph
 	x.resources(p)
 	g.Sources = graph.Map{}
+	hasData := false
 	for _, c := range g.Components {
 		file := c.Source.File
+		hasData = hasData || path.Ext(file) == ".json"
 		g.Sources[file] = p.Files[file].Digest
 	}
 	for _, k := range slices.Sorted(maps.Keys(p.Files)) {
@@ -134,6 +138,9 @@ func (x *extractor) finish(p *project.Project) *graph.Graph {
 		}
 	}
 	x.link()
+	if hasData {
+		x.linkData(p)
+	}
 	x.routes()
 	return g
 }

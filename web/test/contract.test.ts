@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hydrate as hydratePage, indexGraph, visit } from '../src/interface/graph.ts';
+import { isExternal, label } from '../src/interface/labels.ts';
 import type { Page, SavedNode } from '../src/interface/types.ts';
 import { hydrate as hydrateMap } from '../src/map/hydrate.ts';
 import type { SavedMap } from '../src/map/types.ts';
@@ -26,6 +27,16 @@ test('files get back the path and the empty lists', () => {
   assert.equal(files['README.md'].path, 'README.md');
   assert.deepEqual(files['README.md'].importedBy, []);
   assert.deepEqual(files['scripts/build.ts'].buildEdges.map((e) => e.kind).sort(), ['entry', 'read']);
+});
+
+test('a JSON button belongs to its spec, not to an unresolved package', () => {
+  const { Graph: graph } = hydratePage(structuredClone(savedPage));
+  const key = 'app/toolbar.json#Spec';
+  const button = graph.Components[key].Children[0];
+  assert.equal(isExternal(button), false);
+  assert.equal(label(button)[0], '<Button> Show tools');
+  assert.equal(button.Props.$shown, 'true');
+  assert.deepEqual(indexGraph(graph).routesOf.get(key), ['/']);
 });
 
 test('every interface node knows its file, and issues point to nodes', () => {

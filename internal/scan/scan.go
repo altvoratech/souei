@@ -27,9 +27,10 @@ import (
 // Visitor builds another map from the same pass, so no file is read or parsed twice. The
 // core never depends on what a visitor builds.
 type Visitor interface {
-	// Stylesheet and Tree return, as JSON, what the visitor needs from a file. They run in
+	// JSON, Stylesheet and Tree return the visitor's facts from a file. They run in
 	// parallel, and the result may come from an earlier scan. The syntax tree of a JS or TS
 	// file is freed when the call returns.
+	JSON(file string, src []byte) json.RawMessage
 	Stylesheet(file string, src []byte) json.RawMessage
 	Tree(file string, root *tree_sitter.Node, src []byte) json.RawMessage
 	// File receives those results, one file at a time and in order.

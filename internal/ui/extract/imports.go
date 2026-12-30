@@ -43,6 +43,9 @@ func (x *extractor) link() {
 			}
 			styles(n)
 			f := n.Source.File
+			if strings.HasSuffix(f, ".json") {
+				return
+			}
 			k := f + "#" + n.Tag
 			if ref := x.imports[f][n.Tag]; ref != "" {
 				spec, name, _ := strings.Cut(ref, "#")

@@ -4,13 +4,13 @@
     "project": "shop",
     "root": "/shop",
     "generatedAt": "2026-01-02T03:04:05Z",
-    "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
-    "snapshotHash": "60048a279eb9c603",
-    "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
+    "commit": "4f4beaab02a80e78c78ee2e76cfaadb9dd042aa9",
+    "snapshotHash": "f9144c525404303d",
+    "contentHash": "8d852915d2aaa30487c9f0d3f32db25d2944470650c1af2fe1e87d45876229b4",
     "totals": {
-      "files": 9,
-      "bytes": 956,
-      "lines": 10,
+      "files": 10,
+      "bytes": 1295,
+      "lines": 11,
       "unresolved": 1
     }
   },
@@ -43,7 +43,7 @@
       "orphan": true
     },
     "app/page.tsx": {
-      "bytes": 281,
+      "bytes": 392,
       "role": "route-page",
       "lines": 1,
       "exports": [
@@ -51,13 +51,25 @@
         "default"
       ],
       "importsInternal": [
+        "app/toolbar.json",
         "packages/ui/src/button.tsx"
+      ],
+      "importsExternal": [
+        "@json-render/react"
       ],
       "importsUnresolved": [
         "./gone"
       ],
       "importedBy": [
         "scripts/build.ts"
+      ]
+    },
+    "app/toolbar.json": {
+      "bytes": 228,
+      "role": "config",
+      "lines": 1,
+      "importedBy": [
+        "app/page.tsx"
       ]
     },
     "package.json": {
@@ -175,9 +187,9 @@
           "File": "app/page.tsx",
           "At": [
             1,
-            92,
+            177,
             1,
-            282
+            393
           ],
           "Children": [
             {
@@ -185,9 +197,9 @@
               "Kind": "condition",
               "At": [
                 1,
-                126,
+                211,
                 1,
-                150
+                235
               ],
               "Props": {
                 "return": "null"
@@ -199,9 +211,9 @@
               "Kind": "element",
               "At": [
                 1,
-                158,
+                243,
                 1,
-                280
+                391
               ],
               "Props": {
                 "className": "grid"
@@ -216,9 +228,9 @@
                   "Kind": "element",
                   "At": [
                     1,
-                    181,
+                    266,
                     1,
-                    194
+                    279
                   ],
                   "Children": [
                     {
@@ -226,9 +238,9 @@
                       "Kind": "text",
                       "At": [
                         1,
-                        185,
+                        270,
                         1,
-                        189
+                        274
                       ],
                       "Expression": "Olá"
                     }
@@ -239,9 +251,9 @@
                   "Kind": "element",
                   "At": [
                     1,
-                    194,
+                    279,
                     1,
-                    227
+                    312
                   ],
                   "Props": {
                     "alt": "",
@@ -253,9 +265,9 @@
                   "Kind": "expression",
                   "At": [
                     1,
-                    227,
+                    312,
                     1,
-                    273
+                    358
                   ],
                   "Expression": "{items.map(i =\u003e \u003cButton key={i}\u003e{i}\u003c/Button\u003e)}",
                   "Children": [
@@ -264,9 +276,9 @@
                       "Kind": "instance",
                       "At": [
                         1,
-                        243,
+                        328,
                         1,
-                        271
+                        356
                       ],
                       "Props": {
                         "key": "{i}"
@@ -278,17 +290,77 @@
                           "Kind": "expression",
                           "At": [
                             1,
-                            259,
+                            344,
                             1,
-                            262
+                            347
                           ],
                           "Expression": "{i}"
                         }
                       ]
                     }
                   ]
+                },
+                {
+                  "Tag": "Renderer",
+                  "Kind": "element",
+                  "At": [
+                    1,
+                    358,
+                    1,
+                    384
+                  ],
+                  "Props": {
+                    "spec": "{toolbar}"
+                  },
+                  "Children": [
+                    {
+                      "ID": "app/page.tsx:1:358@spec",
+                      "Tag": "Spec",
+                      "Kind": "instance",
+                      "At": [
+                        1,
+                        358,
+                        1,
+                        384
+                      ],
+                      "Props": {
+                        "$data": "spec"
+                      },
+                      "Target": "app/toolbar.json#Spec"
+                    }
+                  ]
                 }
               ]
+            }
+          ]
+        },
+        "app/toolbar.json#Spec": {
+          "Tag": "Spec",
+          "Kind": "component",
+          "File": "app/toolbar.json",
+          "At": [
+            1,
+            1,
+            1,
+            229
+          ],
+          "Children": [
+            {
+              "Tag": "Button",
+              "Kind": "element",
+              "At": [
+                1,
+                58,
+                1,
+                227
+              ],
+              "Props": {
+                "$id": "show",
+                "$on": "{\"press\":{\"action\":\"setState\",\"params\":{\"statePath\":\"/open\",\"value\":true}}}",
+                "$shown": "true",
+                "$visible": "{\"$state\":\"/open\",\"eq\":false}",
+                "label": "Show tools"
+              }
             }
           ]
         },
@@ -368,15 +440,21 @@
       "Warnings": null,
       "Sources": {
         "app/layout.tsx": "32c04d3395cece0ef622d3ccafed1e89c98886a12e305c77b202e878c4f30528",
-        "app/page.tsx": "6a2ebca13525fc80177e6e7b19dade90e57eb914bda21e56eb3e0932091ff596",
+        "app/page.tsx": "e60203599038cde1e37c3d63e1966d535ddd939d827e95aee8df5660cf0f2f91",
+        "app/toolbar.json": "6c320749d93ad5ae14773637db3d1bf5afd647684a4df0785189e6d7f2344b23",
         "packages/ui/src/button.tsx": "fdae845023da349d5d6f3a2d3b89f18c3b2b1f50eaa9e49d27ce0c0d14b505ef"
       }
     },
     "Issues": [
       {
         "Level": "UNRESOLVED",
-        "At": "app/page.tsx:1:126",
+        "At": "app/page.tsx:1:211",
         "Message": "run-time condition"
+      },
+      {
+        "Level": "UNRESOLVED",
+        "At": "app/page.tsx:1:358",
+        "Message": "external component: Renderer"
       },
       {
         "Level": "WARNING",
@@ -384,7 +462,7 @@
         "Message": "missing: public/ausente.png"
       }
     ],
-    "Hash": "f1c707e67fc6b8165d805f6403f88a82830d274a81a849300354400324b595b6",
+    "Hash": "7c39b5ee2789d2a9b346f1f590dd2603bb21d463ec50759d83f1fa0c998b11b0",
     "Images": {},
     "Code": {},
     "Shots": {},
@@ -396,16 +474,16 @@
     "snapshots": [
       {
         "id": 1,
-        "hash": "60048a279eb9c603",
-        "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
+        "hash": "f9144c525404303d",
+        "contentHash": "8d852915d2aaa30487c9f0d3f32db25d2944470650c1af2fe1e87d45876229b4",
         "note": "amostra",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
+        "commit": "4f4beaab02a80e78c78ee2e76cfaadb9dd042aa9",
         "analyzer": 2,
         "totals": {
-          "files": 9,
-          "bytes": 956,
-          "lines": 10,
+          "files": 10,
+          "bytes": 1295,
+          "lines": 11,
           "unresolved": 1
         },
         "current": true,
@@ -424,7 +502,11 @@
           },
           "app/page.tsx": {
             "lines": 0,
-            "digest": "6a2ebca13525fc80"
+            "digest": "e60203599038cde1"
+          },
+          "app/toolbar.json": {
+            "lines": 0,
+            "digest": "6c320749d93ad5ae"
           },
           "package.json": {
             "lines": 0,
@@ -476,10 +558,16 @@
             "app/page.tsx#Page": {
               "kind": "component",
               "uses": [
+                "app/toolbar.json#Spec",
                 "packages/ui/src/button.tsx#Button"
               ],
-              "nodes": 9,
-              "hash": "198143148d643dec"
+              "nodes": 11,
+              "hash": "5fa035a2dce3e46e"
+            },
+            "app/toolbar.json#Spec": {
+              "kind": "component",
+              "nodes": 2,
+              "hash": "3cf83c2bd1c9058b"
             },
             "packages/ui/src/button.tsx#Button": {
               "kind": "component",
@@ -494,16 +582,16 @@
       {
         "id": 2,
         "imported": true,
-        "hash": "44f5fd2930518693",
-        "contentHash": "723197c7c9f3f1b17e74e6af405bbbadf70f6722a1f035cf3237eb231c9d7998",
+        "hash": "e812fcfec9d0a57f",
+        "contentHash": "3cf8d80340983967f4e24a3d59198f6a5ac734594940d82a0f11d252b50ef87a",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "786076c3f6fe480721da8446d3beb4b57fb36df4",
+        "commit": "3fd32e603a2951beea9ce49023983ca6864202a9",
         "subject": "feat: primeira versão",
         "analyzer": 2,
         "totals": {
-          "files": 9,
-          "bytes": 969,
-          "lines": 10,
+          "files": 10,
+          "bytes": 1308,
+          "lines": 11,
           "unresolved": 1
         },
         "delta": true,
@@ -525,16 +613,16 @@
       {
         "id": 3,
         "imported": true,
-        "hash": "60048a279eb9c603",
-        "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
+        "hash": "f9144c525404303d",
+        "contentHash": "8d852915d2aaa30487c9f0d3f32db25d2944470650c1af2fe1e87d45876229b4",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
+        "commit": "4f4beaab02a80e78c78ee2e76cfaadb9dd042aa9",
         "subject": "docs: troca arquivo antigo por README",
         "analyzer": 2,
         "totals": {
-          "files": 9,
-          "bytes": 956,
-          "lines": 10,
+          "files": 10,
+          "bytes": 1295,
+          "lines": 11,
           "unresolved": 1
         },
         "delta": true,
@@ -544,28 +632,28 @@
     "journal": [
       {
         "id": 1,
-        "hash": "60048a279eb9c603",
-        "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
+        "hash": "f9144c525404303d",
+        "contentHash": "8d852915d2aaa30487c9f0d3f32db25d2944470650c1af2fe1e87d45876229b4",
         "note": "amostra",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe"
+        "commit": "4f4beaab02a80e78c78ee2e76cfaadb9dd042aa9"
       },
       {
         "id": 2,
         "imported": true,
-        "hash": "44f5fd2930518693",
-        "contentHash": "723197c7c9f3f1b17e74e6af405bbbadf70f6722a1f035cf3237eb231c9d7998",
+        "hash": "e812fcfec9d0a57f",
+        "contentHash": "3cf8d80340983967f4e24a3d59198f6a5ac734594940d82a0f11d252b50ef87a",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "786076c3f6fe480721da8446d3beb4b57fb36df4",
+        "commit": "3fd32e603a2951beea9ce49023983ca6864202a9",
         "subject": "feat: primeira versão"
       },
       {
         "id": 3,
         "imported": true,
-        "hash": "60048a279eb9c603",
-        "contentHash": "1be74b0387b884776d0e268938afdb34c499b9169beb1bfa2803817f346e2feb",
+        "hash": "f9144c525404303d",
+        "contentHash": "8d852915d2aaa30487c9f0d3f32db25d2944470650c1af2fe1e87d45876229b4",
         "timestamp": "2026-01-02T03:04:05Z",
-        "commit": "968cd8aa85cd0cb532b66570c9d61041ca6ad8fe",
+        "commit": "4f4beaab02a80e78c78ee2e76cfaadb9dd042aa9",
         "subject": "docs: troca arquivo antigo por README"
       }
     ],

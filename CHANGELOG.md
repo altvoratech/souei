@@ -4,6 +4,10 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ## [Unreleased]
 
+### Added
+
+- `scan` maps json-render specs and Tiptap documents with linked block records. `ui read` shows their source lines, bindings and actions. `ui validate` reports missing elements, state paths and block records. Regenerate UI contracts to compare their structure, layout and behavior.
+
 ### Fixed
 
 - `ui diff` now catches layout changes inside local components used in a region. Regenerate saved contracts with `ui contract` to check those components too.

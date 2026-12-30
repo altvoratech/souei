@@ -19,6 +19,21 @@ souei ui check --contract home.ui.json --target .
 souei ui diff --reference ../original --target . --route /
 ```
 
+## Interfaces defined in JSON
+
+`scan` also reads local json-render files with `root` and `elements`. A JSX `spec={view}` that refers to a JSON import links that instance to its own tree. Reading a spec by file works even without a route:
+
+```sh
+souei ui read app/example/spec.json
+souei ui search "/showMessage"
+souei ui validate
+souei ui preview / --mode reconstructed --out home.html
+```
+
+- `ui read` shows element IDs, ordered children, source lines, initial values, expressions (`$expr.*`), visibility (`$visible`, `$shown`) and events (`$on`). The preview resolves scalar `$state`, `$bindState`, `$template`, `eq` and `$cond` from the initial state. It approximates common controls and stacks; it never runs `setState`, a custom renderer or project code.
+- For Tiptap documents with `content.type: "doc"` and `blocks`, each `jsonRenderBlock` looks up `attrs.blockId` in the records. Document order controls placement, not record order. The preview shows the record title and body, not a custom block renderer. A single document imported by a loader whose result is passed to a Tiptap editor is an **inference**: a database may supply different data. Ambiguous loader imports stay unresolved.
+- `ui validate` reports broken references, cycles and unsupported expressions. `ui diff` and saved contracts compare ordered IDs, layout properties, bindings, visibility, actions and block references inside regions. A plain label change appears in the map and history but does not break a layout contract. Use a browser to test the effect of a click.
+
 ## Generated files
 
 - `scan` generates the page, the maps and the history. `export` rebuilds the page from the saved maps, without analyzing the project again.
