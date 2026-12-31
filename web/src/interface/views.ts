@@ -1,10 +1,13 @@
 import { visit } from './graph.ts';
 import type { Graph, UINode } from './types.ts';
 
-/** A node seen from one place: the JSX passed to a component fills its {children}. */
+type Slots = Map<string, View[]>;
+
+/** A node seen from one place: what is passed to a component fills its slots. */
 export interface View {
   n: UINode;
-  slot: View[] | null;
+  /** What fills each slot of the component around it, or null when it is seen on its own. */
+  slots: Slots | null;
   /** Components already open above this one, which stops recursion. */
   stack: string[];
   /** Position in the visible tree, such as "0.2.1". */
@@ -13,30 +16,42 @@ export interface View {
   otherwise: boolean;
 }
 
-/** The list that an expression goes through with .map(), if any. */
+/** The list that a v-for or a .map() goes through, if any. */
 export function loopOf(n: UINode): string | undefined {
   if (n.Kind !== 'expression') return undefined;
+  if (n.Tag === 'v-for') return /\s(?:in|of)\s+([\s\S]+)$/.exec(n.Expression)?.[1];
   return /^\{?\s*([^\s(){}]+(?:\([^(){}]*\))?)\s*\.map\s*\(/.exec(n.Expression)?.[1];
 }
 
-function isSlot(n: UINode): boolean {
-  return n.Kind === 'expression' && !n.Children.length && /^\{?\s*(props\.)?children\s*\}?$/.test(n.Expression);
+/** The slot that a node renders: {children} in JSX, <slot> in Vue. */
+function slotOf(n: UINode): string | undefined {
+  if (n.Kind !== 'expression') return undefined;
+  if (n.Tag === 'slot') return n.Props.name || 'default';
+  return !n.Children.length && /^\{?\s*(props\.)?children\s*\}?$/.test(n.Expression) ? 'default' : undefined;
+}
+
+/** The slot of the component around it that a node goes to, as FillsSlot does in Go. */
+function fills(n: UINode): string {
+  if (n.Kind === 'expression' && n.Tag === 'template') return n.Props.slot || 'default';
+  if (n.Tag !== 'v-if' && n.Tag !== 'v-for') return 'default';
+  const names = new Set(n.Children.map(fills));
+  return names.size === 1 ? [...names][0] : 'default';
 }
 
 function isComment(n: UINode): boolean {
   return n.Kind === 'expression' && /^\{\s*(\/\*[\s\S]*\*\/|\/\/.*)\s*\}$/.test(n.Expression);
 }
 
-function view(n: UINode, slot: View[] | null, stack: string[]): View {
-  return { n, slot, stack, path: '', otherwise: false };
+function view(n: UINode, slots: Slots | null, stack: string[]): View {
+  return { n, slots, stack, path: '', otherwise: false };
 }
 
-function views(nodes: UINode[], slot: View[] | null, stack: string[]): View[] {
+function views(nodes: UINode[], slots: Slots | null, stack: string[]): View[] {
   let returned = false;
   return nodes
     .filter((c) => !isComment(c))
     .map((c) => {
-      const v = view(c, slot, stack);
+      const v = view(c, slots, stack);
       v.otherwise = returned || c.Props.branch === 'alternative';
       returned ||= !!c.Props.return;
       return v;
@@ -47,40 +62,45 @@ function views(nodes: UINode[], slot: View[] | null, stack: string[]): View[] {
 export class Composer {
   readonly hidden = new Set<string>();
   readonly #graph: Graph;
-  readonly #slots = new Map<string, boolean>();
+  readonly #slots = new Map<string, Set<string>>();
 
   constructor(graph: Graph) {
     this.#graph = graph;
   }
 
-  #hasSlot(key: string): boolean {
+  #slotsOf(key: string): Set<string> {
     let found = this.#slots.get(key);
-    if (found === undefined) {
-      found = false;
+    if (!found) {
+      const names = new Set<string>();
       visit(this.#graph.Components[key], (n) => {
-        found ||= isSlot(n);
+        const name = slotOf(n);
+        if (name) names.add(name);
       });
-      this.#slots.set(key, found);
+      this.#slots.set(key, (found = names));
     }
     return found;
   }
 
-  #inside({ n, slot, stack }: View): View[] {
+  #inside({ n, slots, stack }: View): View[] {
     // A bare condition inside another one is already part of its text.
     const children = n.Children.filter(
       (c) => !(n.Kind === 'condition' && c.Kind === 'condition' && !c.Children.length && !c.Props.return),
     );
-    const own = views(children, slot, stack);
+    const own = views(children, slots, stack);
     const target = n.Target && !stack.includes(n.Target) ? this.#graph.Components[n.Target] : undefined;
     if (!n.Target || !target) return own;
-    const inside = views(target.Children, own, [...stack, n.Target]);
-    return this.#hasSlot(n.Target) ? inside : [...own, ...inside];
+    const known = this.#slotsOf(n.Target);
+    const filled: Slots = Map.groupBy(own, (v) => fills(v.n));
+    // What no slot shows is still part of the code, so it stays before the component.
+    const lost = own.filter((v) => !known.has(fills(v.n)));
+    return [...lost, ...views(target.Children, filled, [...stack, n.Target])];
   }
 
   #simplify(v: View): View[] {
     const n = v.n;
-    if (isSlot(n) && v.slot) return v.slot.flatMap((s) => this.#simplify(s));
-    if (this.hidden.has(n.Kind) || (n.Kind === 'expression' && n.Children.length && !loopOf(n))) {
+    const slot = slotOf(n);
+    if (slot && v.slots) return (v.slots.get(slot) ?? this.#inside(v)).flatMap((s) => this.#simplify(s));
+    if (this.hidden.has(n.Kind) || (n.Kind === 'expression' && n.Children.length && !slot && !loopOf(n))) {
       return this.#inside(v).flatMap((s) => this.#simplify(s));
     }
     return [{ ...v }];
@@ -107,7 +127,9 @@ export class Composer {
     } else {
       // Layouts wrap the next segment.
       for (const k of chain.toReversed()) {
-        list = this.#hasSlot(k) ? [view(Components[k], list, [k])] : [view(Components[k], null, [k]), ...list];
+        list = this.#slotsOf(k).has('default')
+          ? [view(Components[k], new Map([['default', list]]), [k])]
+          : [view(Components[k], null, [k]), ...list];
       }
     }
     const roots = list.flatMap((s) => this.#simplify(s));

@@ -26,6 +26,9 @@ func brief(n *graph.Node) string {
 		}
 		return "if " + text
 	case "expression":
+		if n.Tag == "v-for" {
+			return "for " + text
+		}
 		return text
 	}
 	var buf strings.Builder
@@ -50,6 +53,12 @@ func brief(n *graph.Node) string {
 		buf.WriteString(" → " + n.Target)
 	}
 	return buf.String()
+}
+
+// wraps tells an expression that only repeats the text of the nodes inside it. The ones of
+// Vue have a text of their own.
+func wraps(n *graph.Node) bool {
+	return n.Kind == "expression" && len(n.Children) > 0 && n.Tag != "v-for" && n.Tag != "template" && n.Tag != "slot"
 }
 
 func clip(s string, limit int) string {
@@ -94,7 +103,7 @@ func search(g *graph.Graph, query string) []hit {
 					}
 				}
 				// Expressions that wrap JSX repeat the text of the nodes inside them.
-				if found && len(h.Snippets) < 3 && (n.Kind != "expression" || len(n.Children) == 0) {
+				if found && len(h.Snippets) < 3 && !wraps(n) {
 					h.Snippets = append(h.Snippets, fmt.Sprintf("L%d %s", n.Source.Line, clip(line, 140)))
 				}
 			})

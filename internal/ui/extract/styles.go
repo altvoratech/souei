@@ -1,8 +1,11 @@
 package extract
 
 import (
+	"maps"
+	"path"
 	"strings"
 
+	"github.com/altvoratech/souei/internal/ui/css"
 	"github.com/altvoratech/souei/internal/ui/graph"
 	"github.com/altvoratech/souei/internal/ui/tailwind"
 )
@@ -19,8 +22,15 @@ func styles(n *graph.Node) {
 			}
 		}
 	}
-	inline := n.Props["style"]
-	if strings.HasPrefix(inline, "{{") {
+	if raw := n.Props[":class"]; raw != "" {
+		n.Style["unresolved"] = raw
+	}
+	inline, sfc := n.Props["style"], path.Ext(n.Source.File) == ".vue"
+	if sfc && inline != "" && !strings.HasPrefix(inline, "{") {
+		for _, r := range css.Parse(n.Source.File, "a{"+inline+"}") {
+			maps.Copy(n.Style, r.Rules)
+		}
+	} else if !sfc && strings.HasPrefix(inline, "{{") {
 		for _, p := range strings.Split(strings.Trim(inline, "{}"), ",") {
 			k, v, ok := strings.Cut(p, ":")
 			if ok {
@@ -29,5 +39,8 @@ func styles(n *graph.Node) {
 		}
 	} else if inline != "" {
 		n.Style["inline-expression"] = inline
+	}
+	if raw := n.Props[":style"]; raw != "" {
+		n.Style["inline-expression"] = raw
 	}
 }

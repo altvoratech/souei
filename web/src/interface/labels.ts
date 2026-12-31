@@ -27,7 +27,7 @@ export function clip(text: string, max: number): string {
 
 /** A component that comes from a package or from an import the map did not resolve. */
 export function isExternal(n: UINode): boolean {
-  return n.Kind === 'element' && n.Tag !== 'Fragment' && /^[A-Z]/.test(n.Tag);
+  return n.Kind === 'element' && n.Tag !== 'Fragment' && (/^[A-Z]/.test(n.Tag) || (n.Tag.includes('-') && n.File.endsWith('.vue')));
 }
 
 export function badges(n: UINode, stack: string[], otherwise: boolean): HTMLElement[] {

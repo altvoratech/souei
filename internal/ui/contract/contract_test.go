@@ -67,3 +67,18 @@ func TestUIRecursive(t *testing.T) {
 		t.Fatal(e, c)
 	}
 }
+
+// A Vue element can have fixed and computed classes: only the fixed ones are required.
+func TestVueClasses(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{"A.vue": `<template><nav class="flex" :class="c"/></template>`})
+	c, e := Of(g, "A.vue#A", "")
+	if e != nil || len(c.Unresolved) != 1 || !strings.HasSuffix(c.Unresolved[0], ".:class") {
+		t.Fatalf("%+v %v", c, e)
+	}
+	for k, v := range c.Required {
+		if strings.HasSuffix(k, ".className") && v == "flex" {
+			return
+		}
+	}
+	t.Fatal(c.Required)
+}

@@ -33,7 +33,10 @@ func (g *Graph) Validate() diag.List {
 		} else if n.Style["unresolved"] != "" || n.Style["inline-expression"] != "" {
 			d.Add("UNRESOLVED", n.ID, "dynamic style")
 		}
-		if n.Kind == "element" && n.Tag != "Fragment" && n.Tag[0] >= 'A' && n.Tag[0] <= 'Z' {
+		if is := n.Props["is"]; n.Kind == "element" && n.Tag == "component" && strings.HasPrefix(is, "{") {
+			d.Add("UNRESOLVED", n.ID, "dynamic component: "+is)
+		}
+		if n.Kind == "element" && n.Tag != "Fragment" && (n.Tag[0] >= 'A' && n.Tag[0] <= 'Z' || strings.Contains(n.Tag, "-") && strings.HasSuffix(s.File, ".vue")) {
 			d.Add("UNRESOLVED", n.ID, "external component: "+n.Tag)
 		}
 		if n.Composition == "layered" && len(Layers(n)) < 2 {

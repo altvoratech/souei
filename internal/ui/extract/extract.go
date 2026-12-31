@@ -1,4 +1,4 @@
-// Package extract builds the interface map of React and Next.js projects.
+// Package extract builds the interface map of React, Next.js, Vue and Nuxt projects.
 package extract
 
 import (
@@ -131,7 +131,7 @@ func (x *extractor) finish(p *project.Project) *graph.Graph {
 	}
 	for _, k := range slices.Sorted(maps.Keys(p.Files)) {
 		for _, s := range p.Files[k].Signals {
-			if s == "partial parse" || s == "over 4 MiB" {
+			if s == "partial parse" || s == "unsupported template" || s == "over 4 MiB" {
 				g.Warnings = append(g.Warnings, k+": "+s)
 			}
 		}

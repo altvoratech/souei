@@ -33,8 +33,8 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 	var warnings []string
 	active := map[string]bool{}
 	budget := 30000
-	var expand func(*graph.Node, []*element, graph.Map) []*element
-	expand = func(n *graph.Node, slot []*element, props graph.Map) []*element {
+	var expand func(*graph.Node, map[string][]*element, graph.Map) []*element
+	expand = func(n *graph.Node, slot map[string][]*element, props graph.Map) []*element {
 		budget--
 		if budget < 0 {
 			return nil
@@ -42,11 +42,21 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 		if n.Kind == "text" {
 			return []*element{{ID: n.ID, Text: n.Expression}}
 		}
-		if n.Kind == "expression" && len(n.Children) == 0 {
-			expr := strings.Trim(n.Expression, "{} ")
-			if expr == "children" || expr == "props.children" {
-				return slot
+		if name, ok := n.Slot(); ok {
+			if len(slot[name]) > 0 {
+				return slot[name]
 			}
+			var fallback []*element
+			for _, c := range n.Children {
+				fallback = append(fallback, expand(c, slot, props)...)
+			}
+			return fallback
+		}
+		if n.Kind == "expression" && len(n.Children) == 0 {
+			if n.Tag == "template" {
+				return nil
+			}
+			expr := strings.Trim(n.Expression, "{} ")
 			if v := props[strings.TrimPrefix(expr, "props.")]; v != "" && !strings.HasPrefix(v, "{") {
 				return []*element{{ID: n.ID, Text: v}}
 			}
@@ -67,7 +77,7 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 				}
 				warnings = append(warnings, n.ID+": condition assumed "+assumed+": "+cond)
 			}
-			if n.Tag == "ternary_expression" || n.Tag == "if_statement" {
+			if n.Tag == "ternary_expression" || n.Tag == "if_statement" || n.Tag == "v-if" {
 				branch := "consequence"
 				if !holds {
 					branch = "alternative"
@@ -84,8 +94,11 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 			}
 		}
 		var body []*element
+		filled := map[string][]*element{} // The same content, by the slot it goes to.
 		for _, c := range children {
-			body = append(body, expand(c, slot, props)...)
+			part := expand(c, slot, props)
+			body = append(body, part...)
+			filled[c.FillsSlot()] = append(filled[c.FillsSlot()], part...)
 		}
 		if n.Kind == "component" && len(body) == 0 {
 			// Every JSX is behind an early return: show the first one.
@@ -103,7 +116,7 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 				return nil
 			}
 			active[n.Target] = true
-			out := expand(g.Components[n.Target], body, n.Props)
+			out := expand(g.Components[n.Target], filled, n.Props)
 			delete(active, n.Target)
 			return out
 		}
@@ -120,7 +133,7 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 		}
 	} else {
 		for i := len(keys) - 1; i >= 0; i-- {
-			out = expand(g.Components[keys[i]], out, nil)
+			out = expand(g.Components[keys[i]], map[string][]*element{"default": out}, nil)
 		}
 	}
 	if budget < 0 {

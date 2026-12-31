@@ -98,3 +98,36 @@ func TestPreviewSkipsEarlyReturn(t *testing.T) {
 		}
 	}
 }
+
+func TestVueSlots(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{
+		"App.vue": "<script setup>\nimport Card from './Card.vue'\n</script>\n<template><Card title=\"Olá\"><b>oi</b><template v-if=\"x\" #top>alto</template></Card>" +
+			"<p v-if=\"a\">sim</p><p v-else>nunca</p></template>",
+		"Empty.vue": "<script setup>\nimport Card from './Card.vue'\n</script>\n<template><Card/></template>",
+		"Card.vue":  "<template><section><header>{{ title }}<slot name=\"top\"/></header><slot>vazio</slot></section></template>",
+	})
+	for query, want := range map[string]string{
+		"App.vue#App":     "section(header(Olá alto) b(oi)) p(sim)",
+		"Empty.vue#Empty": "section(header() vazio)",
+	} {
+		ns, _, e := expandRoute(g, query, "")
+		if e != nil {
+			t.Fatal(e)
+		}
+		if got := outline(ns); got != want {
+			t.Errorf("%s: %s, want %s", query, got, want)
+		}
+	}
+}
+
+func outline(list []*element) string {
+	var out []string
+	for _, n := range list {
+		if n.Tag == "" {
+			out = append(out, n.Text)
+		} else {
+			out = append(out, n.Tag+"("+outline(n.Children)+")")
+		}
+	}
+	return strings.Join(out, " ")
+}

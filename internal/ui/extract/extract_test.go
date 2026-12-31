@@ -50,3 +50,15 @@ func TestUIRoutes(t *testing.T) {
 		t.Fatal(ks)
 	}
 }
+
+func TestSubpathImports(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{
+		"package.json": `{"name":"a","imports":{"#ui/*":"./ui/*.tsx"}}`,
+		"a.tsx":        `import Card from "#ui/card"; import { Tag } from "#ui/card"; export const A = () => <p><Card/><Tag/></p>`,
+		"ui/card.tsx":  `export const Tag = () => <b/>; export default function Card() { return <i/> }`,
+	})
+	p := g.Components["a.tsx#A"].Children[0]
+	if p.Children[0].Target != "ui/card.tsx#Card" || p.Children[1].Target != "ui/card.tsx#Tag" {
+		t.Fatalf("%+v %+v", p.Children[0], p.Children[1])
+	}
+}

@@ -121,3 +121,31 @@ func TestUISearchAndRead(t *testing.T) {
 		t.Fatal("missing target")
 	}
 }
+
+func TestReadVue(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{
+		"Card.vue": `<template>
+  <UCard>
+    <template #header="{ close }">
+      <h2 v-if="title">{{ title }}</h2>
+      <slot v-else name="title">Sem título</slot>
+    </template>
+    <li v-for="i in items" :key="i.id" @click="close">{{ i.name }}</li>
+  </UCard>
+</template>`,
+	})
+	text, e := ReadText(g, "Card")
+	want := `L2 <UCard>
+  L3 #header
+    L4 if title
+      L4 <h2>
+        L4 {{ title }}
+      L5 else: <slot name="title">
+        L5 "Sem título"
+  L7 for i in items
+    L7 <li @click={close} key={i.id}>
+      L7 {{ i.name }}`
+	if e != nil || !strings.Contains(text, want) {
+		t.Fatalf("%v\n%s\nwant\n%s", e, text, want)
+	}
+}

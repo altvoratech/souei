@@ -56,7 +56,7 @@ export function diagnostics(): void {
       'div',
       'section',
       el('h3', '', `Limits of static analysis (${limits.length})`),
-      el('p', 'empty', 'Common in React. They depend on data or external packages and do not mean an error.'),
+      el('p', 'empty', 'They depend on data or external packages and do not mean an error.'),
     ),
   );
   show(limits, false);

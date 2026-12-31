@@ -4,6 +4,7 @@ package query
 import (
 	"encoding/json"
 	"fmt"
+	"path"
 	"strings"
 
 	"github.com/altvoratech/souei/internal/files"
@@ -24,6 +25,8 @@ func Tree(nodes []*graph.Node, details bool) string {
 		}
 		if n.Kind == "condition" {
 			fmt.Fprint(&buf, " if ", n.Expression)
+		} else if n.Tag == "v-for" {
+			fmt.Fprint(&buf, " ", n.Expression)
 		}
 		if details && len(n.Props) > 0 {
 			b, _ := json.Marshal(n.Props)
@@ -54,7 +57,7 @@ func PrintContext(g *graph.Graph, root string, nodes []*graph.Node, budget int) 
 		if s.Line == 0 || s.Line > s.EndLine || int(s.EndLine) > len(lines) {
 			return fmt.Errorf("source changed: %s", s.File)
 		}
-		fmt.Fprintf(&buf, "\n## %s:%d\n~~~tsx\n%s\n~~~\n", s.File, s.Line, strings.Join(lines[s.Line-1:s.EndLine], "\n"))
+		fmt.Fprintf(&buf, "\n## %s:%d\n~~~%s\n%s\n~~~\n", s.File, s.Line, strings.TrimPrefix(path.Ext(s.File), "."), strings.Join(lines[s.Line-1:s.EndLine], "\n"))
 	}
 	b, _ := json.MarshalIndent([]any{g.TokensByOrigin(), g.Assets}, "", "  ")
 	buf.Write(b)

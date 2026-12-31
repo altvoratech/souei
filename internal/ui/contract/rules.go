@@ -15,6 +15,9 @@ func (c *Contract) rules(prefix string, n *graph.Node) {
 			c.Required[prefix+".className"] = strings.Join(strings.Fields(v), " ")
 		}
 	}
+	if n.Props[":class"] != "" {
+		c.Unresolved = append(c.Unresolved, prefix+".:class")
+	}
 	for k, v := range n.Style {
 		if k != "unresolved" {
 			c.Required[prefix+"."+k] = v

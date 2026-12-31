@@ -54,7 +54,7 @@ func ReadText(g *graph.Graph, query string) (string, error) {
 			for _, n := range parent.Children {
 				otherwise := returned || n.Props["branch"] == "alternative"
 				returned = returned || n.Props["return"] != ""
-				if n.Kind == "expression" && len(n.Children) > 0 {
+				if wraps(n) {
 					show(n, depth)
 					continue
 				}

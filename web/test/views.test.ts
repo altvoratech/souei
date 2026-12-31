@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hydrate } from '../src/interface/graph.ts';
 import type { Page, SavedNode } from '../src/interface/types.ts';
-import { Composer, type View } from '../src/interface/views.ts';
+import { Composer, loopOf, type View } from '../src/interface/views.ts';
 
 let line = 0;
 function node(Kind: string, name = '', Children: SavedNode[] = [], extra: Partial<SavedNode> = {}): SavedNode {
@@ -77,4 +77,36 @@ test('hidden conditions give way to their content, and loops stay', () => {
   const c = composer({ 'a.tsx#Page': page });
   c.hidden.add('condition');
   assert.equal(outline(c, c.roots('a.tsx#Page')), 'Page(b,{items.map(i => <li/>)}(li),i)');
+});
+
+const slot = (name = '', Children: SavedNode[] = []) =>
+  node('expression', name ? `<slot name="${name}">` : '<slot>', Children, { Tag: 'slot', Props: name ? { name } : {} });
+const fill = (name: string, Children: SavedNode[]) =>
+  node('expression', `#${name}`, Children, { Tag: 'template', Props: { slot: name } });
+
+test('named slots receive their own content', () => {
+  const card = node('component', 'Card', [
+    node('element', 'section', [node('element', 'header', [slot('top')]), slot('', [node('text', 'vazio')])]),
+  ]);
+  const page = node('component', 'Page', [
+    use([node('element', 'b'), fill('top', [node('text', 'alto')])]),
+    use(),
+    use([node('condition', 'x', [fill('top', [node('text', 'alto')])], { Tag: 'v-if' })]),
+  ]);
+  const c = composer({ 'page.tsx#Page': page, 'card.tsx#Card': card });
+  assert.equal(
+    outline(c, c.roots('page.tsx#Page')),
+    'Page(Card(section(header(alto),b)),Card(section(header,vazio)),Card(section(header(x(alto)),vazio)))',
+  );
+});
+
+test('content for a slot that the component does not have stays visible', () => {
+  const page = node('component', 'Page', [use([fill('top', [node('text', 'alto')]), node('text', 'oi')])]);
+  const c = composer({ 'page.tsx#Page': page, 'card.tsx#Card': structuredClone(card) });
+  assert.equal(outline(c, c.roots('page.tsx#Page')), 'Page(Card(alto,section(oi)))');
+});
+
+test('v-for is a loop over its list', () => {
+  const of = (Expression: string) => loopOf({ Kind: 'expression', Tag: 'v-for', Expression, Children: [] } as unknown as View['n']);
+  assert.deepEqual(['i in xs', '(item, i) of page.items', 'n in 3'].map(of), ['xs', 'page.items', '3']);
 });

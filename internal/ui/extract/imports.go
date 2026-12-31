@@ -1,6 +1,7 @@
 package extract
 
 import (
+	"path"
 	"strings"
 
 	ts "github.com/tree-sitter/go-tree-sitter"
@@ -35,6 +36,17 @@ func (d *fileData) bind(n *ts.Node, b []byte) {
 	walk(n)
 }
 
+// imported returns the component of a reference such as "./card#Card".
+func (x *extractor) imported(file, ref string) string {
+	i := strings.LastIndex(ref, "#")
+	spec, name := ref[:i], ref[i+1:]
+	dest := x.imports[file]["@"+spec]
+	if name == "default" {
+		return x.defaults[dest]
+	}
+	return dest + "#" + name
+}
+
 func (x *extractor) link() {
 	for _, c := range x.graph.Components {
 		c.Walk(func(n *graph.Node) {
@@ -44,13 +56,10 @@ func (x *extractor) link() {
 			styles(n)
 			f := n.Source.File
 			k := f + "#" + n.Tag
-			if ref := x.imports[f][n.Tag]; ref != "" {
-				spec, name, _ := strings.Cut(ref, "#")
-				dest := x.imports[f]["@"+spec]
-				k = dest + "#" + name
-				if name == "default" {
-					k = x.defaults[dest]
-				}
+			if path.Ext(f) == ".vue" {
+				k = x.vueTarget(f, n.Tag)
+			} else if ref := x.imports[f][n.Tag]; ref != "" {
+				k = x.imported(f, ref)
 			}
 			if x.graph.Components[k] != nil {
 				n.Target = k

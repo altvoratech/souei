@@ -20,7 +20,7 @@ func region(n *graph.Node) {
 		heading, image := false, false
 		n.Walk(func(c *graph.Node) {
 			heading = heading || c.Tag == "h1"
-			image = image || c.Tag == "img" || c.Tag == "Image"
+			image = image || c.Tag == "img" || c.Tag == "Image" || c.Tag == "NuxtImg"
 		})
 		if heading && image && (n.Tag == "section" || n.Composition != "") {
 			n.InferredRegion = "hero"
