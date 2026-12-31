@@ -15,7 +15,9 @@ type Rule struct {
 	Line     int
 	Context  []string `json:",omitempty"`
 	Selector string
-	Rules    map[string]string
+	// Scoped rules only apply to the components of their own file.
+	Scoped bool `json:",omitempty"`
+	Rules  map[string]string
 }
 
 // Key identifies a rule across scans and projects. Moving it down a line is not a change.

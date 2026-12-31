@@ -2,6 +2,7 @@ package extract_test
 
 import (
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -135,5 +136,21 @@ func TestVueTargets(t *testing.T) {
 	}
 	if external != "external component: u-button\nexternal component: Tree\n" {
 		t.Error(external)
+	}
+}
+
+func TestVueTagNames(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{
+		"src/App.vue": "<script setup>\nimport Modal from './Modal.vue'\nimport card from './Modal.vue'\nimport Button from './Modal.vue'\n</script>\n" +
+			"<template><modal/><Card/><card/><button/></template>",
+		"src/Modal.vue": "<template><i/></template>",
+	})
+	var got []string
+	for _, n := range g.Components["src/App.vue#App"].Children {
+		got = append(got, n.Tag+" "+n.Target)
+	}
+	want := []string{"modal src/Modal.vue#Modal", "Card ", "card src/Modal.vue#Modal", "button "}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

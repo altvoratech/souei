@@ -56,6 +56,7 @@ func pageLayout(script *ts.Node, src []byte) string {
 func (x *extractor) nuxtRoutes(p *project.Project) {
 	names := slices.Sorted(maps.Keys(p.Files))
 	for _, app := range x.apps {
+		routes := map[string][]string{}
 		var pages []string
 		layouts := map[string]string{} // name → file
 		for _, name := range names {
@@ -102,7 +103,7 @@ func (x *extractor) nuxtRoutes(p *project.Project) {
 			})
 		}
 		if len(pages) == 0 && root != "" {
-			x.addRoute("/", []string{root})
+			routes["/"] = []string{root}
 		}
 		for _, page := range pages {
 			key := x.defaults[page]
@@ -125,15 +126,20 @@ func (x *extractor) nuxtRoutes(p *project.Project) {
 				}
 			}
 			route, _ := app.Route(page)
-			x.addRoute(route, chain)
+			// A page and the index inside it have the same route: the longest chain has both.
+			if len(chain) > len(routes[route]) {
+				routes[route] = chain
+			}
 		}
-	}
-}
-
-// addRoute keeps the longest chain: a page and the index inside it have the same route.
-func (x *extractor) addRoute(route string, chain []string) {
-	if len(chain) > len(x.graph.Routes[route]) {
-		x.graph.Routes[route] = chain
+		// Routes do not say their application, so the first one keeps the route.
+		for _, route := range slices.Sorted(maps.Keys(routes)) {
+			chain := routes[route]
+			if other := x.graph.Routes[route]; len(other) > 0 {
+				x.warn(graph.FileOf(chain[len(chain)-1]), "route "+route+" belongs to "+graph.FileOf(other[len(other)-1]))
+				continue
+			}
+			x.graph.Routes[route] = chain
+		}
 	}
 }
 

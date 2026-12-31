@@ -16,7 +16,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tidwall/jsonc"
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 
 	"github.com/altvoratech/souei/internal/progress"
@@ -165,7 +164,7 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 			r.goFiles[dir] = append(r.goFiles[dir], name)
 		}
 		base := path.Base(name)
-		if f.Role == "link" || f.Bytes > project.ParseLimit || (base != "package.json" && base != "tsconfig.json" && base != "go.mod") {
+		if f.Role == "link" || f.Bytes > project.ParseLimit || (base != "package.json" && base != "tsconfig.json" && base != "jsconfig.json" && base != "go.mod") {
 			continue
 		}
 		b, err := readFile(name)
@@ -183,23 +182,15 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 				continue
 			}
 			r.packages[dir] = m
-		case "tsconfig.json":
-			var cfg struct {
-				CompilerOptions struct {
-					Paths   map[string][]string
-					BaseURL string
-				}
+		case "tsconfig.json", "jsconfig.json":
+			// jsconfig.json comes first in the list, and TypeScript ignores it next to a tsconfig.json.
+			aliases, ok, err := readAliases(name, b, files, readFile)
+			if err != nil {
+				return nil, err
 			}
-			if json.Unmarshal(jsonc.ToJSON(b), &cfg) != nil {
-				f.Signals = append(f.Signals, "invalid config")
-				continue
+			if ok {
+				r.aliases[dir] = aliases
 			}
-			for _, targets := range cfg.CompilerOptions.Paths {
-				for i, t := range targets {
-					targets[i] = path.Join(dir, cfg.CompilerOptions.BaseURL, t)
-				}
-			}
-			r.aliases[dir] = cfg.CompilerOptions.Paths
 		case "go.mod":
 			for line := range strings.Lines(string(b)) {
 				if parts := strings.Fields(line); len(parts) >= 2 && parts[0] == "module" {

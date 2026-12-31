@@ -50,6 +50,8 @@ export interface CSSRule {
   Line: number;
   Context?: string[];
   Selector: string;
+  /** Only applies to the components of its own file. */
+  Scoped?: boolean;
   Rules: Attributes;
 }
 

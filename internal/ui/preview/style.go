@@ -49,7 +49,7 @@ func resolvedStyle(g *graph.Graph, n *graph.Node) graph.Map {
 	for _, matches := range []func(string) bool{byTag, byClass} {
 		for _, r := range g.CSS {
 			variant, ok := cssVariant(r.Context)
-			if !ok || !slices.ContainsFunc(css.Split(r.Selector), matches) {
+			if !ok || r.Scoped && r.File != n.Source.File || !slices.ContainsFunc(css.Split(r.Selector), matches) {
 				continue
 			}
 			for k, v := range r.Rules {

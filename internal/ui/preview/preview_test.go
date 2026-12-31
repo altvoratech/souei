@@ -131,3 +131,30 @@ func outline(list []*element) string {
 	}
 	return strings.Join(out, " ")
 }
+
+func TestSlotOnComponentTag(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{
+		"App.vue":   "<script setup>\nimport Table from './Table.vue'\n</script>\n<template><Table #row=\"{ row }\"><em>x</em></Table><Table v-slot:row><b>y</b></Table><Table v-slot=\"{ z }\"><u>z</u></Table></template>",
+		"Table.vue": "<template><ul><slot name=\"row\">none</slot></ul><slot/></template>",
+	})
+	ns, _, e := expandRoute(g, "App.vue#App", "")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if got, want := outline(ns), "ul(em(x)) ul(b(y)) ul(none) u(z)"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
+func TestScopedStyles(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{
+		"A.vue": "<template><p class=\"title\"/></template>\n<style scoped>\n.title { color: red }\n</style>\n<style>\n.title { margin: 1px }\n</style>",
+		"B.vue": "<template><p class=\"title\"/></template>",
+	})
+	for key, want := range map[string][2]string{"A.vue#A": {"red", "1px"}, "B.vue#B": {"", "1px"}} {
+		style := resolvedStyle(g, g.Components[key].Children[0])
+		if got := [2]string{style["color"], style["margin"]}; got != want {
+			t.Errorf("%s: got %q, want %q", key, got, want)
+		}
+	}
+}

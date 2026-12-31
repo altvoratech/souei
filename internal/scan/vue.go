@@ -5,7 +5,6 @@ import (
 	"path"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/altvoratech/souei/internal/nuxt"
 	"github.com/altvoratech/souei/internal/project"
@@ -70,13 +69,13 @@ func componentTags(template *vue.Node, script *tree_sitter.Node, src []byte) []s
 					names = append(names, imported(n, "name", src)...)
 				} else if n.ChildCount() < 2 || n.Child(1).Kind() != "type" {
 					for _, name := range imported(n, "alias", src) {
-						defined[vue.Pascal(name)] = true
+						defined[name] = true
 					}
 				}
 			case "lexical_declaration", "variable_declaration":
 				for j := uint(0); j < n.NamedChildCount(); j++ {
 					if name := n.NamedChild(j).ChildByFieldName("name"); name != nil && name.Kind() == "identifier" {
-						defined[vue.Pascal(name.Utf8Text(src))] = true
+						defined[name.Utf8Text(src)] = true
 					}
 				}
 			}
@@ -84,10 +83,9 @@ func componentTags(template *vue.Node, script *tree_sitter.Node, src []byte) []s
 	}
 	var walk func(*vue.Node)
 	walk = func(n *vue.Node) {
-		if strings.Contains(n.Tag, "-") || strings.ContainsFunc(n.Tag, unicode.IsUpper) {
-			if name := vue.Pascal(n.Tag); !defined[name] {
-				names = append(names, name)
-			}
+		isDefined := func(name string) bool { return defined[name] }
+		if n.Tag != "" && !vue.IsNative(n.Tag) && !slices.ContainsFunc(vue.Names(n.Tag), isDefined) {
+			names = append(names, vue.Pascal(n.Tag))
 		}
 		for _, c := range n.Children {
 			walk(c)

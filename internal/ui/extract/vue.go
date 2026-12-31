@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"html"
 	"path"
+	"slices"
 	"strings"
-	"unicode"
 
 	ts "github.com/tree-sitter/go-tree-sitter"
 
@@ -26,11 +26,19 @@ func (x *extractor) Component(file string, sfc *vue.File, script *ts.Node, src [
 			}
 		}
 	}
-	styles := string(sfc.Mask(src, func(b *vue.Node) bool {
-		lang, _ := b.Attr("lang")
-		return b.Tag == "style" && (lang == "" || lang == "css" || lang == "postcss")
-	}))
-	d.CSS, d.URLs = css.Parse(file, styles), css.Resources(styles)
+	for _, scoped := range []bool{false, true} {
+		styles := string(sfc.Mask(src, func(b *vue.Node) bool {
+			lang, _ := b.Attr("lang")
+			return b.Tag == "style" && (lang == "" || lang == "css" || lang == "postcss") && isScoped(b) == scoped
+		}))
+		rules := css.Parse(file, styles)
+		for i := range rules {
+			rules[i].Scoped = scoped
+		}
+		d.CSS, d.URLs = append(d.CSS, rules...), append(d.URLs, css.Resources(styles)...)
+	}
+	// The last rule wins, so the order of the file matters.
+	slices.SortStableFunc(d.CSS, func(a, b css.Rule) int { return a.Line - b.Line })
 	if root, _ := sfc.Template(); root != nil {
 		t := template{file: file, src: src, lines: vue.NewLines(src)}
 		c := t.node(ownName(file), "component", 0, sfc.Blocks[len(sfc.Blocks)-1].End)
@@ -177,6 +185,21 @@ func (t *template) element(parent *graph.Node, n *vue.Node) {
 		attributes(el, n)
 	}
 	parent.Add(el)
+	if n.Tag != "template" {
+		// <Card #top> is short for a <template #top> around everything inside it.
+		for i := range n.Attrs {
+			if slot, ok := slotName(n.Attrs[i].Name); ok {
+				content := t.directive(n, &n.Attrs[i], "template", "expression")
+				content.Expression, content.Props["slot"] = "#"+slot, slot
+				if scope := strings.TrimSpace(n.Attrs[i].Value); scope != "" {
+					content.Props["scope"] = "{" + scope + "}"
+				}
+				el.Add(content)
+				el = content
+				break
+			}
+		}
+	}
 	if n.Tag == "pre" {
 		t.pre++
 		defer func() { t.pre-- }()
@@ -187,26 +210,43 @@ func (t *template) element(parent *graph.Node, n *vue.Node) {
 // slotContent reads the slot that a <template> fills, such as #top="{ item }".
 func slotContent(n *vue.Node) (name, scope string, ok bool) {
 	for _, a := range n.Attrs {
-		name, short := strings.CutPrefix(a.Name, "#")
-		if !short {
-			rest, long := strings.CutPrefix(a.Name, "v-slot")
-			if !long || rest != "" && rest[0] != ':' {
-				continue
-			}
-			name = strings.TrimPrefix(rest, ":")
+		if name, ok := slotName(a.Name); ok {
+			return name, strings.TrimSpace(a.Value), true
 		}
-		if name == "" {
-			name = "default"
-		}
-		return name, strings.TrimSpace(a.Value), true
 	}
 	return "", "", false
+}
+
+// slotName reads the slot of a directive: #top, v-slot:top, or v-slot for the default one.
+func slotName(directive string) (string, bool) {
+	name, short := strings.CutPrefix(directive, "#")
+	if !short {
+		rest, long := strings.CutPrefix(directive, "v-slot")
+		if !long || rest != "" && rest[0] != ':' {
+			return "", false
+		}
+		name = strings.TrimPrefix(rest, ":")
+	}
+	if name == "" {
+		name = "default"
+	}
+	return name, true
+}
+
+// isScoped tells the styles that only apply to their own component.
+func isScoped(style *vue.Node) bool {
+	_, scoped := style.Attr("scoped")
+	_, module := style.Attr("module")
+	return scoped || module
 }
 
 // attributes copies the attributes of a tag to props. Bindings keep their expression in
 // braces, as in JSX.
 func attributes(el *graph.Node, n *vue.Node) {
 	for _, a := range n.Attrs {
+		if _, ok := slotName(a.Name); ok {
+			continue // It becomes a node around the children.
+		}
 		value := a.Value
 		if !a.HasValue {
 			value = "true"
@@ -245,19 +285,14 @@ func attributes(el *graph.Node, n *vue.Node) {
 	}
 }
 
-// isComponentTag tells a component from a native tag, which Vue never replaces.
-func isComponentTag(tag string) bool {
-	return strings.Contains(tag, "-") || strings.ContainsFunc(tag, unicode.IsUpper)
-}
-
 // vueTarget finds the component of a tag: what the script imports, then what Nuxt imports by
 // itself, then the file itself.
 func (x *extractor) vueTarget(file, tag string) string {
-	if !isComponentTag(tag) {
+	if vue.IsNative(tag) {
 		return ""
 	}
 	name := vue.Pascal(tag)
-	for _, local := range []string{tag, name, strings.ToLower(name[:1]) + name[1:]} {
+	for _, local := range vue.Names(tag) {
 		if ref := x.imports[file][local]; ref != "" && !strings.HasPrefix(ref, "#components#") {
 			return x.imported(file, ref)
 		}

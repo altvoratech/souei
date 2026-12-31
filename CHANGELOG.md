@@ -24,6 +24,7 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ### Fixed
 
+- Aliases of `jsconfig.json`, and of files that `tsconfig.json` lists in `references`, such as the `tsconfig.app.json` of Vite templates, are now resolved.
 - In the dark theme, scroll bars and form fields are dark too, and the faint text of both themes is easier to read.
 - On Windows, the command in the README to build from source creates `souei.exe`. Without the extension, the system opened it as a text file.
 - A React component imported through a `#` path, such as `#ui/card`, is now linked in the interface.

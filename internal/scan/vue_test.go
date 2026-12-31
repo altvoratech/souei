@@ -99,3 +99,41 @@ func TestVueWithoutNuxt(t *testing.T) {
 		}
 	}
 }
+
+// Vue looks for a tag as written, in camelCase and in PascalCase. A variable such as "card"
+// is not the component of <Card>, and a tag that is not of HTML can be a component.
+func TestVueNames(t *testing.T) {
+	p := mapped(t, map[string]string{
+		"nuxt.config.ts":              "",
+		"app/components/Card.vue":     "<template><i/></template>",
+		"app/components/Hero.vue":     "<template><i/></template>",
+		"app/components/Tabs.vue":     "<template><i/></template>",
+		"app/components/UserCard.vue": "<template><i/></template>",
+		"app/components/Button.vue":   "<template><i/></template>",
+		"app/pages/index.vue": "<script setup>\nimport { hero as tabs } from './x'\nconst card = useCard()\nconst userCard = 'b'\n</script>\n" +
+			"<template><Card :card=\"card\"/><hero/><Tabs/><user-card/><button/></template>",
+	})
+	want := []string{"app/components/Card.vue", "app/components/Hero.vue", "app/components/Tabs.vue"}
+	if got := p.Files["app/pages/index.vue"].Imports; !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// create-vue keeps the aliases in tsconfig.app.json, or in jsconfig.json without TypeScript.
+func TestSplitConfig(t *testing.T) {
+	p := mapped(t, map[string]string{
+		"ts/tsconfig.json":      `{"files":[],"references":[{"path":"./tsconfig.node.json"},{"path":"./tsconfig.app.json"},{"path":"./lost.json"},{"path":"../js"}]}`,
+		"ts/tsconfig.node.json": `{"compilerOptions":{}}`,
+		"ts/tsconfig.app.json":  "{\n  // Comment\n  \"compilerOptions\": {\"paths\": {\"@/*\": [\"./src/*\"]}},\n}",
+		"ts/src/App.vue":        "<script setup>\nimport Bar from '@/Bar.vue'\n</script>\n<template><Bar/></template>",
+		"ts/src/Bar.vue":        "<template><i/></template>",
+		"js/jsconfig.json":      `{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}`,
+		"js/src/App.vue":        "<script setup>\nimport Bar from '@/Bar.vue'\n</script>\n<template><Bar/></template>",
+		"js/src/Bar.vue":        "<template><i/></template>",
+	})
+	for _, dir := range []string{"ts", "js"} {
+		if f := p.Files[dir+"/src/App.vue"]; !slices.Equal(f.Imports, []string{dir + "/src/Bar.vue"}) || len(f.External) != 0 {
+			t.Errorf("%s: %+v", dir, f)
+		}
+	}
+}

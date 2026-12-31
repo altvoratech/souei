@@ -37,6 +37,7 @@ In Nuxt, each page in `pages/` is a route, inside `app.vue`, its layout and the 
 These are not read:
 
 - Routes of `vue-router`, and pages or layouts changed by `nuxt.config`.
+- The same route in two applications of one repository. The first one keeps it, and the diagnostics name the page left out. Its components are still in the map.
 - Templates in Pug, which give the warning `unsupported template`, and components written as render functions.
 - `<style>` in SCSS, Sass or Less.
 - Components registered with `app.component()`. They appear as external, as do the ones of packages, such as `<UButton>`.

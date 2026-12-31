@@ -106,3 +106,27 @@ func TestVueAssets(t *testing.T) {
 		}
 	}
 }
+
+// Routes have no application in their name, so the first one keeps the route and the others
+// are reported.
+func TestRoutesOfManyApps(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{
+		"apps/web/app/layout.tsx":           "export default function Layout({ children }) { return <main>{children}</main> }",
+		"apps/web/app/page.tsx":             "export default function Page() { return <p/> }",
+		"apps/docs/nuxt.config.ts":          "",
+		"apps/docs/app/app.vue":             "<template><NuxtLayout><NuxtPage/></NuxtLayout></template>",
+		"apps/docs/app/layouts/default.vue": "<template><slot/></template>",
+		"apps/docs/app/pages/index.vue":     "<template><p/></template>",
+		"apps/docs/app/pages/guide.vue":     "<template><p/></template>",
+	})
+	want := map[string][]string{
+		"/":      {"apps/web/app/layout.tsx#Layout", "apps/web/app/page.tsx#Page"},
+		"/guide": {"apps/docs/app/app.vue#app", "apps/docs/app/layouts/default.vue#default", "apps/docs/app/pages/guide.vue#guide"},
+	}
+	if !reflect.DeepEqual(g.Routes, want) {
+		t.Errorf("got %v, want %v", g.Routes, want)
+	}
+	if w := "apps/docs/app/pages/index.vue: route / belongs to apps/web/app/page.tsx"; !slices.Contains(g.Warnings, w) {
+		t.Errorf("%q not in %q", w, g.Warnings)
+	}
+}
