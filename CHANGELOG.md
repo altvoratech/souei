@@ -8,6 +8,7 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 - **Vue and Nuxt.** `scan` reads `.vue` files: imports in `<script>`, the aliases of Nuxt, and the components that Nuxt imports by itself. `trace` marks those as `auto-imported component`, because the link comes from the file name.
 - **Vue in the Interface tab.** Components, `v-if` and `v-else`, `v-for`, slots with names, `class`, `style` and the CSS of `<style>` are read from templates, and work in `ui search`, `ui read`, contracts and previews.
+- **Routes of Nuxt.** Each page in `pages/` appears inside `app.vue`, its layout and the pages around it. `definePageMeta({ layout })` is followed when it is written as text.
 
 ### Fixed
 

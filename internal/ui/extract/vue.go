@@ -17,6 +17,7 @@ import (
 func (x *extractor) Component(file string, sfc *vue.File, script *ts.Node, src []byte) json.RawMessage {
 	d := fileData{Components: map[string]graph.Wire{}}
 	if script != nil {
+		d.Layout = pageLayout(script, src)
 		for i := uint(0); i < script.NamedChildCount(); i++ {
 			// Types are not components.
 			if n := script.NamedChild(i); n.Kind() == "import_statement" && (n.ChildCount() < 2 || n.Child(1).Kind() != "type") {

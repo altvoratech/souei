@@ -10,6 +10,7 @@ import (
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 
+	"github.com/altvoratech/souei/internal/nuxt"
 	"github.com/altvoratech/souei/internal/progress"
 	"github.com/altvoratech/souei/internal/project"
 	"github.com/altvoratech/souei/internal/scan"
@@ -24,10 +25,12 @@ type extractor struct {
 	defaults graph.Map            // file → component of its default export
 	imports  map[string]graph.Map // file → local name → "spec#export", and "@spec" → file
 	urls     [][2]string          // stylesheet, url
+	layouts  graph.Map            // Nuxt page → layout it asks for
+	apps     []nuxt.App
 }
 
 func newExtractor() *extractor {
-	return &extractor{graph: graph.New(), defaults: graph.Map{}, imports: map[string]graph.Map{}}
+	return &extractor{graph: graph.New(), defaults: graph.Map{}, imports: map[string]graph.Map{}, layouts: graph.Map{}}
 }
 
 // fileData is what one file gives to the graph, saved between scans.
@@ -37,6 +40,7 @@ type fileData struct {
 	Imports    graph.Map             `json:",omitempty"`
 	CSS        []css.Rule            `json:",omitempty"`
 	URLs       []string              `json:",omitempty"`
+	Layout     string                `json:",omitempty"` // Of a Nuxt page.
 }
 
 func (d *fileData) encode() json.RawMessage {
@@ -76,6 +80,9 @@ func (x *extractor) File(file string, data json.RawMessage) error {
 	}
 	if d.Imports != nil {
 		x.imports[file] = d.Imports
+	}
+	if d.Layout != "" {
+		x.layouts[file] = d.Layout
 	}
 	x.graph.CSS = append(x.graph.CSS, d.CSS...)
 	for _, url := range d.URLs {
@@ -123,6 +130,7 @@ func Commit(root, out, id, date string, cache scan.Cache) (*project.Project, *gr
 // finish connects what the pass over the files collected.
 func (x *extractor) finish(p *project.Project) *graph.Graph {
 	g := x.graph
+	x.apps = nuxt.Find(slices.Sorted(maps.Keys(p.Files)))
 	x.resources(p)
 	g.Sources = graph.Map{}
 	for _, c := range g.Components {
@@ -138,5 +146,6 @@ func (x *extractor) finish(p *project.Project) *graph.Graph {
 	}
 	x.link()
 	x.routes()
+	x.nuxtRoutes(p)
 	return g
 }

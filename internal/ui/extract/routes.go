@@ -7,10 +7,11 @@ import (
 	"strings"
 )
 
+// routes adds the ones of the App Router of Next.js.
 func (x *extractor) routes() {
 	for _, file := range slices.Sorted(maps.Keys(x.defaults)) {
 		dir := path.Dir(file)
-		if strings.TrimSuffix(path.Base(file), path.Ext(file)) != "page" {
+		if base := path.Base(file); base != "page.tsx" && base != "page.jsx" {
 			continue
 		}
 		parts := strings.Split(dir, "/")

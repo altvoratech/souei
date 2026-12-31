@@ -4,6 +4,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/altvoratech/souei/internal/nuxt"
 	"github.com/altvoratech/souei/internal/project"
 	"github.com/altvoratech/souei/internal/ui/graph"
 )
@@ -23,8 +24,15 @@ func (x *extractor) asset(p *project.Project, file, src string) {
 	}
 	s, _, _ := strings.Cut(src, "?")
 	dest := path.Join(path.Dir(file), s)
-	if strings.HasPrefix(s, "/") {
-		dest = path.Join("public", s)
+	app, isNuxt := nuxt.Of(x.apps, file)
+	if aliased := app.Resolve(s); isNuxt && aliased != "" {
+		dest = aliased
+	} else if strings.HasPrefix(s, "/") {
+		dest = path.Join(app.Dir, "public", s)
+	} else if path.Ext(file) == ".vue" && (strings.HasPrefix(s, "@/") || strings.HasPrefix(s, "~")) {
+		// An alias that only the configuration of the bundler knows.
+		x.graph.Assets[key] = "dynamic"
+		return
 	}
 	x.graph.Assets[key] = "missing: " + dest
 	if f := p.Files[dest]; f != nil {
