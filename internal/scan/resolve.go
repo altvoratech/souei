@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/altvoratech/souei/internal/nuxt"
 	"github.com/altvoratech/souei/internal/project"
 	"github.com/altvoratech/souei/internal/set"
 )
@@ -27,13 +28,15 @@ type manifest struct {
 
 type resolver struct {
 	*project.Project
-	visitor   Visitor
-	packages  map[string]manifest
-	dirs      map[string]string
-	aliases   map[string]map[string][]string
-	goModules map[string]string
-	goFiles   map[string][]string
-	producers map[string]string
+	visitor    Visitor
+	packages   map[string]manifest
+	dirs       map[string]string
+	aliases    map[string]map[string][]string
+	goModules  map[string]string
+	goFiles    map[string][]string
+	producers  map[string]string
+	apps       []nuxt.App
+	components map[nuxt.App]map[string][]string
 }
 
 func (r *resolver) initWorkspaces() error {
@@ -172,7 +175,7 @@ func (r *resolver) lookup(name string) string {
 		}
 	}
 	for _, base := range []string{name, path.Join(name, "index")} {
-		for _, suffix := range []string{".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs", ".cts", ".cjs", ".json", ".d.ts", ".astro"} {
+		for _, suffix := range []string{".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs", ".cts", ".cjs", ".json", ".d.ts", ".astro", ".vue"} {
 			if r.Files[base+suffix] != nil {
 				return base + suffix
 			}
@@ -251,7 +254,12 @@ func (r *resolver) js(f *project.File, spec string) {
 		if base == "" {
 			base = "."
 		}
-		value, sub, _ = mapping(r.packages[base].Imports, s)
+		var found bool
+		value, sub, found = mapping(r.packages[base].Imports, s)
+		if _, ok := nuxt.Of(r.apps, f.Path); ok && !found {
+			f.External = append(f.External, spec) // Such as "#imports", which Nuxt generates.
+			return
+		}
 	} else {
 		name, rest, _ := strings.Cut(s, "/")
 		if strings.HasPrefix(name, "@") {

@@ -18,7 +18,7 @@ const FILTERS: Filter[] = [
     .map((id) => ({ id, label: roleName(id), match: (f: SourceFile) => f.role === id })),
   { id: 'orphans', label: 'No internal dependents', match: (f) => f.orphan },
   { id: 'unknown', label: 'Unresolved', match: (f) => f.importsUnresolved.length > 0 },
-  { id: 'build', label: 'Read / build', match: (f) => f.buildEdges.length > 0 },
+  { id: 'build', label: 'Read / build', match: (f) => f.buildEdges.some((e) => e.kind !== 'component') },
   { id: 'partial', label: 'Partial parse', match: (f) => f.signals.includes('partial parse') },
 ];
 

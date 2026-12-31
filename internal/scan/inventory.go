@@ -14,7 +14,7 @@ import (
 
 func ignoredDir(name string) bool {
 	switch name {
-	case ".git", ".agents", ".claude", "node_modules", ".venv", "__pycache__", ".turbo", ".next", ".astro", ".wrangler":
+	case ".git", ".agents", ".claude", "node_modules", ".venv", "__pycache__", ".turbo", ".next", ".astro", ".nuxt", ".output", ".wrangler":
 		return true
 	}
 	return false

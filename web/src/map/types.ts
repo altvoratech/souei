@@ -5,7 +5,7 @@ import type { Page, SavedNode } from '../interface/types.ts';
 
 export interface BuildEdge {
   path: string;
-  /** "read", "entry" or "generated". */
+  /** "read", "entry", "generated" or "component", which the framework imports by itself. */
   kind: string;
   output?: string;
 }

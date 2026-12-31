@@ -60,19 +60,22 @@ func TestCachedScanMatchesFullScan(t *testing.T) {
 }
 
 var mixedFiles = map[string]string{
-	"tsconfig.json":        `{"compilerOptions":{"paths":{"@/*":["./*"]}}}`,
-	"app/other/page.tsx":   `import { later } from "../../lib/later"; import { Card } from "@/card"; export default () => <Card>{later}</Card>`,
-	"scripts/build.ts":     `import path from "node:path"; await Bun.write(path.join(import.meta.dir, "../lib/made.js"), "x")`,
-	"lib/uses.ts":          "import './made.js'\r\nexport const uses = 1\r\n",
-	"tool/main.go":         "package main\n\nimport _ \"embed\"\n\n//go:embed *.txt\nvar text string\n\nfunc Main() {}\n",
-	"tool/note.txt":        "note",
-	"py/app/__init__.py":   "",
-	"py/app/main.py":       "from . import other\nfrom .other import thing\nimport json\n",
-	"py/app/other.py":      "def thing(): pass\n",
-	"docs/page.mdx":        "import { Card } from '../ui/card'\n\n# Hi\n",
-	"site/index.astro":     "---\nimport Card from '../ui/card'\n---\n<Card/>\n<script>import '../lib/uses'</script>\n",
-	"broken/partial.tsx":   `export function Half() { return <div`,
-	".github/workflows/ci": "run: ../../tool/main.go",
+	"tsconfig.json":              `{"compilerOptions":{"paths":{"@/*":["./*"]}}}`,
+	"app/other/page.tsx":         `import { later } from "../../lib/later"; import { Card } from "@/card"; export default () => <Card>{later}</Card>`,
+	"scripts/build.ts":           `import path from "node:path"; await Bun.write(path.join(import.meta.dir, "../lib/made.js"), "x")`,
+	"lib/uses.ts":                "import './made.js'\r\nexport const uses = 1\r\n",
+	"tool/main.go":               "package main\n\nimport _ \"embed\"\n\n//go:embed *.txt\nvar text string\n\nfunc Main() {}\n",
+	"tool/note.txt":              "note",
+	"py/app/__init__.py":         "",
+	"py/app/main.py":             "from . import other\nfrom .other import thing\nimport json\n",
+	"py/app/other.py":            "def thing(): pass\n",
+	"docs/page.mdx":              "import { Card } from '../ui/card'\n\n# Hi\n",
+	"site/index.astro":           "---\nimport Card from '../ui/card'\n---\n<Card/>\n<script>import '../lib/uses'</script>\n",
+	"broken/partial.tsx":         `export function Half() { return <div`,
+	".github/workflows/ci":       "run: ../../tool/main.go",
+	"web/nuxt.config.ts":         "",
+	"web/app/components/Box.vue": "<template><b/></template>",
+	"web/app/pages/index.vue":    "<template><Box/></template>",
 }
 
 func write(t *testing.T, root, name, text string) {

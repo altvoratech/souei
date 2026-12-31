@@ -22,6 +22,7 @@ import (
 	"github.com/altvoratech/souei/internal/progress"
 	"github.com/altvoratech/souei/internal/project"
 	"github.com/altvoratech/souei/internal/set"
+	"github.com/altvoratech/souei/internal/vue"
 )
 
 // Visitor builds another map from the same pass, so no file is read or parsed twice. The
@@ -32,9 +33,13 @@ type Visitor interface {
 	// file is freed when the call returns.
 	Stylesheet(file string, src []byte) json.RawMessage
 	Tree(file string, root *tree_sitter.Node, src []byte) json.RawMessage
+	// Component is Tree for a Vue component. script holds all of its scripts, with the
+	// positions of the file, and is nil without one.
+	Component(file string, sfc *vue.File, script *tree_sitter.Node, src []byte) json.RawMessage
 	// File receives those results, one file at a time and in order.
 	File(file string, data json.RawMessage) error
-	// Import reports that spec, written in file, resolves to target.
+	// Import reports that spec, written in file, resolves to target. A component that the
+	// framework imports by itself has its name as spec, such as "<MediaCard>".
 	Import(file, spec, target string)
 }
 
@@ -117,6 +122,7 @@ func (r *resolver) resolve(f *project.File, read *facts) error {
 	for _, spec := range read.JS {
 		r.js(f, spec)
 	}
+	r.autoImports(f, read.Components)
 	for _, spec := range read.Python {
 		r.python(f, spec[0], spec[1])
 	}
@@ -201,6 +207,7 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 	if err := r.initWorkspaces(); err != nil {
 		return nil, err
 	}
+	r.initNuxt(names)
 	inputs, err := readAll(names, files, readFile, o.Status, o.Visitor, o.Cache)
 	if err != nil {
 		return nil, err

@@ -71,6 +71,9 @@ func (x *extractor) File(file string, data json.RawMessage) error {
 	if d.Default != "" {
 		x.defaults[file] = file + "#" + d.Default
 	}
+	if d.Imports == nil && path.Ext(file) == ".vue" {
+		d.Imports = graph.Map{} // Its components may come without an import.
+	}
 	if d.Imports != nil {
 		x.imports[file] = d.Imports
 	}

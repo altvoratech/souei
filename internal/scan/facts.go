@@ -26,6 +26,7 @@ type facts struct {
 	Outputs    []string            `json:",omitempty"` // Files that it generates.
 	BuildPaths []string            `json:",omitempty"`
 	Mentions   []string            `json:",omitempty"`
+	Components []string            `json:",omitempty"` // Tags of a template without a written import, in PascalCase.
 	Extra      json.RawMessage     `json:",omitempty"` // From the visitor.
 }
 

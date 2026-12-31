@@ -327,6 +327,8 @@ func showTrace(p *project.Project, start, end string) error {
 				label = "file read"
 			case "generated":
 				label = "generator of " + edge.Output
+			case "component":
+				label = "auto-imported component"
 			}
 			break
 		}

@@ -88,19 +88,26 @@ var mdxImport = regexp.MustCompile(`(?m)^(?:import|export)[ \t]+(?:[^'"\n]*?from
 var fence = regexp.MustCompile("(?ms)^(?:```|~~~).*?^(?:```|~~~)[ \\t]*\\r?$")
 
 func (p parsers) read(f *facts, name string, b []byte, v Visitor) error {
+	visit := func(root *tree_sitter.Node) {
+		if v != nil {
+			f.Extra = v.Tree(name, root, b)
+		}
+	}
 	switch path.Ext(name) {
 	case ".css":
 		if v != nil {
 			f.Extra = v.Stylesheet(name, b)
 		}
 	case ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts":
-		return p.parse("ts", f, name, b, v)
+		return p.parse("ts", f, name, b, visit)
 	case ".tsx", ".jsx":
-		return p.parse("tsx", f, name, b, v)
+		return p.parse("tsx", f, name, b, visit)
 	case ".py":
 		return p.parse("py", f, name, b, nil)
 	case ".go":
 		f.readGo(name, b)
+	case ".vue":
+		return p.readVue(f, name, b, v)
 	case ".astro":
 		if head := frontmatter.FindSubmatch(b); head != nil {
 			if err := p.parse("ts", f, name, head[1], nil); err != nil {
@@ -120,7 +127,8 @@ func (p parsers) read(f *facts, name string, b []byte, v Visitor) error {
 	return nil
 }
 
-func (p parsers) parse(language string, f *facts, name string, b []byte, v Visitor) error {
+// parse reads the imports, exports and builds of a file. If any, visit gets its syntax tree.
+func (p parsers) parse(language string, f *facts, name string, b []byte, visit func(*tree_sitter.Node)) error {
 	g, err := p.use(language)
 	if err != nil {
 		return err
@@ -128,8 +136,8 @@ func (p parsers) parse(language string, f *facts, name string, b []byte, v Visit
 	tree := g.parser.Parse(b, nil)
 	defer tree.Close()
 	root := tree.RootNode()
-	if v != nil {
-		f.Extra = v.Tree(name, root, b)
+	if visit != nil {
+		visit(root)
 	}
 	if root.HasError() {
 		f.Signals = append(f.Signals, "partial parse")

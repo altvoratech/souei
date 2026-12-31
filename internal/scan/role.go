@@ -33,7 +33,7 @@ func role(name string) string {
 	switch path.Ext(name) {
 	case ".ts", ".js", ".cts", ".cjs", ".mts", ".mjs":
 		return "module"
-	case ".astro", ".tsx", ".jsx":
+	case ".astro", ".vue", ".tsx", ".jsx":
 		return "component"
 	case ".py":
 		return "python"

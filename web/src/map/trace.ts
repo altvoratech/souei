@@ -17,6 +17,7 @@ export function edgeLabel(from: string, to: string): string {
   const edge = project.files[from].buildEdges.find((e) => e.path === to);
   if (!edge) return '';
   if (edge.kind === 'generated') return `Generator of ${edge.output}`;
+  if (edge.kind === 'component') return 'Auto-imported component';
   return edge.kind === 'entry' ? 'Build entry' : 'File read';
 }
 
@@ -25,6 +26,7 @@ const EXAMPLE_ORDER = ['generated', 'entry', 'read'];
 function renderExamples(): void {
   const edges = paths
     .flatMap((from) => project.files[from].buildEdges.map(({ path, kind }) => ({ from, path, kind })))
+    .filter((edge) => edge.kind !== 'component')
     .sort((a, b) => EXAMPLE_ORDER.indexOf(a.kind) - EXAMPLE_ORDER.indexOf(b.kind));
   if (!edges.length) {
     result.innerHTML = '<p>You can also set the source and destination from the file inspector.</p>';
