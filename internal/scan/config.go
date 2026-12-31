@@ -9,6 +9,39 @@ import (
 	"github.com/altvoratech/souei/internal/project"
 )
 
+// isConfig tells the files that say how the others connect, so they are read first.
+func isConfig(name string) bool {
+	switch path.Base(name) {
+	case "package.json", "tsconfig.json", "jsconfig.json", "go.mod":
+		return true
+	}
+	return false
+}
+
+// once splits readFile in two, so that no file is read twice: early keeps the configurations,
+// and later, which reads the whole project, hands them over and forgets them.
+func once(readFile func(string) ([]byte, error)) (early, later func(string) ([]byte, error)) {
+	kept := map[string][]byte{}
+	early = func(name string) ([]byte, error) {
+		if b, ok := kept[name]; ok {
+			return b, nil
+		}
+		b, err := readFile(name)
+		if err == nil {
+			kept[name] = b
+		}
+		return b, err
+	}
+	later = func(name string) ([]byte, error) {
+		if b, ok := kept[name]; ok {
+			delete(kept, name)
+			return b, nil
+		}
+		return readFile(name)
+	}
+	return early, later
+}
+
 type tsconfig struct {
 	CompilerOptions struct {
 		Paths   map[string][]string

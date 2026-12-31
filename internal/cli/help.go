@@ -116,7 +116,7 @@ In souei/out/ at the project root, you will find:
   souei.html   Dependencies, interface and history. It works offline.
   souei.json   Data used by inspect, deps, impact, trace and orphans.
   ui/          Data used by the souei ui queries.
-  souei.db     History: the log and the maps of the last 50 scans.
+  souei.db     History: the log and the maps of the last 10 scans.
   cache.db     Makes the next scan faster. It can be deleted.
 
   --note "text"    A different note creates another snapshot, even without edits.
@@ -220,7 +220,7 @@ is the last imported commit with different content or structure.
   ~  change in content or structure
 After the files come the routes, components and CSS tokens.
 
-  A B     Two records of souei history, among the last 50 scans.
+  A B     Two records of souei history, among the last 10 scans.
 
   --git   Compares the two most recent commits imported by scan.
 

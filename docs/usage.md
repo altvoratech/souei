@@ -207,9 +207,9 @@ The records are in `souei.db`, a SQLite file. The **structural hash** covers pat
 
 Run `scan` before and after a change. If the scans show **A → B → A**, the third one gets a new number and points out the return to A. This works with manual edits, `git restore`, `checkout` and also without Git. A new commit with identical content records the change of commit. Repeating the same scan does not duplicate the record.
 
-`souei.db` keeps the maps of the last 50 distinct scans and of up to 10 imported commits, with the files, routes, components and CSS tokens of each one. A file or component that did not change is stored once and shared by every version. When a map expires, what no other version uses is deleted. The log keeps identifiers, hashes, dates and notes even after that. Old records without a content hash remain available for structural comparison.
+`souei.db` keeps the maps of the last 10 distinct scans and of up to 10 imported commits, with the files, routes, components and CSS tokens of each one. A file or component that did not change is stored once and shared by every version. When a map expires, what no other version uses is deleted. The log keeps identifiers, hashes, dates and notes even after that. Old records without a content hash remain available for structural comparison.
 
-The **History / Diff** tab compares the last 10 scans and the imported commits. `souei diff A B` compares any two records that still have their maps. The interface is recorded since version 0.2.0.
+The **History / Diff** tab compares those scans and the imported commits. `souei diff A B` compares any two records that still have their maps. The interface is recorded since version 0.2.0.
 
 Choose A and B on the timeline. The chart **Where the project changed** groups files by package of the current map or, outside packages, by the first folder. Search and filters affect the chart. Click a bar to limit the list to that area; click it again to undo. The project's file and line totals remain global.
 

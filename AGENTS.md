@@ -48,7 +48,7 @@ A [arquitetura](docs/architecture.md) explica as dependências entre os pacotes.
 ## O que não pode mudar sem combinar
 
 - `scan` faz os dois mapas, dependências e interface, em uma só passada. **Sempre** gera HTML e salva em `souei/out/`, na raiz do repositório Git. `ui scan` é o mesmo comando.
-- O histórico fica em `souei.db`, em SQLite, com limite de versões. Nada de acumular histórico em JSON.
+- O histórico fica em `souei.db`, em SQLite, com limite de 10 scans (`keepScans`): o Souei mostra a mudança em curso, não acumula histórico. Nada de acumular histórico em JSON.
 - Os nomes dos relatórios (`souei.json`, `souei.html`, `ui/`) são lidos por outras ferramentas, como o Argos. Trocar um nome exige converter os mapas salvos, em `internal/files/reports.go`.
 - O Souei não executa o código analisado e não chama modelos. **Só `souei update` usa a rede**, para atualizar o pacote com o npm, pnpm, Yarn ou Bun do usuário. Isso fica em `npm/souei/bin/update.js`, fora do binário em Go, que continua offline.
 - Mapas e históricos já salvos continuam legíveis. Se o formato precisar mudar, qualquer comando converte, em `adoptReports` (`internal/cli/update.go`).

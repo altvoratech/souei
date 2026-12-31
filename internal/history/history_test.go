@@ -190,6 +190,9 @@ func numbered(i int) Snapshot {
 
 func TestExpiredMapsFreeOnlyWhatNoVersionUses(t *testing.T) {
 	name := filepath.Join(t.TempDir(), "souei.db")
+	if keepScans != 10 {
+		t.Fatal("the limit is a decision of the project: see AGENTS.md")
+	}
 	total := keepScans + 7
 	var h *History
 	for i := range total {
@@ -198,7 +201,7 @@ func TestExpiredMapsFreeOnlyWhatNoVersionUses(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if len(h.Journal) != total || len(h.Snapshots) != pageScans {
+	if len(h.Journal) != total || len(h.Snapshots) != keepScans {
 		t.Fatalf("log %d, page %d", len(h.Journal), len(h.Snapshots))
 	}
 	err := read(name, func(tx *sql.Tx) error {

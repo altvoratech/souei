@@ -101,7 +101,7 @@ function toolbarHtml(status: string): string {
     (head >= 0
       ? '<button type="button" id="hist-head" title="Compare the last commit with the local files at the time of the scan">HEAD × Current</button>'
       : '') +
-    `<button type="button" id="hist-first-curr"${single}>${commits.length ? 'First imported commit' : 'First scan'} × Current</button>` +
+    `<button type="button" id="hist-first-curr"${single}>${commits.length ? 'First imported commit' : 'Oldest scan'} × Current</button>` +
     (commits.length >= 2 ? '<button type="button" id="hist-git">Last 2 commits</button>' : '') +
     `<span class="muted">Scans: ${scans.length} · Git commits: ${commits.length} · ${STATUS[status] ?? 'no changes in this run'}</span></div>`
   );

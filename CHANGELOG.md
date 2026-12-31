@@ -13,18 +13,20 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 - `ui read <component|file> --format markdown --out page.md` saves text in reading order, including data extracted from HTML scripts. Content passed to a component goes to its `{children}` or `<slot>`.
 - `deps`, `impact` and `trace` follow local scripts, stylesheets and inline module imports in HTML. A Vite entry referenced by `index.html` is no longer reported as an orphan.
 - `scan` maps [json-render specs and Tiptap documents](docs/interfaces.md#interfaces-defined-in-json) with linked block records. `ui read` shows source lines, bindings and actions. `ui validate` reports missing elements, state paths and block records. Regenerate UI contracts to compare their structure, layout and declarative actions.
-
 - **Theme button.** The pages follow the theme of the system, as before, or keep the light or dark one that you pick.
 
 ### Changed
 
+- The history keeps the maps of the last 10 scans, instead of 50. The first scan that records a change after the update deletes the older maps; the log still lists every scan. The button **First scan × Current** is now **Oldest scan × Current**, which is what it compared.
 - `.vue` files are now components instead of assets, so they can appear in `orphans`. `.nuxt/` and `.output/` are skipped.
 - Images embedded as `data:` are no longer listed as external assets.
-- `scan --commits` maps previously imported commits again, so Vue, HTML and JSON interfaces are compared on equal terms. The first diff against a scan saved by 0.2.0 still lists the newly mapped components as added.
+- The first scan after the update lists Vue, HTML and JSON interfaces as added in **History / Diff**, even if the files did not change, because earlier versions did not read them. The next scans show only what changed.
+- `scan --commits` maps previously imported commits again, so Vue, HTML and JSON interfaces are compared on equal terms.
 
 ### Fixed
 
 - Aliases of `jsconfig.json`, and of files that `tsconfig.json` lists in `references`, such as the `tsconfig.app.json` of Vite templates, are now resolved.
+- Each scan now opens `package.json`, `tsconfig.json` and `go.mod` once. It used to read them twice.
 - In the dark theme, scroll bars and form fields are dark too, and the faint text of both themes is easier to read.
 - On Windows, the command in the README to build from source creates `souei.exe`. Without the extension, the system opened it as a text file.
 - A React component imported through a `#` path, such as `#ui/card`, is now linked in the interface.

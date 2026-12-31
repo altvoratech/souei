@@ -75,8 +75,8 @@ func (h *History) recordScan(s Snapshot) {
 	s.ID = h.nextID()
 	h.Journal = append(h.Journal, s.Stamp)
 	h.Snapshots = append(h.Snapshots, s)
-	if len(h.Snapshots) > pageScans {
-		h.Snapshots = h.Snapshots[len(h.Snapshots)-pageScans:]
+	if len(h.Snapshots) > keepScans {
+		h.Snapshots = h.Snapshots[len(h.Snapshots)-keepScans:]
 	}
 }
 

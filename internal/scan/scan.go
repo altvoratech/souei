@@ -157,6 +157,7 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 		aliases: map[string]map[string][]string{}, goModules: map[string]string{}, goFiles: map[string][]string{},
 	}
 	names := slices.Sorted(maps.Keys(files))
+	readEarly, readFile := once(readFile)
 	for _, name := range names {
 		f := files[name]
 		dir := path.Dir(name)
@@ -164,10 +165,10 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 			r.goFiles[dir] = append(r.goFiles[dir], name)
 		}
 		base := path.Base(name)
-		if f.Role == "link" || f.Bytes > project.ParseLimit || (base != "package.json" && base != "tsconfig.json" && base != "jsconfig.json" && base != "go.mod") {
+		if f.Role == "link" || f.Bytes > project.ParseLimit || !isConfig(name) {
 			continue
 		}
-		b, err := readFile(name)
+		b, err := readEarly(name)
 		if err != nil {
 			return nil, err
 		}
@@ -184,7 +185,7 @@ func analyze(meta project.Metadata, files map[string]*project.File, readFile fun
 			r.packages[dir] = m
 		case "tsconfig.json", "jsconfig.json":
 			// jsconfig.json comes first in the list, and TypeScript ignores it next to a tsconfig.json.
-			aliases, ok, err := readAliases(name, b, files, readFile)
+			aliases, ok, err := readAliases(name, b, files, readEarly)
 			if err != nil {
 				return nil, err
 			}

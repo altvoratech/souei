@@ -13,10 +13,9 @@ import (
 )
 
 const (
-	// keepScans is how many scans keep their full map. The log keeps every one.
-	keepScans = 50
-	// pageScans is how many of them the page compares.
-	pageScans = 10
+	// keepScans is how many scans keep their full map, and the page compares all of them. The
+	// log keeps one line for every scan.
+	keepScans = 10
 
 	schemaVersion = 1
 	schema        = `
@@ -85,7 +84,7 @@ func load(tx *sql.Tx) (*History, error) {
 	if err != nil {
 		return nil, err
 	}
-	if h.Snapshots, err = readVersions(tx, trees, "WHERE id IN (SELECT id FROM versions WHERE NOT imported AND root IS NOT NULL ORDER BY id DESC LIMIT ?) ORDER BY id", pageScans); err != nil {
+	if h.Snapshots, err = readVersions(tx, trees, "WHERE id IN (SELECT id FROM versions WHERE NOT imported AND root IS NOT NULL ORDER BY id DESC LIMIT ?) ORDER BY id", keepScans); err != nil {
 		return nil, err
 	}
 	h.Commits, err = readVersions(tx, trees, "WHERE position IS NOT NULL ORDER BY position")
