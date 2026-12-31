@@ -4,6 +4,8 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
 ### Added
 
 - **Vue and Nuxt.** `scan` reads `.vue` files: imports in `<script>`, the aliases of Nuxt, and the components that Nuxt imports by itself. `trace` marks those as `auto-imported component`, because the link comes from the file name.
@@ -141,7 +143,8 @@ First standalone version. The project was born in Editorial Manager and gained i
 - The diff separates line-ending changes (LF/CRLF) from content changes.
 - Help in Portuguese for each command and progress in the terminal. `NO_COLOR=1` turns colors off.
 
-[Unreleased]: https://github.com/altvoratech/souei/compare/v0.2.0...main
+[Unreleased]: https://github.com/altvoratech/souei/compare/v0.3.0...main
+[0.3.0]: https://github.com/altvoratech/souei/tree/v0.3.0
 [0.2.0]: https://github.com/altvoratech/souei/tree/v0.2.0
 [0.1.1]: https://github.com/altvoratech/souei/tree/v0.1.1
 [0.1.0]: https://github.com/altvoratech/souei/tree/v0.1.0
