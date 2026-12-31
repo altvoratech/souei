@@ -25,9 +25,15 @@ func styles(n *graph.Node) {
 	if raw := n.Props[":class"]; raw != "" {
 		n.Style["unresolved"] = raw
 	}
+	if raw := n.Props[":style"]; raw != "" {
+		n.Style["inline-expression"] = raw
+	}
 	inline, sfc := n.Props["style"], path.Ext(n.Source.File) == ".vue"
-	if sfc && inline != "" && !strings.HasPrefix(inline, "{") {
-		for _, r := range css.Parse(n.Source.File, "a{"+inline+"}") {
+	if inline == "" {
+		return
+	}
+	if isHTML(n.Source.File) || sfc && !strings.HasPrefix(inline, "{") {
+		for _, r := range css.Parse("", "x{"+inline+"}") {
 			maps.Copy(n.Style, r.Rules)
 		}
 	} else if !sfc && strings.HasPrefix(inline, "{{") {
@@ -37,10 +43,7 @@ func styles(n *graph.Node) {
 				n.Style[strings.TrimSpace(k)] = strings.Trim(strings.TrimSpace(v), "\"'")
 			}
 		}
-	} else if inline != "" {
+	} else {
 		n.Style["inline-expression"] = inline
-	}
-	if raw := n.Props[":style"]; raw != "" {
-		n.Style["inline-expression"] = raw
 	}
 }

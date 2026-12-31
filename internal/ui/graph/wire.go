@@ -19,12 +19,15 @@ type Wire struct {
 	InferredRegion string `json:",omitempty"`
 	Composition    string `json:",omitempty"`
 	Children       []Wire `json:",omitempty"`
+
+	Data      map[string]json.RawMessage `json:",omitempty"`
+	Resources []Resource                 `json:",omitempty"`
 }
 
 // Pack returns the saved form of n, relative to the file of its parent.
 func (n *Node) Pack(file string) Wire {
 	s := n.Source
-	w := Wire{Tag: n.Tag, Kind: n.Kind, At: [4]uint{s.Line, s.Column, s.EndLine, s.EndColumn}, Props: n.Props, Style: n.Style, Expression: n.Expression, Target: n.Target, InferredRegion: n.InferredRegion, Composition: n.Composition}
+	w := Wire{Tag: n.Tag, Kind: n.Kind, At: [4]uint{s.Line, s.Column, s.EndLine, s.EndColumn}, Props: n.Props, Style: n.Style, Expression: n.Expression, Target: n.Target, InferredRegion: n.InferredRegion, Composition: n.Composition, Data: n.Data, Resources: n.Resources}
 	if n.ID != s.Position() {
 		w.ID = n.ID
 	}
@@ -42,7 +45,7 @@ func (w Wire) Unpack(parent, file string) *Node {
 	if w.File != "" {
 		file = w.File
 	}
-	n := &Node{ID: w.ID, Parent: parent, Tag: w.Tag, Kind: w.Kind, Source: Source{file, w.At[0], w.At[1], w.At[2], w.At[3]}, Props: w.Props, Style: w.Style, Expression: w.Expression, Target: w.Target, InferredRegion: w.InferredRegion, Composition: w.Composition}
+	n := &Node{ID: w.ID, Parent: parent, Tag: w.Tag, Kind: w.Kind, Source: Source{file, w.At[0], w.At[1], w.At[2], w.At[3]}, Props: w.Props, Style: w.Style, Expression: w.Expression, Target: w.Target, InferredRegion: w.InferredRegion, Composition: w.Composition, Data: w.Data, Resources: w.Resources}
 	if n.ID == "" {
 		n.ID = n.Source.Position()
 	}

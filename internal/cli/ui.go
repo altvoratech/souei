@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -320,9 +319,20 @@ func (o *uiOptions) search(g *graph.Graph) error {
 }
 
 func (o *uiOptions) read(g *graph.Graph) error {
-	text, e := query.ReadText(g, o.pos)
+	read := query.ReadText
+	switch o.format {
+	case "", "text":
+	case "markdown":
+		read = query.Markdown
+	default:
+		return fmt.Errorf("use --format text or markdown")
+	}
+	text, e := read(g, o.pos)
 	if e != nil {
 		return e
+	}
+	if o.out != "" {
+		return files.Stream(o.out, strings.NewReader(text))
 	}
 	fmt.Print(query.Cap(text, o.maxBytes))
 	return nil
@@ -439,15 +449,9 @@ func (o *uiOptions) contract(g *graph.Graph) error {
 func (o *uiOptions) compare(g *graph.Graph) error {
 	var a contract.Contract
 	if o.cmd == "check" {
-		b, e := os.ReadFile(o.contractFile)
-		if e != nil {
+		var e error
+		if a, e = contract.Load(o.contractFile); e != nil {
 			return e
-		}
-		if e = json.Unmarshal(b, &a); e != nil {
-			return e
-		}
-		if a.Version != 1 || len(a.Required) == 0 {
-			return fmt.Errorf("invalid contract")
 		}
 	} else {
 		if o.reference == "" {

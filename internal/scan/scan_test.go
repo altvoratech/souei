@@ -78,6 +78,8 @@ func TestLanguageEdges(t *testing.T) {
 		"site/post.mdx":   "import Demo from './Demo.astro'\n\n```js\nimport './fake'\n```",
 		"site/Demo.astro": "---\nimport './style.css'\n---\n<script>import './ui'</script>",
 		"site/style.css":  "", "site/ui.ts": "",
+		"vite/index.html":  `<link href="/icon.svg" rel=icon><link href="https://a.b/c.css"/><script type="module" src="/src/main.ts?v=1"></script><script type="module">import "./src/inline"</script><script src="gone.js"></script>`,
+		"vite/src/main.ts": "", "vite/src/inline.ts": "", "vite/public/icon.svg": "",
 		"go.mod": "module demo\n", "main.go": "package main\nimport \"demo/lib\"\n//go:embed view.html\nvar view string",
 		"lib/pkg.go": "package lib", "lib/pkg_test.go": "package lib", "view.html": "",
 		"backend/src/app/main.py": "from . import util\nfrom app.data import fetch\nimport os",
@@ -90,6 +92,7 @@ func TestLanguageEdges(t *testing.T) {
 	for file, want := range map[string][]string{
 		"site/post.mdx":           {"site/Demo.astro"},
 		"site/Demo.astro":         {"site/style.css", "site/ui.ts"},
+		"vite/index.html":         {"vite/public/icon.svg", "vite/src/inline.ts", "vite/src/main.ts"},
 		"main.go":                 {"lib/pkg.go", "view.html"},
 		"backend/src/app/main.py": {"backend/src/app/data.py", "backend/src/app/util.py"},
 	} {

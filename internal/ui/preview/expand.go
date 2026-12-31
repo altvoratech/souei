@@ -9,6 +9,7 @@ import (
 
 type element struct {
 	ID, Tag, Text, Asset string
+	placeholder          string
 	Style                graph.Map
 	Children             []*element
 }
@@ -41,6 +42,15 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 		}
 		if n.Kind == "text" {
 			return []*element{{ID: n.ID, Text: n.Expression}}
+		}
+		jsonNode := n.Kind == "element" && strings.HasSuffix(n.Source.File, ".json")
+		if jsonNode {
+			if n.Props["$shown"] == "false" {
+				return nil
+			}
+			if n.Props["$visible"] != "" && n.Props["$shown"] != "true" {
+				warnings = append(warnings, n.ID+": unresolved visibility; assumed visible")
+			}
 		}
 		if name, ok := n.Slot(); ok {
 			if len(slot[name]) > 0 {
@@ -95,10 +105,18 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 		}
 		var body []*element
 		filled := map[string][]*element{} // The same content, by the slot it goes to.
+		var attachments []attachment
 		for _, c := range children {
-			part := expand(c, slot, props)
-			body = append(body, part...)
-			filled[c.FillsSlot()] = append(filled[c.FillsSlot()], part...)
+			nodes := expand(c, slot, props)
+			if n.Target != "" && c.Kind == "instance" && len(nodes) > 0 {
+				if kind := c.Props["$data"]; kind == "spec" || kind == "document" {
+					marker := &element{}
+					attachments = append(attachments, attachment{kind, marker, nodes})
+					nodes = []*element{marker}
+				}
+			}
+			body = append(body, nodes...)
+			filled[c.FillsSlot()] = append(filled[c.FillsSlot()], nodes...)
 		}
 		if n.Kind == "component" && len(body) == 0 {
 			// Every JSX is behind an early return: show the first one.
@@ -118,7 +136,13 @@ func expandRoute(g *graph.Graph, route, region string) ([]*element, []string, er
 			active[n.Target] = true
 			out := expand(g.Components[n.Target], filled, n.Props)
 			delete(active, n.Target)
+			for _, a := range attachments {
+				a.place(&out)
+			}
 			return out
+		}
+		if jsonNode {
+			return []*element{jsonElement(g, n, body, &warnings)}
 		}
 		if n.Kind != "element" || n.Tag == "Fragment" {
 			return body

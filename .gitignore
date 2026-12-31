@@ -4,6 +4,7 @@
 /dist/
 node_modules/
 
-# Session exports are private.
+# Local test articles and session exports are private.
+/html-test/
 /*session-*.html
 /digest-*.html

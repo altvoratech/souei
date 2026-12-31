@@ -15,7 +15,7 @@ Go reads the project and produces the data; TypeScript draws the pages. Each dir
 | `internal/cache` | What the last scan read from each file |
 | `internal/database` | Opening and compaction of SQLite files |
 | `internal/web` | Built pages and the insertion of the data |
-| `internal/ui/extract` | Reads JSX, Vue templates, routes and styles during the analysis |
+| `internal/ui/extract` | Reads JSX, Vue templates, HTML, json-render and Tiptap, resolves component references and builds routes |
 | `internal/ui/graph` | Interface map model |
 | `internal/ui/css`, `tailwind` | Reading of CSS and classes |
 | `internal/ui/store` | Index and parts in JSON |
@@ -50,6 +50,12 @@ flowchart LR
 - The pages in `internal/web` receive only JSON, in place of `{{MAP_DATA}}`. They fetch nothing from the network.
 - `souei update` has two parts. The npm launcher (`npm/souei/bin/update.js`) updates the package with the package manager of the user, and is the only code that uses the network. Then the new binary converts the saved reports (`internal/cli/update.go`). The binary cannot do the first part, because Windows does not replace a running program.
 - Tree-sitter is compiled in C into the binary. That is why the build requires `CGO_ENABLED=1`.
+
+## Interface sources
+
+`scan` passes the JSX and HTML syntax trees to the interface visitor while they are alive. For HTML, the dependency map follows local resources and imports of inline modules. The interface map keeps the original resource order, infers components from the markup and associates literal script data with components by DOM references. It never evaluates the scripts.
+
+The JSON visitor checks for json-render specs or Tiptap documents with block records. Resolution links each JSX use to its own data, not to the shared renderer definition. The saved graph preserves expressions alongside initial values. The history hashes component data and resources, while UI contracts compare selected structural and declarative requirements.
 
 ## Pages
 

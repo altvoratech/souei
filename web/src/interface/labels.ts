@@ -16,6 +16,11 @@ export function label(n: UINode): [text: string, cls: string] {
     }
     case 'component':
       return [n.Tag, 'component'];
+    case 'element': {
+      if (!n.File.endsWith('.json')) return [`<${n.Tag}>`, 'element'];
+      const value = n.Props.label || n.Props.text || n.Props.title || n.Props.blockId || n.Props.$id;
+      return [value ? `<${n.Tag}> ${value}` : `<${n.Tag}>`, 'element'];
+    }
     default:
       return [`<${n.Tag}>`, n.Kind === 'instance' ? 'component' : 'element'];
   }
@@ -27,7 +32,8 @@ export function clip(text: string, max: number): string {
 
 /** A component that comes from a package or from an import the map did not resolve. */
 export function isExternal(n: UINode): boolean {
-  return n.Kind === 'element' && n.Tag !== 'Fragment' && (/^[A-Z]/.test(n.Tag) || (n.Tag.includes('-') && n.File.endsWith('.vue')));
+  if (n.Kind !== 'element' || n.Tag === 'Fragment' || n.File.endsWith('.json')) return false;
+  return /^[A-Z]/.test(n.Tag) || (n.Tag.includes('-') && n.File.endsWith('.vue'));
 }
 
 export function badges(n: UINode, stack: string[], otherwise: boolean): HTMLElement[] {
@@ -39,6 +45,11 @@ export function badges(n: UINode, stack: string[], otherwise: boolean): HTMLElem
   if (n.Kind === 'instance') {
     if (n.Target && stack.includes(n.Target)) add('recursive', 'b-red');
     else add('component', 'b-blue');
+  }
+  if (n.Props.$inference) add('inferred', 'b-amber');
+  if (n.File.endsWith('.json') && n.Kind === 'element') {
+    if (n.Props.$shown === 'false') add('initially hidden', 'b-amber');
+    if (n.Props.$on) add('action', 'b-purple');
   }
   if (isExternal(n)) add('external');
   if (n.InferredRegion) add(n.InferredRegion, 'b-purple');

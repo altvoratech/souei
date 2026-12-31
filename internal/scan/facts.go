@@ -17,6 +17,7 @@ import (
 // It depends only on the path and the content, so it can be saved for the next scan.
 type facts struct {
 	JS         []string            `json:",omitempty"` // Import specifiers.
+	Links      []string            `json:",omitempty"` // Scripts and stylesheets of an HTML file.
 	Go         []string            `json:",omitempty"`
 	Python     [][2]string         `json:",omitempty"` // Module and symbol.
 	Embed      []string            `json:",omitempty"`

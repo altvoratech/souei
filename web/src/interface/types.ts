@@ -2,6 +2,17 @@
 
 export type Attributes = Record<string, string>;
 
+/** Declarative nodes keep expressions alongside their initial display values. */
+type Props = Attributes & {
+  $data?: string;
+  $inference?: string;
+  $id?: string;
+  $visible?: string;
+  $shown?: string;
+  $on?: string;
+  [key: `$expr.${string}`]: string;
+};
+
 /** A node as saved: files, IDs and empty fields that follow from the tree are omitted. */
 export interface SavedNode {
   ID?: string;
@@ -10,13 +21,17 @@ export interface SavedNode {
   At: number[];
   Tag?: string;
   Kind?: string;
-  Props?: Partial<Attributes>;
+  Props?: Partial<Props>;
   Style?: Partial<Attributes>;
   Expression?: string;
   Target?: string;
   InferredRegion?: string;
   Composition?: string;
   Children?: SavedNode[];
+  /** What the scripts of an HTML page declare for this component, by name. */
+  Data?: Record<string, unknown>;
+  /** The scripts and stylesheets that an HTML page loads, in order. */
+  Resources?: { Kind: string; Head?: boolean; Props?: Partial<Attributes>; Text?: string }[];
 }
 
 export interface UINode extends SavedNode {
@@ -24,7 +39,7 @@ export interface UINode extends SavedNode {
   File: string;
   Tag: string;
   Kind: string;
-  Props: Attributes;
+  Props: Props;
   Style: Attributes;
   Expression: string;
   Children: UINode[];

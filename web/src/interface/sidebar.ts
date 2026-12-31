@@ -12,7 +12,11 @@ const texts = new Map<string, [UINode, string][]>();
 for (const key of index.components) {
   const nodes: [UINode, string][] = [];
   visit(graph.Components[key], (n) => {
-    if (n.Kind === 'component' || (n.Kind === 'expression' && n.Children.length)) return;
+    if (n.Kind === 'component') {
+      if (n.Data) nodes.push([n, JSON.stringify(n.Data).toLowerCase()]);
+      return;
+    }
+    if (n.Kind === 'expression' && n.Children.length) return;
     const props = Object.entries(n.Props).map((p) => p.join('='));
     nodes.push([n, [label(n)[0], ...props].join(' ').toLowerCase()]);
   });

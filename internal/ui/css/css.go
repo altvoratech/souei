@@ -18,9 +18,17 @@ type Rule struct {
 	Rules    map[string]string
 }
 
+// Key identifies a rule across scans and projects. Moving it down a line is not a change.
+func (r Rule) Key() string { return r.File + " " + r.scope() }
+
 // Origin locates a rule: file, line, conditions and selector.
-func (r Rule) Origin() string {
-	return fmt.Sprintf("%s:%d %s", r.File, r.Line, strings.Join(append(r.Context[:len(r.Context):len(r.Context)], r.Selector), " › "))
+func (r Rule) Origin() string { return fmt.Sprintf("%s:%d %s", r.File, r.Line, r.scope()) }
+
+func (r Rule) scope() string {
+	if len(r.Context) == 0 {
+		return r.Selector
+	}
+	return strings.Join(r.Context, " › ") + " › " + r.Selector
 }
 
 // Deeper blocks are skipped, so malformed files cannot exhaust the stack.

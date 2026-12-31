@@ -2,6 +2,7 @@
 package graph
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/altvoratech/souei/internal/ui/css"
@@ -39,6 +40,19 @@ type Node struct {
 	Props, Style                                    Map
 	Expression, Target, InferredRegion, Composition string
 	Children                                        []*Node
+	// Data holds, by name, what the scripts of an HTML page declare for this component.
+	Data map[string]json.RawMessage `json:",omitempty"`
+	// Resources are what an HTML page loads, in order. Only its Page has them.
+	Resources []Resource `json:",omitempty"`
+}
+
+// Resource is a script or a stylesheet of an HTML page. The rules of <style> are in CSS.
+// Head matters because those scripts run before the page has any element.
+type Resource struct {
+	Kind  string // "script" or "stylesheet".
+	Head  bool   `json:",omitempty"`
+	Props Map    `json:",omitempty"`
+	Text  string `json:",omitempty"`
 }
 
 // Add appends a child.

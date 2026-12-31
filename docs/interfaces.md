@@ -1,8 +1,17 @@
-# Interfaces: React, Next.js, Vue and Nuxt
+# Interfaces in React, Vue, HTML and JSON
 
 [← Souei](../README.md)
 
-The `ui` queries read the last saved map. To update it, run `souei scan` or use `--refresh`. `souei ui scan` is the same command: one scan maps the dependencies and the interface. It identifies the components of JSX, TSX and `.vue` files, their instances, props and conditions, and the routes of the Next.js App Router and of Nuxt. Regions and composition are inferences, not measurements. Each CSS rule keeps its position and the conditions around it, such as `@media` and `@supports`. The original classes stay in the props; the extractor covers a subset of Tailwind and CSS, without simulating the cascade. Dynamic expressions, indirect components and data-dependent layouts may stay unresolved.
+One `souei scan .` maps both dependencies and interfaces. `souei ui scan .` uses the same scan. The `ui` queries read the saved interface map; run another scan or use `--refresh` after editing the source.
+
+| Source | Start with | What you can inspect |
+|---|---|---|
+| React or Next.js | `souei ui read HomeContent` | JSX/TSX, component instances, props, conditions and App Router routes |
+| [Vue or Nuxt](#vue-and-nuxt) | `souei ui read MediaCard` | `.vue` templates, slots, conditions, and the pages and layouts of Nuxt |
+| [HTML](#html-files) | `souei ui read guide.html` | Inferred components, attributes, text and data from scripts |
+| [json-render or Tiptap](#interfaces-defined-in-json) | `souei ui read app/example/spec.json` | Ordered elements, initial state, actions or linked document blocks |
+
+A file path selects a source file; a route starts with `/`. Use the exact key from `ui search` to distinguish components with the same name. Regions and composition are inferences, not measurements. Souei keeps CSS rule positions, conditions such as `@media` and `@supports`, and original classes. It understands a subset of CSS and Tailwind, not the full cascade. Dynamic expressions, indirect components and data-dependent layouts may stay unresolved.
 
 ```sh
 souei scan .
@@ -32,6 +41,21 @@ These are not read:
 - `<style>` in SCSS, Sass or Less.
 - Components registered with `app.component()`. They appear as external, as do the ones of packages, such as `<UButton>`.
 
+## Interfaces defined in JSON
+
+`scan` also reads local json-render files with `root` and `elements`. A JSX `spec={view}` that refers to a JSON import links that instance to its own tree. Reading a spec by file works even without a route:
+
+```sh
+souei ui read app/example/spec.json
+souei ui search "/showMessage"
+souei ui validate
+souei ui preview / --mode reconstructed --out home.html
+```
+
+- `ui read` shows element IDs, ordered children, source lines, initial values, expressions (`$expr.*`), visibility (`$visible`, `$shown`) and events (`$on`). The preview resolves scalar `$state`, `$bindState`, `$template`, `eq` and `$cond` from the initial state. It approximates common controls and stacks; it never runs `setState`, a custom renderer or project code.
+- For Tiptap documents with `content.type: "doc"` and `blocks`, each `jsonRenderBlock` looks up `attrs.blockId` in the records. Document order controls placement, not record order. The preview shows the record title and body, not a custom block renderer. A single document imported by a loader whose result is passed to a Tiptap editor is an **inference**: a database may supply different data. Ambiguous loader imports stay unresolved.
+- `ui validate` reports broken references, cycles and unsupported expressions. `ui diff` and saved contracts compare ordered IDs, layout properties, bindings, visibility, actions and block references inside regions. A plain label change appears in the map and history but does not break a layout contract. Use a browser to test the effect of a click.
+
 ## Generated files
 
 - `scan` generates the page, the maps and the history. `export` rebuilds the page from the saved maps, without analyzing the project again.
@@ -54,13 +78,52 @@ souei ui export --reference ../original --target . --route /
 
 The **Interface** tab of `souei.html` opens each route with its components expanded in place, inside the layouts. The inspector leads from a component to its file and from a file to its components. `ui export` writes the interface, or part of it, to a page of its own.
 
-- **Structure** shows the tree, and **Blocks** a sketch of the boxes. Search looks in names, text, classes and files.
+- **Structure** shows the tree, and **Blocks** a sketch of the boxes. Search looks in names, text, classes, files and data from scripts.
 - **Diagnostics** separates problems from the limits of static analysis.
 - An `if (...) return` or a `switch` appears as a condition, and what comes after the return as "else".
 
 The reconstructed preview is an approximation: it does not run React or Vue, assumes the true branch of unknown conditions (and the false one for an early return) and resolves part of the CSS. Rules in `@media` only apply when the condition is the minimum width of a default Tailwind breakpoint. `--portable` embeds supported local assets without downloading external fonts. To include captures, use `--include-snapshots --snapshots DIR --views 390x844`. Indexes go to `ui/indexes/` and previews to `ui/previews/`. Validation flags outdated default HTML files without rebuilding them.
 
-The v1 contract checks the requirements of the reference, including classes, layers and global tokens. Text and image URLs may change. The static comparison is sensitive to changes in structure and classes even when the visual result is equivalent. A PASS does not prove visual equivalence.
+`ui diff` checks the reference's inferred regions, including the local components it can resolve inside them. A shared component's layout is checked once. Without a region to check, the command returns an error rather than `PASS`. Text and image URLs may change. A `PASS` does not prove visual equivalence.
+
+`ui check` checks only the requirements saved by `ui contract`. Older v1 contracts still work; regenerate them to include the contents of local components. Both comparisons identify a global token by file, conditions, selector and property, not by line number. `ui tokens` still shows where each rule is declared.
+
+## HTML files
+
+`scan` also reads `.html` and `.htm` files, such as a page exported by a design tool or generated by a model. They use the same JSON, queries and page as React components:
+
+```sh
+souei scan .
+souei ui routes
+souei ui read guide.html
+souei ui read 'guide.html#LabStructure'
+souei ui read guide.html --format markdown --out guide.md
+```
+
+- **Components are inferred**, because HTML has none. `header`, `nav`, `main`, `aside`, `section`, `article`, `footer`, `form`, `dialog`, `details` and `table` become components, and so does any element with both an `id` and a heading inside. Other elements, such as a card without an `id`, stay in the component around them.
+- The name comes from the `id` (`lab-structure` becomes `LabStructure`), from a class that the page styles or from the tag. A number tells repeated names apart.
+- A whole page becomes a route such as `/guide.html`. The `Page` root keeps the title and the attributes of `<html>` in its props. A fragment has a `Template` root and can contain inferred components, but does not create a route.
+- `class` appears as `className`, as in React. The rules in `<style>` are in `ui/styles.json`, with their lines.
+- Text keeps the spaces next to inline elements, and `pre` keeps its lines.
+- `Resources` on the root lists scripts and linked stylesheets in document order. `Head` marks entries found in `<head>`. Inline scripts include their source; external resources keep their addresses and are not downloaded. Event attributes such as `onclick` stay in props. Review these fields before sharing a map.
+
+### Data from scripts
+
+A generated page often keeps the text of its tabs, steps and tables in a script, and draws it later. Souei reads the objects and arrays declared at the top of a script, and `<script type="application/json">` with an `id`. It does not run anything. Each value goes to the `Data` field of the innermost component that contains the elements used by the same code, or to `Page` if there are none:
+
+```json
+{ "Tag": "LabStructure", "Kind": "component", "Data": { "structureData": { "feature": { "items": [] } } } }
+```
+
+Within extracted data, a value that only exists at run time can appear as `{"$expression": "its source"}`. Objects containing functions and text computed by event handlers are not turned into `Data`. The association between data and a component is inferred from references to element IDs.
+
+For example, if a script creates a button for each item in an array, the array may be searchable even though the buttons are absent from the static tree. `scan` and the reconstructed preview do not run the script or translate it into React state.
+
+Use `souei diff` to find changed files and components between scans. `ui diff` checks structural requirements, not the effects of JavaScript or every CSS declaration. A changed click handler or grid ratio can pass the contract. Compare [browser captures](#compare-renderings) for layout and exercise the controls in a trusted browser for behavior.
+
+### Markdown
+
+`ui read --format markdown` expands components in reading order and writes `Data` in fenced JSON blocks. It also works for JSX and Vue, but cannot supply text that depends on runtime props. Use the default `text` format for the tree, bindings and source positions. `--out` writes the full result in either format; `--max-bytes` limits terminal output only.
 
 ## Compare renderings
 

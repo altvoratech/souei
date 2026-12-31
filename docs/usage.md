@@ -1,6 +1,6 @@
 # Usage guide
 
-[← Souei](../README.md) · [Interfaces](interfaces.md)
+[← Souei](../README.md) · [Interface guide](interfaces.md)
 
 - [Install and run](#install-and-run)
 - [Update](#update)
@@ -91,6 +91,8 @@ Start with `souei scan .`. The other commands answer from what it saved.
 | `souei update` | [Updates Souei](#update) and what older versions saved |
 | `souei validate` | Is the saved map consistent, and the page up to date? |
 | `souei export` | Rebuilds the page from the saved map |
+| `souei ui read <component\|file>` | What structure and data did the scan find in JSX, HTML or a supported JSON file? |
+| `souei ui read guide.html --format markdown --out guide.md` | Saves the article and extracted data in reading order, without executing scripts |
 | `souei ui ...` | [Queries about routes, components, styles and assets](interfaces.md) |
 
 `impact`, `deps` and `inspect` also accept the folder or the name of a [local package](#what-counts-as-a-local-package). `souei help <command>` shows the details of each one, with examples.
@@ -238,6 +240,8 @@ In analyzed UTF-8 text, **content: only LF/CRLF** means the bytes match after co
 - **JS/TS resources:** recognizes direct reads such as `Bun.file(...).text()`, `fs.readFile[Sync]`, literal lists with `.map()`, and `Bun.build({entrypoints: [...]})`. It resolves `path.join` and `path.resolve` from `import.meta.dir`, `import.meta.dirname` and `__dirname`, including through a simple `const`. If a missing relative import matches the output of a single file that uses `Bun.write` or `fs.writeFile[Sync]`, it links the consumer to the likely generator, including a default directory with `??`. Ambiguous writers stay unresolved. Run-time values, function aliases and paths relative to the working directory may go unnoticed.
 - **Vue:** imports in every `<script>` of a `.vue` file, and the `src` of `<script>` and `<style>`.
 - **Nuxt:** a folder with `nuxt.config` gets the aliases `~`, `@`, `~~`, `@@`, `#shared` and `#server`, unless its `tsconfig.json` defines them. A tag such as `<MediaCard>` is linked to `components/MediaCard.vue`, and `trace` marks it as `auto-imported component`: the link comes from the file name. Layouts, plugins, middleware and the routes of `server/` count as entries. Functions of `utils/` and `composables/` used without an import are **not** linked, so those files can appear in `orphans` while in use. The content of `nuxt.config` is not read: a custom `srcDir`, component folders and layers are left out.
+- **HTML:** local scripts, stylesheets and the imports of inline modules. A path from the root is looked for in the folder of the page and in `public/`. A file that is not in the project is not reported as unresolved. The [interface map](interfaces.md#html-files) reads the content.
+- **JSON interfaces:** the [interface map](interfaces.md#interfaces-defined-in-json) recognizes json-render specs and Tiptap documents with block records. A standalone JSON file can be read by path even if no route renders it. Other JSON files are not treated as interfaces.
 - **Other languages:** Astro frontmatter and scripts. MDX imports on a single line outside code fences. Python local modules, relative imports and `src/` layout. Go local imports through `go.mod` and simple `go:embed` patterns. Everything else is only listed.
 - **No internal dependents** is a hint, not permission to delete. `orphans` shows candidates among JS/TS modules, components and Python. Implicit entries, computed paths and framework conventions may go unnoticed. The **Partial parse** filter points to files where the parser recovered only part of the structure.
 

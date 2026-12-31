@@ -3,12 +3,14 @@ package scan
 import (
 	"bytes"
 	"fmt"
+	"html"
 	"path"
 	"regexp"
 	"strings"
 	"unsafe"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
+	tree_sitter_html "github.com/tree-sitter/tree-sitter-html/bindings/go"
 	tree_sitter_python "github.com/tree-sitter/tree-sitter-python/bindings/go"
 	tree_sitter_typescript "github.com/tree-sitter/tree-sitter-typescript/bindings/go"
 )
@@ -42,13 +44,29 @@ const pyQuery = `
 (module (class_definition name: (identifier) @symbol))
 `
 
+const htmlQuery = `
+(script_element (start_tag (attribute (attribute_name) @name
+  [(attribute_value) @link (quoted_attribute_value (attribute_value) @link)]))
+ (#eq? @name "src"))
+(start_tag (tag_name) @tag (attribute (attribute_name) @name
+  [(attribute_value) @link (quoted_attribute_value (attribute_value) @link)])
+ (#eq? @tag "link") (#eq? @name "href"))
+(self_closing_tag (tag_name) @tag (attribute (attribute_name) @name
+  [(attribute_value) @link (quoted_attribute_value (attribute_value) @link)])
+ (#eq? @tag "link") (#eq? @name "href"))
+(script_element (start_tag (attribute (attribute_name) @name
+  (quoted_attribute_value (attribute_value) @type))) (raw_text) @inline
+ (#eq? @name "type") (#eq? @type "module"))
+`
+
 var languages = map[string]struct {
 	language func() unsafe.Pointer
 	query    string
 }{
-	"ts":  {tree_sitter_typescript.LanguageTypescript, jsQuery},
-	"tsx": {tree_sitter_typescript.LanguageTSX, jsQuery},
-	"py":  {tree_sitter_python.Language, pyQuery},
+	"ts":   {tree_sitter_typescript.LanguageTypescript, jsQuery},
+	"tsx":  {tree_sitter_typescript.LanguageTSX, jsQuery},
+	"py":   {tree_sitter_python.Language, pyQuery},
+	"html": {tree_sitter_html.Language, htmlQuery},
 }
 
 // use prepares a parser the first time a file needs it, because that takes longer than
@@ -94,6 +112,10 @@ func (p parsers) read(f *facts, name string, b []byte, v Visitor) error {
 		}
 	}
 	switch path.Ext(name) {
+	case ".json":
+		if v != nil {
+			f.Extra = v.JSON(name, b)
+		}
 	case ".css":
 		if v != nil {
 			f.Extra = v.Stylesheet(name, b)
@@ -102,6 +124,8 @@ func (p parsers) read(f *facts, name string, b []byte, v Visitor) error {
 		return p.parse("ts", f, name, b, visit)
 	case ".tsx", ".jsx":
 		return p.parse("tsx", f, name, b, visit)
+	case ".html", ".htm":
+		return p.parse("html", f, name, b, visit)
 	case ".py":
 		return p.parse("py", f, name, b, nil)
 	case ".go":
@@ -152,6 +176,12 @@ func (p parsers) parse(language string, f *facts, name string, b []byte, visit f
 			switch names[c.Index] {
 			case "io":
 				f.buildCall(name, b, n)
+			case "link":
+				f.Links = append(f.Links, html.UnescapeString(n.Utf8Text(b)))
+			case "inline":
+				if err := p.parse("ts", f, name, b[n.StartByte():n.EndByte()], nil); err != nil {
+					return err
+				}
 			case "source", "require":
 				if n.Kind() == "template_string" && strings.Contains(n.Utf8Text(b), "${") {
 					continue

@@ -28,6 +28,9 @@ func (g *Graph) Validate() diag.List {
 		if n.Target != "" && g.Components[n.Target] == nil {
 			d.Add("ERROR", n.ID, "broken reference: "+n.Target)
 		}
+		if inference := n.Props["$inference"]; inference != "" && n.Props["$data"] != "" {
+			d.Add("UNRESOLVED", n.ID, n.Target+": "+inference)
+		}
 		if n.Kind == "condition" {
 			d.Add("UNRESOLVED", n.ID, "run-time condition")
 		} else if n.Style["unresolved"] != "" || n.Style["inline-expression"] != "" {
@@ -36,7 +39,7 @@ func (g *Graph) Validate() diag.List {
 		if is := n.Props["is"]; n.Kind == "element" && n.Tag == "component" && strings.HasPrefix(is, "{") {
 			d.Add("UNRESOLVED", n.ID, "dynamic component: "+is)
 		}
-		if n.Kind == "element" && n.Tag != "Fragment" && (n.Tag[0] >= 'A' && n.Tag[0] <= 'Z' || strings.Contains(n.Tag, "-") && strings.HasSuffix(s.File, ".vue")) {
+		if n.Kind == "element" && n.Tag != "Fragment" && !strings.HasSuffix(s.File, ".json") && (n.Tag[0] >= 'A' && n.Tag[0] <= 'Z' || strings.Contains(n.Tag, "-") && strings.HasSuffix(s.File, ".vue")) {
 			d.Add("UNRESOLVED", n.ID, "external component: "+n.Tag)
 		}
 		if n.Composition == "layered" && len(Layers(n)) < 2 {

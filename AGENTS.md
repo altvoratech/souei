@@ -9,7 +9,7 @@ O Souei é uma CLI em Go, com páginas em TypeScript, que mapeia dependências e
 ```sh
 go vet ./...
 go test ./...
-go build -o "$HOME/.local/bin/souei" ./cmd/souei
+go build -o "$HOME/.local/bin/" ./cmd/souei
 ```
 
 - Mudou a captura ou as páginas? Rode também `UI_BROWSER=1 go test ./...`, que usa o Chromium.
@@ -36,7 +36,7 @@ Este repositório é protegido pelo Argos, uma ferramenta interna. Os hooks de `
 | Versões e diff | `internal/history` |
 | Leitura de arquivos `.vue` | `internal/vue` |
 | Convenções do Nuxt: aliases, componentes, rotas e layouts | `internal/nuxt` |
-| Leitura de JSX, templates Vue, rotas e estilos | `internal/ui/extract` |
+| Leitura de JSX, templates Vue, HTML, JSON (json-render e Tiptap), rotas e estilos | `internal/ui/extract` |
 | Demais recursos de `ui` | `internal/ui/<pacote>` |
 | Páginas HTML, em TypeScript | `web/src/map` e `web/src/interface` |
 | Inserção dos dados nas páginas | `internal/web` |

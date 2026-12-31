@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 
 	"github.com/altvoratech/souei/internal/project"
 	"github.com/altvoratech/souei/internal/set"
@@ -21,14 +20,12 @@ func (g *Graph) Summary() project.Interface {
 		out[key] = c.summary()
 	}
 	for _, r := range g.Tokens() {
-		// The line is left out: moving a rule is not a change.
-		key := r.File + " " + strings.Join(append(slices.Clone(r.Context), r.Selector), " › ")
-		e, ok := out[key]
-		if !ok {
-			e = project.Element{Kind: "tokens", Tokens: map[string]string{}}
+		key := r.Key()
+		if e, ok := out[key]; ok {
+			maps.Copy(e.Tokens, r.Rules)
+		} else {
+			out[key] = project.Element{Kind: "tokens", Tokens: r.Rules}
 		}
-		maps.Copy(e.Tokens, r.Rules)
-		out[key] = e
 	}
 	return out
 }
@@ -52,6 +49,13 @@ func (n *Node) summary() project.Element {
 		}
 	}
 	visit(n, 0)
+	for _, k := range slices.Sorted(maps.Keys(n.Data)) {
+		fmt.Fprintf(h, "data %q=%s\n", k, n.Data[k])
+	}
+	for _, r := range n.Resources {
+		// Printing a map sorts its keys.
+		fmt.Fprintf(h, "%s %t %q %q\n", r.Kind, r.Head, r.Props, r.Text)
+	}
 	e.Uses = set.Sorted(e.Uses)
 	e.Hash = fmt.Sprintf("%x", h.Sum(nil))[:16]
 	return e

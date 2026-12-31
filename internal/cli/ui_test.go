@@ -107,6 +107,54 @@ func TestMinimalUI(t *testing.T) {
 	}
 }
 
+func TestUIDiffAndSavedContract(t *testing.T) {
+	shop := func(gap, css string) string {
+		root := testkit.Dir(t, map[string]string{
+			"app/page.tsx":    `import "./globals.css"; import { Card } from "../ui/card"; export default function Page() { return <main><Card/></main> }`,
+			"app/globals.css": css,
+			"ui/card.tsx":     `export function Card() { return <div className="flex ` + gap + `"/> }`,
+		})
+		mustRun(t, "scan", "--no-history", root)
+		return root
+	}
+	const css = `:root { --color: red; }`
+	ref, moved, changed := shop("gap-4", css), shop("gap-4", "\n"+css), shop("gap-8", "\n"+css)
+	name := filepath.Join(t.TempDir(), "main.json")
+	mustRun(t, "ui", "contract", "/", "--root", ref, "--region", "main", "--out", name)
+	for _, args := range [][]string{
+		{"ui", "diff", "--reference", ref, "--target"},
+		{"ui", "check", "--contract", name, "--target"},
+	} {
+		if got := strings.TrimSpace(captureRunStdout(t, append(args, moved))); got != "PASS" {
+			t.Fatal(args, got)
+		}
+		if err := Run(append(args, changed)); err == nil || err.Error() != "differences: 1" {
+			t.Fatal(args, err)
+		}
+	}
+}
+
+func TestUICheckSavedTokenLines(t *testing.T) {
+	root, _ := testStore(t)
+	write(t, root, "app/globals.css", ":root { --color: blue; }\n@media print { :root { --color: black; } }")
+	mustRun(t, "scan", root)
+	dir := t.TempDir()
+	write(t, dir, "old.json", `{"Version":1,"Route":"/","Required":{
+		"theme.app/globals.css:2 :root.--color":"red",
+		"theme.app/globals.css:10 :root.--color":"blue",
+		"theme.app/globals.css:11 @media print › :root.--color":"black"
+	}}`)
+	args := []string{"ui", "check", "--contract", filepath.Join(dir, "old.json"), "--target", root}
+	if got := strings.TrimSpace(captureRunStdout(t, args)); got != "PASS" {
+		t.Fatal(got)
+	}
+	write(t, root, "app/globals.css", ":root { --color: blue; }\n@media print { :root { --color: gray; } }")
+	mustRun(t, "scan", root)
+	if err := Run(args); err == nil || err.Error() != "differences: 1" {
+		t.Fatal("changed print token:", err)
+	}
+}
+
 func TestStoredQuery(t *testing.T) {
 	r, d := testStore(t)
 	mustRun(t, "ui", "scan", r)

@@ -102,11 +102,34 @@ func search(g *graph.Graph, query string) []hit {
 						found = true
 					}
 				}
+				// A control's own label is stronger evidence than a mention in
+				// prose. Long action objects can otherwise push it past the clip.
+				if found && phrase != "" && strings.EqualFold(n.Props["label"], phrase) {
+					h.Score += 10
+					line = fmt.Sprintf("<%s label=%q>", n.Tag, n.Props["label"])
+				}
 				// Expressions that wrap JSX repeat the text of the nodes inside them.
 				if found && len(h.Snippets) < 3 && !wraps(n) {
 					h.Snippets = append(h.Snippets, fmt.Sprintf("L%d %s", n.Source.Line, clip(line, 140)))
 				}
 			})
+		}
+		for _, name := range slices.Sorted(maps.Keys(g.Components[key].Data)) {
+			line := string(g.Components[key].Data[name])
+			lower := strings.ToLower(line)
+			if len(lower) != len(line) {
+				line = lower // Some letters change size, and with them the positions.
+			}
+			for i, term := range terms {
+				at := strings.Index(lower, term)
+				if at < 0 {
+					continue
+				}
+				counts[i]++
+				if len(h.Snippets) < 3 {
+					h.Snippets = append(h.Snippets, "data "+name+": …"+clip(strings.ToValidUTF8(line[max(at-40, 0):], ""), 140))
+				}
+			}
 		}
 		for _, n := range counts {
 			if n > 0 {

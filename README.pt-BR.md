@@ -12,7 +12,7 @@
 <p align="center">
   <a href="#instalação">Instalação</a> ·
   <a href="docs/usage.md">Guia de uso</a> ·
-  <a href="docs/interfaces.md">Interfaces</a> ·
+  <a href="docs/interfaces.md">Guia de interfaces</a> ·
   <a href="docs/architecture.md">Arquitetura</a> ·
   <a href="docs/roadmap.md">Roadmap</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -27,10 +27,12 @@ O **Souei** lê o código de um projeto e liga arquivos, pacotes e componentes. 
 
 - **Dependências:** mostra quem usa um arquivo, o que uma mudança afeta e o caminho entre dois arquivos.
 - **Interfaces React, Next.js, Vue e Nuxt:** abre cada rota em componentes, elementos, textos, estilos e recursos.
+- **Páginas HTML:** infere componentes e extrai texto e dados em JSON ou Markdown sem executar os scripts.
+- **Interfaces definidas em JSON:** mapeia controles, estado inicial e ações do json-render e liga os blocos do Tiptap aos respectivos registros.
 - **Histórico:** compara scans e commits e mostra onde o projeto mudou.
 - **Consulta no terminal:** responde em texto ou JSON, com limite de tamanho para caber no contexto de um agente.
 
-Lê imports de JavaScript, TypeScript, Vue, Astro, MDX, Python e Go. Os demais arquivos entram no inventário.
+Lê imports de JavaScript, TypeScript, Vue, Astro, MDX, HTML, Python e Go. Os demais arquivos entram no inventário.
 
 ## Como fica
 
@@ -88,7 +90,7 @@ Você precisa de Go 1.26 ou mais novo e de um compilador C.
 git clone https://github.com/altvoratech/souei.git
 cd souei
 go test ./...
-go build -o "$HOME/.local/bin/souei" ./cmd/souei
+go build -o "$HOME/.local/bin/" ./cmd/souei
 ```
 
 ## Primeiros passos

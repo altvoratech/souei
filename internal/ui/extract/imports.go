@@ -55,6 +55,9 @@ func (x *extractor) link() {
 			}
 			styles(n)
 			f := n.Source.File
+			if strings.HasSuffix(f, ".json") {
+				return
+			}
 			k := f + "#" + n.Tag
 			if path.Ext(f) == ".vue" {
 				k = x.vueTarget(f, n.Tag)

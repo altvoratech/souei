@@ -1,4 +1,4 @@
-// Package extract builds the interface map of React, Next.js, Vue and Nuxt projects.
+// Package extract builds a shared interface map from JSX, Vue, HTML and declarative JSON.
 package extract
 
 import (
@@ -37,10 +37,12 @@ func newExtractor() *extractor {
 type fileData struct {
 	Components map[string]graph.Wire `json:",omitempty"` // By name.
 	Default    string                `json:",omitempty"`
+	Page       string                `json:",omitempty"` // Component of a whole HTML page.
 	Imports    graph.Map             `json:",omitempty"`
 	CSS        []css.Rule            `json:",omitempty"`
 	URLs       []string              `json:",omitempty"`
 	Layout     string                `json:",omitempty"` // Of a Nuxt page.
+	Warnings   []string              `json:",omitempty"`
 }
 
 func (d *fileData) encode() json.RawMessage {
@@ -49,18 +51,22 @@ func (d *fileData) encode() json.RawMessage {
 	return b
 }
 
-// Stylesheet and Tree run in parallel, so they do not touch the graph.
+// Per-file visitors run in parallel, so they do not touch the graph.
 func (x *extractor) Stylesheet(file string, src []byte) json.RawMessage {
 	d := fileData{CSS: css.Parse(file, string(src)), URLs: css.Resources(string(src))}
 	return d.encode()
 }
 
 func (x *extractor) Tree(file string, root *tree_sitter.Node, src []byte) json.RawMessage {
-	if ext := path.Ext(file); ext != ".tsx" && ext != ".jsx" {
+	d := fileData{Components: map[string]graph.Wire{}}
+	switch ext := path.Ext(file); {
+	case ext == ".tsx" || ext == ".jsx":
+		d.read(file, root, src)
+	case isHTML(file):
+		d.readHTML(file, root, src)
+	default:
 		return nil
 	}
-	d := fileData{Components: map[string]graph.Wire{}}
-	d.read(file, root, src)
 	return d.encode()
 }
 
@@ -70,10 +76,14 @@ func (x *extractor) File(file string, data json.RawMessage) error {
 		return e
 	}
 	for name, w := range d.Components {
+		readable(w.Data)
 		x.graph.Components[file+"#"+name] = w.Unpack("", file)
 	}
 	if d.Default != "" {
 		x.defaults[file] = file + "#" + d.Default
+	}
+	if d.Page != "" {
+		x.graph.Routes["/"+file] = []string{file + "#" + d.Page}
 	}
 	if d.Imports == nil && path.Ext(file) == ".vue" {
 		d.Imports = graph.Map{} // Its components may come without an import.
@@ -85,6 +95,7 @@ func (x *extractor) File(file string, data json.RawMessage) error {
 		x.layouts[file] = d.Layout
 	}
 	x.graph.CSS = append(x.graph.CSS, d.CSS...)
+	x.graph.Warnings = append(x.graph.Warnings, d.Warnings...)
 	for _, url := range d.URLs {
 		x.urls = append(x.urls, [2]string{file, url})
 	}
@@ -133,8 +144,10 @@ func (x *extractor) finish(p *project.Project) *graph.Graph {
 	x.apps = nuxt.Find(slices.Sorted(maps.Keys(p.Files)))
 	x.resources(p)
 	g.Sources = graph.Map{}
+	hasData := false
 	for _, c := range g.Components {
 		file := c.Source.File
+		hasData = hasData || path.Ext(file) == ".json"
 		g.Sources[file] = p.Files[file].Digest
 	}
 	for _, k := range slices.Sorted(maps.Keys(p.Files)) {
@@ -145,6 +158,9 @@ func (x *extractor) finish(p *project.Project) *graph.Graph {
 		}
 	}
 	x.link()
+	if hasData {
+		x.linkData(p)
+	}
 	x.routes()
 	x.nuxtRoutes(p)
 	return g

@@ -9,14 +9,22 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 - **Vue and Nuxt.** `scan` reads `.vue` files: imports in `<script>`, the aliases of Nuxt, and the components that Nuxt imports by itself. `trace` marks those as `auto-imported component`, because the link comes from the file name.
 - **Vue in the Interface tab.** Components, `v-if` and `v-else`, `v-for`, slots with names, `class`, `style` and the CSS of `<style>` are read from templates, and work in `ui search`, `ui read`, contracts and previews.
 - **Routes of Nuxt.** Each page in `pages/` appears inside `app.vue`, its layout and the pages around it. `definePageMeta({ layout })` is followed when it is written as text.
+- `scan` maps [HTML pages and fragments](docs/interfaces.md#html-files). It infers components, records styles and script resources, and extracts literal data without running JavaScript. Search and inspect that data in the **Interface** tab or with `ui search` and `ui read`.
+- `ui read <component|file> --format markdown --out page.md` saves text in reading order, including data extracted from HTML scripts. Content passed to a component goes to its `{children}` or `<slot>`.
+- `deps`, `impact` and `trace` follow local scripts, stylesheets and inline module imports in HTML. A Vite entry referenced by `index.html` is no longer reported as an orphan.
+- `scan` maps [json-render specs and Tiptap documents](docs/interfaces.md#interfaces-defined-in-json) with linked block records. `ui read` shows source lines, bindings and actions. `ui validate` reports missing elements, state paths and block records. Regenerate UI contracts to compare their structure, layout and declarative actions.
 
 ### Changed
 
 - `.vue` files are now components instead of assets, so they can appear in `orphans`. `.nuxt/` and `.output/` are skipped.
+- Images embedded as `data:` are no longer listed as external assets.
+- `scan --commits` maps previously imported commits again, so Vue, HTML and JSON interfaces are compared on equal terms. The first diff against a scan saved by 0.2.0 still lists the newly mapped components as added.
 
 ### Fixed
 
 - A React component imported through a `#` path, such as `#ui/card`, is now linked in the interface.
+- `ui diff` now catches layout changes inside local components used in a region. Regenerate saved contracts with `ui contract` to check those components too.
+- Moving a CSS token to another line no longer makes `ui diff` or `ui check` report it as missing, including with older contracts.
 
 ## [0.2.0] - 2026-12-26
 
