@@ -5,8 +5,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const PAGES = {
-  map: { output: "viewer.html", styles: ["map/style.css", "interface/nodes.css", "map/interface.css"] },
-  interface: { output: "interface.html", styles: ["interface/style.css", "interface/nodes.css"] },
+  map: { output: "viewer.html", styles: ["shared/theme.css", "map/style.css", "interface/nodes.css", "map/interface.css"] },
+  interface: { output: "interface.html", styles: ["shared/theme.css", "interface/style.css", "interface/nodes.css"] },
 };
 const check = process.argv.includes("--check");
 const target = "es2024";

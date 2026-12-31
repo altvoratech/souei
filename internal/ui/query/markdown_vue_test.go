@@ -18,3 +18,14 @@ func TestMarkdownSlots(t *testing.T) {
 		t.Fatalf("%q %v", got, e)
 	}
 }
+
+// Vue joins the lines of a text, except in <pre>, and decodes entities.
+func TestMarkdownVueSpaces(t *testing.T) {
+	g := uitest.Graph(t, map[string]string{
+		"a.vue": "<template><p>\n  um\n    dois &copy; <b>três</b>\n  quatro<i>!</i>\n</p><pre>a\n  b</pre></template>",
+	})
+	got, e := Markdown(g, "a.vue")
+	if want := "um dois © **três** quatro*!*\n\n```\na\n  b\n```\n"; e != nil || got != want {
+		t.Fatalf("%q %v", got, e)
+	}
+}

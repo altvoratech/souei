@@ -46,7 +46,15 @@ It reads imports from JavaScript, TypeScript, Vue, Astro, MDX, HTML, Python and 
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/interface-dark.png">
     <img src="docs/images/interface-light.png" alt="Structure of a Next.js route, with the ProductGrid component in the inspector" width="100%">
   </picture>
-  <br><sub><code>souei scan .</code> on a sample store</sub>
+  <br><sub><code>souei scan .</code> on a sample store in Next.js</sub>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/interface-nuxt-dark.png">
+    <img src="docs/images/interface-nuxt-light.png" alt="Structure of a Nuxt route, with the page inside its layout and the ProductGrid component in the inspector" width="100%">
+  </picture>
+  <br><sub>The same store in Nuxt</sub>
 </p>
 
 ## Installation

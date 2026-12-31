@@ -49,7 +49,15 @@ Lê imports de JavaScript, TypeScript, Vue, Astro, MDX, HTML, Python e Go. Os de
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/interface-dark.png">
     <img src="docs/images/interface-light.png" alt="Estrutura de uma rota Next.js, com o componente ProductGrid no inspetor" width="100%">
   </picture>
-  <br><sub><code>souei scan .</code> em uma loja de exemplo</sub>
+  <br><sub><code>souei scan .</code> em uma loja de exemplo em Next.js</sub>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/interface-nuxt-dark.png">
+    <img src="docs/images/interface-nuxt-light.png" alt="Estrutura de uma rota Nuxt, com a página dentro do layout e o componente ProductGrid no inspetor" width="100%">
+  </picture>
+  <br><sub>A mesma loja em Nuxt</sub>
 </p>
 
 ## Instalação

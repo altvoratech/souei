@@ -1,4 +1,5 @@
 import { byId, plural } from '../shared/dom.ts';
+import { setupTheme } from '../shared/theme.ts';
 import { summary } from '../interface/app.ts';
 import { links } from '../interface/links.ts';
 import { available, index } from '../interface/page.ts';
@@ -45,6 +46,7 @@ byId('btn-collapse').onclick = () => {
   state.open.add('.');
   renderTab(true);
 };
+setupTheme();
 setupTabs();
 setupTrace();
 setupMindMap();

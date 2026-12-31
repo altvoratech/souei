@@ -14,6 +14,8 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 - `deps`, `impact` and `trace` follow local scripts, stylesheets and inline module imports in HTML. A Vite entry referenced by `index.html` is no longer reported as an orphan.
 - `scan` maps [json-render specs and Tiptap documents](docs/interfaces.md#interfaces-defined-in-json) with linked block records. `ui read` shows source lines, bindings and actions. `ui validate` reports missing elements, state paths and block records. Regenerate UI contracts to compare their structure, layout and declarative actions.
 
+- **Theme button.** The pages follow the theme of the system, as before, or keep the light or dark one that you pick.
+
 ### Changed
 
 - `.vue` files are now components instead of assets, so they can appear in `orphans`. `.nuxt/` and `.output/` are skipped.
@@ -22,6 +24,8 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ### Fixed
 
+- In the dark theme, scroll bars and form fields are dark too, and the faint text of both themes is easier to read.
+- On Windows, the command in the README to build from source creates `souei.exe`. Without the extension, the system opened it as a text file.
 - A React component imported through a `#` path, such as `#ui/card`, is now linked in the interface.
 - `ui diff` now catches layout changes inside local components used in a region. Regenerate saved contracts with `ui contract` to check those components too.
 - Moving a CSS token to another line no longer makes `ui diff` or `ui check` report it as missing, including with older contracts.

@@ -2,6 +2,7 @@ package extract
 
 import (
 	"encoding/json"
+	"html"
 	"path"
 	"strings"
 	"unicode"
@@ -50,6 +51,7 @@ type template struct {
 	file  string
 	src   []byte
 	lines vue.Lines
+	pre   int // Depth inside <pre>, where line breaks count.
 }
 
 func (t *template) node(tag, kind string, start, end int) *graph.Node {
@@ -80,6 +82,11 @@ func (t *template) children(parent *graph.Node, list []*vue.Node) {
 			el := t.node("text", "text", start, start+len(text))
 			if n.Kind == vue.Interpolation {
 				el.Tag, el.Kind = "interpolation", "expression"
+			} else {
+				if t.pre == 0 {
+					text = strings.Join(strings.Fields(text), " ")
+				}
+				text = html.UnescapeString(text)
 			}
 			el.Expression = text
 			parent.Add(el)
@@ -170,6 +177,10 @@ func (t *template) element(parent *graph.Node, n *vue.Node) {
 		attributes(el, n)
 	}
 	parent.Add(el)
+	if n.Tag == "pre" {
+		t.pre++
+		defer func() { t.pre-- }()
+	}
 	t.children(el, n.Children)
 }
 

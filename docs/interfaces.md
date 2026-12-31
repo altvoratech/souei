@@ -79,6 +79,7 @@ souei ui export --reference ../original --target . --route /
 The **Interface** tab of `souei.html` opens each route with its components expanded in place, inside the layouts. The inspector leads from a component to its file and from a file to its components. `ui export` writes the interface, or part of it, to a page of its own.
 
 - **Structure** shows the tree, and **Blocks** a sketch of the boxes. Search looks in names, text, classes, files and data from scripts.
+- **Theme**, next to the title, follows the system or keeps the light or dark theme that you pick, for every map opened in that browser.
 - **Diagnostics** separates problems from the limits of static analysis.
 - An `if (...) return` or a `switch` appears as a condition, and what comes after the return as "else".
 
