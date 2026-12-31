@@ -65,7 +65,11 @@ func TestWebSamples(t *testing.T) {
 		{"souei-ui.html", "payload", "interface.json"},
 	} {
 		data := scanTime.ReplaceAll(pagePayload(t, filepath.Join(out, c.page), c.id), []byte(`"2026-01-02T03:04:05Z"`))
-		data = bytes.ReplaceAll(data, []byte(root), []byte("/shop"))
+		escaped, e := json.Marshal(root) // Windows paths have backslashes.
+		if e != nil {
+			t.Fatal(e)
+		}
+		data = bytes.ReplaceAll(data, escaped, []byte(`"/shop"`))
 		var got bytes.Buffer
 		if e := json.Indent(&got, data, "", "  "); e != nil {
 			t.Fatal(e)
