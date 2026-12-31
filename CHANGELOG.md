@@ -6,7 +6,7 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ### Added
 
-- **Vue and Nuxt.** `scan` reads `.vue` files.
+- **Vue and Nuxt.** `scan` reads `.vue` files and knows where Nuxt looks for components, pages and layouts.
 
 ## [0.2.0] - 2026-12-26
 
