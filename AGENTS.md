@@ -1,6 +1,6 @@
 # Regras do Souei
 
-O Souei é uma CLI em Go, com páginas em TypeScript, que mapeia dependências e interfaces React/Next.js de um projeto e gera HTML offline e JSON. Repositório: `altvoratech/souei`, branch `main`.
+O Souei é uma CLI em Go, com páginas em TypeScript, que mapeia dependências e interfaces React/Next.js e Vue/Nuxt de um projeto e gera HTML offline e JSON. Repositório: `altvoratech/souei`, branch `main`.
 
 ## Antes de compilar
 
@@ -34,7 +34,9 @@ Este repositório é protegido pelo Argos, uma ferramenta interna. Os hooks de `
 | Inventário, imports e commits | `internal/scan` |
 | Modelo do mapa, `deps`, `impact`, `trace` | `internal/project` |
 | Versões e diff | `internal/history` |
-| Leitura de JSX, rotas e estilos | `internal/ui/extract` |
+| Leitura de arquivos `.vue` | `internal/vue` |
+| Convenções do Nuxt: aliases, componentes, rotas e layouts | `internal/nuxt` |
+| Leitura de JSX, templates Vue, rotas e estilos | `internal/ui/extract` |
 | Demais recursos de `ui` | `internal/ui/<pacote>` |
 | Páginas HTML, em TypeScript | `web/src/map` e `web/src/interface` |
 | Inserção dos dados nas páginas | `internal/web` |

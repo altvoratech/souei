@@ -10,6 +10,10 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 - **Vue in the Interface tab.** Components, `v-if` and `v-else`, `v-for`, slots with names, `class`, `style` and the CSS of `<style>` are read from templates, and work in `ui search`, `ui read`, contracts and previews.
 - **Routes of Nuxt.** Each page in `pages/` appears inside `app.vue`, its layout and the pages around it. `definePageMeta({ layout })` is followed when it is written as text.
 
+### Changed
+
+- `.vue` files are now components instead of assets, so they can appear in `orphans`. `.nuxt/` and `.output/` are skipped.
+
 ### Fixed
 
 - A React component imported through a `#` path, such as `#ui/card`, is now linked in the interface.

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="#instalação">Instalação</a> ·
   <a href="docs/usage.md">Guia de uso</a> ·
-  <a href="docs/interfaces.md">Interfaces React</a> ·
+  <a href="docs/interfaces.md">Interfaces</a> ·
   <a href="docs/architecture.md">Arquitetura</a> ·
   <a href="docs/roadmap.md">Roadmap</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -26,11 +26,11 @@ O **Souei** lê o código de um projeto e liga arquivos, pacotes e componentes. 
 ## O que ele faz
 
 - **Dependências:** mostra quem usa um arquivo, o que uma mudança afeta e o caminho entre dois arquivos.
-- **Interfaces React e Next.js:** abre cada rota em componentes, elementos, textos, estilos e recursos.
+- **Interfaces React, Next.js, Vue e Nuxt:** abre cada rota em componentes, elementos, textos, estilos e recursos.
 - **Histórico:** compara scans e commits e mostra onde o projeto mudou.
 - **Consulta no terminal:** responde em texto ou JSON, com limite de tamanho para caber no contexto de um agente.
 
-Lê imports de JavaScript, TypeScript, Astro, MDX, Python e Go. Os demais arquivos entram no inventário.
+Lê imports de JavaScript, TypeScript, Vue, Astro, MDX, Python e Go. Os demais arquivos entram no inventário.
 
 ## Como fica
 

@@ -1,6 +1,6 @@
 ---
 name: souei
-description: Shows how the code of a project connects, with the Souei CLI. Use before changing, moving, renaming or deleting a file that others may import; to find who depends on a file, what it depends on or the path between two files; to see what a React or Next.js route or component renders, where a component is used, or which CSS tokens exist; and to review what changed in the structure of a project. Works with JavaScript, TypeScript, Astro, MDX, Python and Go. Not for plain text search or for running, testing or type-checking code.
+description: Shows how the code of a project connects, with the Souei CLI. Use before changing, moving, renaming or deleting a file that others may import; to find who depends on a file, what it depends on or the path between two files; to see what a React, Next.js, Vue or Nuxt route or component renders, where a component is used, or which CSS tokens exist; and to review what changed in the structure of a project. Works with JavaScript, TypeScript, Vue, Astro, MDX, Python and Go. Not for plain text search or for running, testing or type-checking code.
 ---
 
 # Souei
@@ -38,7 +38,7 @@ Queries read the last scan. Run `souei scan .` when you start. After editing fil
 
 `impact`, `deps` and `inspect` also accept the folder or the name of a local package.
 
-For React and Next.js:
+For React, Next.js, Vue and Nuxt:
 
 | Question | Command |
 |---|---|
@@ -59,6 +59,7 @@ For React and Next.js:
 ## Read the answers with care
 
 - **`orphans` lists candidates, not dead code.** Files that a framework loads by name, such as `layout.tsx`, `loading.tsx`, `error.tsx`, `robots.ts` and `sitemap.ts` in Next.js, have no imports pointing to them. Look for scripts, configuration and dynamic imports before deleting anything.
+- **Nuxt: functions of `utils/` and `composables/` used without an import are not linked.** Search for the name of the function before you call such a file unused, and do not trust `impact` alone for it. Components are linked by their file name, and `trace` marks them as `auto-imported component`. Routes of `vue-router` are not read.
 - **Type imports count as dependencies.** A cycle made only of `import type` does not exist at run time.
 - **Imports built at run time are not in the map.**
 - **The interface map can miss a component** passed through a prop such as `fallback`, `actions` or `render`, re-exported by another file, or returned by a helper function. Confirm with `souei impact` before you call it unused.

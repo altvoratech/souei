@@ -9,12 +9,13 @@ Go reads the project and produces the data; TypeScript draws the pages. Each dir
 | `cmd/souei` | Entry point |
 | `internal/cli` | Reads the commands and connects the packages |
 | `internal/scan` | Inventory, import analysis and commit reading |
+| `internal/vue`, `nuxt` | Structure of `.vue` files, and where Nuxt looks for files |
 | `internal/project` | Map model, dependency queries and validation |
 | `internal/history` | Versions, their storage and comparison |
 | `internal/cache` | What the last scan read from each file |
 | `internal/database` | Opening and compaction of SQLite files |
 | `internal/web` | Built pages and the insertion of the data |
-| `internal/ui/extract` | Reads JSX, routes and styles during the analysis |
+| `internal/ui/extract` | Reads JSX, Vue templates, routes and styles during the analysis |
 | `internal/ui/graph` | Interface map model |
 | `internal/ui/css`, `tailwind` | Reading of CSS and classes |
 | `internal/ui/store` | Index and parts in JSON |
@@ -44,6 +45,7 @@ flowchart LR
 
 - One pass gives both maps. `scan`, `project` and `history` do not import the interface: `ui/extract` joins the analysis as a visitor (`scan.Visitor`), and the history receives a summary (`project.Interface`).
 - The pass has two steps. Reading (`facts.go`) depends only on the path and content of one file, runs in parallel and goes to `cache.db`. Resolving connects the files and always runs again, because a new file can change what an import means. The key of the cache includes the binary, so changing a parser needs no version number.
+- `internal/vue` finds the blocks and the tags of a `.vue` file. Tree-sitter then reads only its scripts, with the rest of the file blanked, so that positions stay the same. The template becomes the same nodes as JSX, and the queries and pages do not need to know the framework.
 - In `souei.db`, a version is a tree of objects identified by their content, as in Git. Files, components and folders that did not change are shared between versions.
 - The pages in `internal/web` receive only JSON, in place of `{{MAP_DATA}}`. They fetch nothing from the network.
 - `souei update` has two parts. The npm launcher (`npm/souei/bin/update.js`) updates the package with the package manager of the user, and is the only code that uses the network. Then the new binary converts the saved reports (`internal/cli/update.go`). The binary cannot do the first part, because Windows does not replace a running program.

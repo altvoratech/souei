@@ -1,6 +1,6 @@
 # Usage guide
 
-[← Souei](../README.md) · [React interfaces](interfaces.md)
+[← Souei](../README.md) · [Interfaces](interfaces.md)
 
 - [Install and run](#install-and-run)
 - [Update](#update)
@@ -233,9 +233,11 @@ In analyzed UTF-8 text, **content: only LF/CRLF** means the bytes match after co
 
 ## Coverage and limits
 
-- **Git:** tracked files and new files that are not ignored. Without Git, it walks the directory, excluding build output and caches. It skips `.git/`, `.agents/`, `.claude/`, `node_modules/`, `.venv/`, `__pycache__/`, `.turbo/`, `.next/`, `.astro/` and `.wrangler/` at any level, `.env*`, `sessions/` at the root, `souei/out/`, the former `project-map/out/` and the map's `--out` folder. The same rule applies to imported commits. Binary files and files over 4 MiB are listed without content analysis.
+- **Git:** tracked files and new files that are not ignored. Without Git, it walks the directory, excluding build output and caches. It skips `.git/`, `.agents/`, `.claude/`, `node_modules/`, `.venv/`, `__pycache__/`, `.turbo/`, `.next/`, `.nuxt/`, `.output/`, `.astro/` and `.wrangler/` at any level, `.env*`, `sessions/` at the root, `souei/out/`, the former `project-map/out/` and the map's `--out` folder. The same rule applies to imported commits. Binary files and files over 4 MiB are listed without content analysis.
 - **TS/JS:** imports, re-exports, `require` and literal `import()`. `package.json` workspaces, `exports`, `imports`, `paths` aliases in the nearest `tsconfig.json`, and TypeScript sources in place of `.js`. Conditional variants and type imports are included together. It does not simulate the bundler or resolve `tsconfig` inheritance.
 - **JS/TS resources:** recognizes direct reads such as `Bun.file(...).text()`, `fs.readFile[Sync]`, literal lists with `.map()`, and `Bun.build({entrypoints: [...]})`. It resolves `path.join` and `path.resolve` from `import.meta.dir`, `import.meta.dirname` and `__dirname`, including through a simple `const`. If a missing relative import matches the output of a single file that uses `Bun.write` or `fs.writeFile[Sync]`, it links the consumer to the likely generator, including a default directory with `??`. Ambiguous writers stay unresolved. Run-time values, function aliases and paths relative to the working directory may go unnoticed.
+- **Vue:** imports in every `<script>` of a `.vue` file, and the `src` of `<script>` and `<style>`.
+- **Nuxt:** a folder with `nuxt.config` gets the aliases `~`, `@`, `~~`, `@@`, `#shared` and `#server`, unless its `tsconfig.json` defines them. A tag such as `<MediaCard>` is linked to `components/MediaCard.vue`, and `trace` marks it as `auto-imported component`: the link comes from the file name. Layouts, plugins, middleware and the routes of `server/` count as entries. Functions of `utils/` and `composables/` used without an import are **not** linked, so those files can appear in `orphans` while in use. The content of `nuxt.config` is not read: a custom `srcDir`, component folders and layers are left out.
 - **Other languages:** Astro frontmatter and scripts. MDX imports on a single line outside code fences. Python local modules, relative imports and `src/` layout. Go local imports through `go.mod` and simple `go:embed` patterns. Everything else is only listed.
 - **No internal dependents** is a hint, not permission to delete. `orphans` shows candidates among JS/TS modules, components and Python. Implicit entries, computed paths and framework conventions may go unnoticed. The **Partial parse** filter points to files where the parser recovered only part of the structure.
 

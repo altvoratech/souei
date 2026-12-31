@@ -113,7 +113,7 @@ export interface ProjectMap<F = SourceFile, S = Snapshot> {
   files: Record<string, F>;
   workspaces: Record<string, Workspace>;
   history?: History<S>;
-  /** Absent when the project has no React components or CSS. */
+  /** Absent when the project has no components or CSS. */
   interface?: Page<SavedNode>;
 }
 
