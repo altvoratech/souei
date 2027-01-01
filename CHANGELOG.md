@@ -4,6 +4,10 @@ Changes that affect people who use Souei. The format follows [Keep a Changelog](
 
 ## [Unreleased]
 
+### Changed
+
+- The skill for coding agents explains how to see what changed without a commit, how to rebuild the history in a new clone and how to read one component with `ui context`. It also lists limits that led to wrong answers: routes declared in code, Go files of the same package, changes outside the markup of a component, and line endings on Windows. Run `npx skills update` if you copied the skill from GitHub.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added
